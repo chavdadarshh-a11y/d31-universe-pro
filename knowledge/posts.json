@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-11-22T19:50:08.856Z",
+ "generatedAt": "2026-11-28T22:45:17.660Z",
  "source": {
   "rootId": "1JpV8qaI29rtwQ-aINWhRQ7R6-fkMp5md",
   "via": "public-folder-view"
@@ -4129,11 +4129,122 @@
    "title": "Black and white",
    "rawName": "543. Black and white",
    "cover": {
-    "id": "1grdNEIz84-dvenSfoDWj23S0KQ53SO_d",
-    "name": "515_Cover_Black_And_White.jpg",
+    "id": "1K8ago-I2kaMmZJBphTAPtTTt24oo3AHo",
+    "name": "DW709517.JPG.jpg",
     "mime": "image/jpeg"
    },
-   "photos": [],
+   "photos": [
+    {
+     "id": "1BT1XrGDZL9S-XkiIEwdXLEzkyewSaENo",
+     "name": "DW709514.JPG.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1cjE2FfqrfcCE6IUCaya1rnWR6Nxo1grb",
+     "name": "DW709515.JPG.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "17ueRjltFtJTsTvuIZcLlNLRfO-t3zFO8",
+     "name": "DW709516.JPG.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1SmXxm2aiBvjP6xctx9-8AsoUz-00Qk0L",
+     "name": "DW709517.JPG.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1PT7CAqq7QxocShqdFoB8GRNIKvzo1fwI",
+     "name": "DW709518.JPG.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1Aw-mFVqt9pMhtgRuemrPQ-Gc9cTtt0jQ",
+     "name": "DW709519.JPG.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1GefytYss7agEvn8_mOwo1NgU835uCiSF",
+     "name": "DW709520.JPG.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1DZ_kmjtpBGNcfyS8HvX50QG0SxBRCuo3",
+     "name": "DW709521.JPG.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1MhQSYOb_w9dvPGaKZ7iyZNhEOvSS3cKo",
+     "name": "DW709522.JPG.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "19SQdsvt-ugB6I8cz3ovDzpPlGnhdYnxS",
+     "name": "DW709523.JPG.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1mJ2fdkdFTe3z64VGT5OO0x4KC2pYAiSe",
+     "name": "DW709524.JPG.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1BhBLGyQBNkPrsgh-Oo-zyIJB3zS0zs0a",
+     "name": "DW709526.JPG.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1pbwEiaFl7pz1Y10txyC7h00QYhORYU1Q",
+     "name": "DW709527.JPG.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1vwubfuWTKpSyV3mpRe6Qc-w-UMys2Q8l",
+     "name": "DW709528.JPG.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1rB8KbMQ55eg7ST-4kUKsHIEEX1aj1YUl",
+     "name": "DW709529.JPG.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "14soTkgl7rtEBcn1XEGAM4cruTGvrU7hF",
+     "name": "DW709530.JPG.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1Sbon6Z9Uf6OcwyK9i0mYGZbwBwRMnwFm",
+     "name": "DW709531.JPG.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1OmgSzmojlqTXWN0hPvAQT-CtRIEJADsm",
+     "name": "DW709532.JPG.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1YfbcOCyemJdGEJxWDnFfewtj6HSyZPTC",
+     "name": "DW709533.JPG.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1uZcK4le3xU5t51-JIJTocX9_WZynkPAa",
+     "name": "DW709534.JPG.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1cwVZeXmbkhFz0cgAdIABb7bxbAlKFFkG",
+     "name": "DW709535.JPG.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1dJqfFAK7TvK_exO7Xf3hwvXkt7fZ5EIP",
+     "name": "DW709536.JPG.jpg",
+     "mime": "image/jpeg"
+    }
+   ],
    "pdfs": {
     "en": [],
     "hi": [],

@@ -253,6 +253,14 @@ const vis = feed.posts.filter((x) => !x.empty).map((x) => x.number).sort((a, b) 
   await p.waitForTimeout(2000)
   const land = await p.evaluate(() => ({ hash: location.hash, auth: !!document.querySelector('[data-testid="auth-form"]'), ob: !!document.querySelector('[data-testid="ob-create"],[data-testid="ob-guest"]'), plan: !!document.querySelector('[data-testid="daily-plan"]'), nav: !!document.querySelector('nav[aria-label="Main"]') }))
   ok('new visitor lands on Today (#/home) with no login or setup wall', land.hash === '#/home' && !land.auth && !land.ob && land.plan && land.nav, JSON.stringify(land))
+  const first = await p.evaluate(() => {
+    const hero = document.querySelector('[data-testid="today-hero"]')
+    const plan = document.querySelector('[data-testid="daily-plan"]')
+    if (!hero || !plan) return { ok: false }
+    const h = hero.getBoundingClientRect(), r = plan.getBoundingClientRect()
+    return { ok: true, heroTop: Math.round(h.top), planTop: Math.round(r.top), heroInView: h.top >= 0 && h.top < window.innerHeight * 0.5 && h.bottom > 80 }
+  })
+  ok('Today first screen: HI ATHLETE hero is visible at the top, above the daily plan', first.ok && first.heroInView && first.heroTop < first.planTop, JSON.stringify(first))
   await p.screenshot({ path: `${SHOTS}/01-guest-today.png` })
   ok('setup card offers optional personalisation', (await tid(p, 'setup-card').count()) === 1)
   for (const r of ['#/train', '#/library', '#/analyze', '#/progress', '#/knowledge']) {
@@ -262,7 +270,8 @@ const vis = feed.posts.filter((x) => !x.empty).map((x) => x.number).sort((a, b) 
     ok(`guest can open ${r} (no wall, no errors)`, !wall && p.errs.length === 0, p.errs.join(' | '))
   }
   await go(p, '#/home', 1500)
-  // daily plan
+  // daily plan (compact: expand to count exercises and see the reminder)
+  if (await tid(p, 'dp-toggle').count()) { await tid(p, 'dp-toggle').click(); await p.waitForTimeout(300) }
   const items = await tid(p, 'daily-plan').locator('li').count()
   const mins = await tid(p, 'daily-plan').locator('h2').innerText()
   const m = +(mins.match(/~(\d+)/) || [])[1]
@@ -357,6 +366,7 @@ const vis = feed.posts.filter((x) => !x.empty).map((x) => x.number).sort((a, b) 
     ok('iPhone: Add to Home Screen steps sheet opens', (await tid(p, 'install-ios-steps').locator('li').count()) === 3)
     await p.screenshot({ path: `${SHOTS}/08-install-iphone.png` })
     await p.keyboard.press('Escape'); await p.waitForTimeout(300)
+    if (await tid(p, 'dp-toggle').count()) { await tid(p, 'dp-toggle').click(); await p.waitForTimeout(300) }
     const note = await tid(p, 'reminder-note').innerText().catch(() => '')
     ok('iPhone Safari: reminder explains Home Screen + iOS 16.4 (no broken button)', /16\.4/.test(note) && (await tid(p, 'reminder-btn').count()) === 0, note.slice(0, 90))
     await ctx.close()

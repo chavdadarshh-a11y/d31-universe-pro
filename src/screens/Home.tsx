@@ -73,13 +73,9 @@ export function Home() {
       {!IN_APP && <p className="mt-3 text-center font-mono text-[10px] uppercase tracking-[0.2em] text-cyan/75">{t('taglinePosts')} {t('taglineLinks')} {t('taglineDrive')}</p>}
       <OfferBanner />
       <UpgradeNudge />
-      {/* newest D31 post first, then today's 10–15 min plan (guest-first habit loop) */}
-      <NewPostCard />
-      <DailyPlanCard />
-      <SetupCard />
 
-      {/* HERO */}
-      <section className="card hud-full neon-shadow relative mt-4 overflow-hidden !rounded-[24px]">
+      {/* HERO — first-screen marketing, same order as pre-9819015 */}
+      <section data-testid="today-hero" className="card hud-full neon-shadow relative mt-4 overflow-hidden !rounded-[24px]">
         <div className="dark-zone scanlines holo-sweep relative min-h-[320px]">
           <HeroRotator first={program?.media} alt={t('photoOf', { x: program?.name ?? 'D31' })} />
           <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(4,6,12,0.55)_0%,rgba(4,6,12,0.05)_32%,rgba(4,6,12,0.35)_58%,rgba(4,6,12,0.97)_100%)]" />
@@ -125,6 +121,11 @@ export function Home() {
           <Button variant="outline" onClick={free} aria-label={t('emptyWorkout')}><Plus size={16} /> {t('emptyWorkout')}</Button>
         </div>
       </section>
+
+      {/* Daily plan sits below the marketing hero (compact; habits still work as a guest). */}
+      <DailyPlanCard />
+      <NewPostCard />
+      <SetupCard />
 
       {/* Darshan's posts — the main content of Today */}
       <HomeKnowledge />

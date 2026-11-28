@@ -2,6 +2,7 @@
 export const en53 = {
   dpTitle: 'Today’s 10–15 min plan',
   dpSub: 'No equipment. Same plan all day, a new one tomorrow.',
+  dpToggle: '{n} exercises',
   focus_full: 'Full body',
   focus_core: 'Core + cardio',
   focus_mobility: 'Mobility',
@@ -69,6 +70,7 @@ type K = keyof typeof en53
 export const hi53: Record<K, string> = {
   dpTitle: 'आज का 10–15 मिनट प्लान',
   dpSub: 'कोई इक्विपमेंट नहीं. पूरा दिन यही प्लान, कल नया.',
+  dpToggle: '{n} व्यायाम',
   focus_full: 'फुल बॉडी',
   focus_core: 'कोर + कार्डियो',
   focus_mobility: 'मोबिलिटी',
@@ -135,6 +137,7 @@ export const hi53: Record<K, string> = {
 export const gu53: Record<K, string> = {
   dpTitle: 'આજનો 10–15 મિનિટનો પ્લાન',
   dpSub: 'કોઈ ઇક્વિપમેન્ટ નહીં. આખો દિવસ આ જ પ્લાન, કાલે નવો.',
+  dpToggle: '{n} કસરતો',
   focus_full: 'ફુલ બોડી',
   focus_core: 'કોર + કાર્ડિયો',
   focus_mobility: 'મોબિલિટી',

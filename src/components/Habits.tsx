@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Bell, BellOff, Check, Flame, Play, Share2, Download, Sparkles, ChevronRight, Settings2 } from 'lucide-react'
+import { Bell, BellOff, Check, Flame, Play, Share2, Download, Sparkles, ChevronRight, ChevronDown, ChevronUp, Settings2 } from 'lucide-react'
 import { useApp } from '../store/app'
 import { useSettings } from '../store/settings'
 import { useT } from '../i18n'
@@ -20,7 +20,7 @@ import { APP_URL, SITE_URL } from '../config/site'
 
 const SEEN = 'd31-new-seen'
 
-/** Newest D31 post (highest number with real files) — first thing on Today. */
+/** Newest D31 post (highest number with real files) — on Today, below the hero and the daily plan. */
 export function NewPostCard() {
   const t = useT()
   const lang = useApp((s) => s.lang)
@@ -75,6 +75,7 @@ export function DailyPlanCard() {
   const s = useApp()
   const st = useStreak()
   const [share, setShare] = useState(false)
+  const [open, setOpen] = useState(false)
   const plan = useMemo(() => dailyPlan(new Date(), s.profile.goal, s.profile.level), [s.profile.goal, s.profile.level])
   const mins = estimateMinutes(plan.items)
   const doneTap = s.doneDays?.includes(dayKey())
@@ -102,30 +103,12 @@ export function DailyPlanCard() {
         <div className="min-w-0 flex-1">
           <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-gold/90">{t('dpTitle')}</div>
           <h2 className="mt-1 text-[19px] font-bold leading-tight">{focusName} <span className="text-cyan">· ~{mins} {t('min')}</span></h2>
-          <p className="mt-0.5 text-[12px] text-muted">{t('dpSub')}</p>
         </div>
         <div data-testid="streak-chip" className="flex shrink-0 flex-col items-center rounded-2xl border border-gold/40 bg-gold/10 px-3 py-1.5">
           <span className="flex items-center gap-1 font-ui text-[22px] font-bold tabular-nums text-gold"><Flame size={17} /><span data-testid="streak-n">{st.now}</span></span>
           <span className="text-[10px] uppercase tracking-wider text-gold/80">{t('streakLbl')}</span>
         </div>
       </div>
-      <ul className="mt-3 space-y-1.5">
-        {plan.items.map((it) => { const ex = exOf(it.exId); return (
-          <li key={it.exId} className="flex items-center gap-2 rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-2 text-[13.5px]">
-            {ex.clip ? <button aria-label={t('playClip')} onClick={() => openClip({ name: ex.clip!, title: exName(ex, s.lang), exId: ex.id })} className="text-gold">▶</button> : <span className="h-1.5 w-1.5 rounded-full bg-cyan" />}
-            <button className="min-w-0 flex-1 truncate text-left" onClick={() => navigate(`/library/${ex.id}`)}>{exName(ex, s.lang)}</button>
-            <span className="font-mono text-[12px] text-cyan/90">{it.sets}×{it.reps ?? `${it.secs}s`}</span>
-          </li>
-        ) })}
-      </ul>
-      {/* last 7 days — real data only */}
-      <div className="mt-3 flex items-center gap-2">
-        <span className="text-[11px] text-dim">{t('weekLbl')}</span>
-        <div className="flex flex-1 justify-end gap-1.5" data-testid="week-strip">
-          {st.week.map((d) => <span key={d.day} title={d.day} className={`h-5 w-5 rounded-md ${d.done ? 'bg-cyan shadow-[0_0_8px_rgba(34,211,238,0.7)]' : 'border border-white/15'}`} />)}
-        </div>
-      </div>
-      <p className="mt-1 text-right text-[11px] text-muted">{st.now ? `${streakTxt(st.now)} · ${t('bestStreak', { n: st.best })}` : t('streakNone')}</p>
       <div className="mt-3 flex gap-2">
         {st.today ? (
           <>
@@ -140,7 +123,32 @@ export function DailyPlanCard() {
         )}
       </div>
       {doneTap && <button onClick={undo} data-testid="dp-undo" className="mt-1.5 w-full text-center text-[11.5px] text-dim underline">{t('dpUndo')}</button>}
-      <ReminderRow />
+      <button type="button" data-testid="dp-toggle" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="mt-2 flex w-full items-center justify-center gap-1 py-1 text-[12px] font-semibold text-cyan">
+        {open ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+        {t('dpToggle', { n: plan.items.length })}
+      </button>
+      {open && (
+        <div data-testid="dp-details">
+          <p className="mt-1 text-[12px] text-muted">{t('dpSub')}</p>
+          <ul className="mt-1.5 space-y-1.5">
+            {plan.items.map((it) => { const ex = exOf(it.exId); return (
+              <li key={it.exId} className="flex items-center gap-2 rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-2 text-[13.5px]">
+                {ex.clip ? <button aria-label={t('playClip')} onClick={() => openClip({ name: ex.clip!, title: exName(ex, s.lang), exId: ex.id })} className="text-gold">▶</button> : <span className="h-1.5 w-1.5 rounded-full bg-cyan" />}
+                <button className="min-w-0 flex-1 truncate text-left" onClick={() => navigate(`/library/${ex.id}`)}>{exName(ex, s.lang)}</button>
+                <span className="font-mono text-[12px] text-cyan/90">{it.sets}×{it.reps ?? `${it.secs}s`}</span>
+              </li>
+            ) })}
+          </ul>
+          <div className="mt-3 flex items-center gap-2">
+            <span className="text-[11px] text-dim">{t('weekLbl')}</span>
+            <div className="flex flex-1 justify-end gap-1.5" data-testid="week-strip">
+              {st.week.map((d) => <span key={d.day} title={d.day} className={`h-5 w-5 rounded-md ${d.done ? 'bg-cyan shadow-[0_0_8px_rgba(34,211,238,0.7)]' : 'border border-white/15'}`} />)}
+            </div>
+          </div>
+          <p className="mt-1 text-right text-[11px] text-muted">{st.now ? `${streakTxt(st.now)} · ${t('bestStreak', { n: st.best })}` : t('streakNone')}</p>
+          <ReminderRow />
+        </div>
+      )}
       <ShareSheet open={share} onClose={() => setShare(false)} focus={focusName} mins={mins} />
     </section>
   )

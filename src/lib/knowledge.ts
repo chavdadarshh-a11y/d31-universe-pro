@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react'
 import type { Lang } from '../types'
 import { OPEN_LIMITS, OPEN_POSTS } from '../config/knowledgeOpen'
 import { VIEW_ALL_OPEN } from '../config/access'
+import { KNOWLEDGE_TITLE_OVERRIDES } from '../config/knowledgeOverrides'
 
 export type KLang = 'en' | 'hi' | 'gu'
 export interface KFile { id: string; name: string; mime: string; size?: number; lang?: KLang }
@@ -124,7 +125,8 @@ function nice(s: string) {
   return s
 }
 export function postTitle(p: KPost, lang: Lang) {
-  return p.meta?.title?.[lang] || p.meta?.title?.en || nice(p.title) || `#${p.number}`
+  const o = KNOWLEDGE_TITLE_OVERRIDES[p.number]
+  return o?.[lang] || o?.en || p.meta?.title?.[lang] || p.meta?.title?.en || nice(p.title) || `#${p.number}`
 }
 export const postDesc = (p: KPost, lang: Lang) => p.meta?.description?.[lang] || p.meta?.description?.en || ''
 

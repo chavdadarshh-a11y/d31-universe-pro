@@ -1,0 +1,1 @@
+export{g as adoptSupabaseUser}from"./boot-D-qx1leo.js";

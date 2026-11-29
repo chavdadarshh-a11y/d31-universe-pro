@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-11-28T22:45:17.660Z",
+ "generatedAt": "2026-11-29T01:03:46.180Z",
  "source": {
   "rootId": "1JpV8qaI29rtwQ-aINWhRQ7R6-fkMp5md",
   "via": "public-folder-view"
@@ -2557,9 +2557,9 @@
    "title": "Monochrome Reflections in the Locker Room",
    "rawName": "508. Monochrome Reflections in the Locker Room",
    "cover": {
-    "id": "1vjjZSUCu9D8cClai4IPfOugSLylf5FEM",
-    "name": "Modern_Menswear_Anatomy_-_Slide_1.png",
-    "mime": "image/png"
+    "id": "11CpGHbv9IwO8FOyYLW4yI1zYzr-7wo47",
+    "name": "Screenshot_20261129_052211_Drive.jpg",
+    "mime": "image/jpeg"
    },
    "photos": [],
    "pdfs": {
@@ -2608,7 +2608,11 @@
    "number": 509,
    "title": "D31 Universe Biomechanical Curl Analysis",
    "rawName": "509. D31 Universe Biomechanical Curl Analysis",
-   "cover": null,
+   "cover": {
+    "id": "1ABwhaBzESC0fMVDi2xgFUWFQilinaBxw",
+    "name": "IMG_20240602_201521_509 (1).jpeg",
+    "mime": "image/jpeg"
+   },
    "photos": [],
    "pdfs": {
     "en": [
@@ -2649,9 +2653,7 @@
     "all": []
    },
    "meta": null,
-   "warnings": [
-    "No cover image"
-   ],
+   "warnings": [],
    "empty": false
   },
   {

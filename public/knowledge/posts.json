@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-11-29T01:03:46.180Z",
+ "generatedAt": "2026-11-29T05:06:51.718Z",
  "source": {
   "rootId": "1JpV8qaI29rtwQ-aINWhRQ7R6-fkMp5md",
   "via": "public-folder-view"
@@ -2998,19 +2998,17 @@
    "number": 514,
    "title": "The Foundation: Elevation and Ankle Support Strategies",
    "rawName": "514. The Foundation: Elevation and Ankle Support Strategies",
-   "cover": null,
+   "cover": {
+    "id": "1a9UGbaFySn_zd5DJ1E4lXV_XN5ZQlrls",
+    "name": "grok_1795927277292.jpg",
+    "mime": "image/jpeg"
+   },
    "photos": [],
    "pdfs": {
     "en": [
      {
-      "id": "1BKA2C5AWCi3TlDa_TbBcyUb7hJbSvt8T",
+      "id": "1eW7P6Zr5ziJJfAZyl_XtjgT5-KQgWB4Z",
       "name": "Biomechanical_Isolation_Diagnostic.pdf",
-      "mime": "application/pdf",
-      "lang": "en"
-     },
-     {
-      "id": "1nlDQSKVyGtmWN-Qd0kQ9goFn2MG82ff8",
-      "name": "Biomechanical_Quad_Masterclass.pdf",
       "mime": "application/pdf",
       "lang": "en"
      },
@@ -3021,7 +3019,7 @@
       "lang": "en"
      },
      {
-      "id": "1ZeyDpyq_KJiFl9T5KFyBHyplIhioZp7I",
+      "id": "10zoL8wCenIlXawwhCTWQqmV8-3OmEFHf",
       "name": "Sissy_Squat_Biomechanics.pdf",
       "mime": "application/pdf",
       "lang": "en"
@@ -3059,11 +3057,6 @@
    },
    "meta": null,
    "warnings": [
-    "No cover image",
-    "Duplicate hidden: \"Biomechanical_Isolation_Diagnostic.pdf\" appears twice in PDF/en",
-    "Duplicate hidden: \"Sissy_Squat_Biomechanics (1).pdf\" appears twice in PDF/en",
-    "Duplicate hidden: \"Sissy_Squat_Biomechanics.pdf\" appears twice in PDF/en",
-    "Duplicate hidden: \"Smith_Machine_Biomechanics.pdf\" appears twice in PDF/en",
     "Looks like a copy: \"Sissy_Squat_Biomechanics.pdf\" vs \"Sissy_Squat_Biomechanics (1).pdf\""
    ],
    "empty": false

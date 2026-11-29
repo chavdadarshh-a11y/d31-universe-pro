@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-11-29T05:06:51.718Z",
+ "generatedAt": "2026-11-29T16:24:24.125Z",
  "source": {
   "rootId": "1JpV8qaI29rtwQ-aINWhRQ7R6-fkMp5md",
   "via": "public-folder-view"
@@ -5701,8 +5701,63 @@
    "number": 599,
    "title": "",
    "rawName": "599. ...",
-   "cover": null,
-   "photos": [],
+   "cover": {
+    "id": "1bM4DNrHDW_MiF_wTrD2mGmyO6G4WBvWY",
+    "name": "grok_1795958569054.jpg",
+    "mime": "image/jpeg"
+   },
+   "photos": [
+    {
+     "id": "1bM4DNrHDW_MiF_wTrD2mGmyO6G4WBvWY",
+     "name": "grok_1795958569054.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1UPf9ZFYmSYaf5MzeVuYIscqsrRaw2cOA",
+     "name": "retouch_2026112903074953.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "12UiKEYnqZVYVLGyqRhbEUVSvAoY7x0Ri",
+     "name": "retouch_2026112903094067.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1D-Gq1wl483svpURy0x9Vck1bGV8g8a8B",
+     "name": "retouch_2026112903154738.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1swy1zpl0_6xM9V3_H2Jao5MO40OjIGJy",
+     "name": "retouch_2026112903175415.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1eVrWQS2ZbbG8T1OamI6S2zzCq3LOeb1g",
+     "name": "retouch_2026112903184155.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1HKysFQsG1e7yvPs6Rztgpojb2xc_VLZ3",
+     "name": "retouch_2026112918135150.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1EnukD5RaXVW1D5CQPlNBG5LuximF01Iw",
+     "name": "retouch_2026112918492370.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1kwbPj8X4X1XzBQTTG-XZaaEMbiaNXbu_",
+     "name": "retouch_2026112918504746.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1iVZBBwGh7MGDZs8c9dmEhDUiec1MrCpT",
+     "name": "retouch_2026112918515939.jpg",
+     "mime": "image/jpeg"
+    }
+   ],
    "pdfs": {
     "en": [],
     "hi": [],
@@ -5713,15 +5768,30 @@
     "en": [],
     "hi": [],
     "gu": [],
-    "all": []
+    "all": [
+     {
+      "id": "1-MOR3AUEi7On5xi2bccpcjm08Sdzl4R6",
+      "name": "lv_0_20261129192006.mp4",
+      "mime": "video/mp4"
+     }
+    ]
    },
    "meta": null,
    "warnings": [
-    "No cover image",
-    "Folder has no title yet (only a number)",
-    "Empty post — hidden in the app until something is added"
+    "Image inside VIDEO shown in Photos: grok_1795958569054.jpg",
+    "Image inside VIDEO shown in Photos: retouch_2026112903074953.jpg",
+    "Image inside VIDEO shown in Photos: retouch_2026112903094067.jpg",
+    "Image inside VIDEO shown in Photos: retouch_2026112903154738.jpg",
+    "Image inside VIDEO shown in Photos: retouch_2026112903175415.jpg",
+    "Image inside VIDEO shown in Photos: retouch_2026112903184155.jpg",
+    "Image inside VIDEO shown in Photos: retouch_2026112918135150.jpg",
+    "Image inside VIDEO shown in Photos: retouch_2026112918492370.jpg",
+    "Image inside VIDEO shown in Photos: retouch_2026112918504746.jpg",
+    "Image inside VIDEO shown in Photos: retouch_2026112918515939.jpg",
+    "No COVER image — using the first photo",
+    "Folder has no title yet (only a number)"
    ],
-   "empty": true
+   "empty": false
   },
   {
    "id": "1CrFQjnKVVbRzvgozR1ziH5-2tXDTVN4v",

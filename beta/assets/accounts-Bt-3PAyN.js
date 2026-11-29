@@ -1,0 +1,1 @@
+export{g as adoptSupabaseUser}from"./boot-Cdw1b-I1.js";

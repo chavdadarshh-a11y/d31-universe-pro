@@ -55,6 +55,15 @@ export function deviceType(): 'phone' | 'tablet' | 'computer' {
   return 'computer'
 }
 
+/** CI / local preview must not inflate the owner's live visitor counts. */
+function shouldRecordRemote() {
+  if (typeof window === 'undefined') return false
+  const h = window.location.hostname
+  if (h === 'localhost' || h === '127.0.0.1') return false
+  if (navigator.webdriver) return false
+  return true
+}
+
 export async function track(event: AnalyticsEvent, props: Record<string, unknown> = {}, opts?: { once?: boolean }) {
   if (opts?.once) {
     try { if (localStorage.getItem(onceKey(event))) return; localStorage.setItem(onceKey(event), '1') } catch { /* ignore */ }
@@ -111,7 +120,7 @@ export async function trackPageView(path?: string) {
   }
   writeLocal([...readLocal(), { ev: 'page_view', at: row.at, props: { path: row.path, device: row.device, language: row.language } }])
 
-  if (supabase && isLive) {
+  if (supabase && isLive && shouldRecordRemote()) {
     try {
       const payload: Record<string, unknown> = {
         visitor_id: row.visitor_id,
@@ -124,7 +133,8 @@ export async function trackPageView(path?: string) {
         payload.user_id = row.user_id
         if (row.email) payload.email = row.email
       }
-      await supabase.from('page_views').insert(payload)
+      const { error } = await supabase.from('page_views').insert(payload)
+      if (error) { /* stay local; do not treat a failed insert as recorded */ }
     } catch { /* stay local */ }
   }
 
@@ -187,13 +197,25 @@ export function localOwnerStats(): OwnerStats {
   }
 }
 
+function emptyLiveStats(reason: string): OwnerStats {
+  return {
+    ok: false,
+    reason,
+    totals: { pageViews: 0, uniqueVisitors: 0, signedUp: 0, waitlist: 0 },
+    daily: [],
+    topPages: [],
+    users: [],
+    source: 'supabase',
+  }
+}
+
 export async function fetchOwnerStats(): Promise<OwnerStats> {
   if (!supabase || !isLive) return localOwnerStats()
   try {
     const { data, error } = await supabase.rpc('owner_site_stats')
-    if (error || !data) return { ...localOwnerStats(), ok: false, reason: error?.message || 'no-data' }
+    if (error || !data) return emptyLiveStats(error?.message || 'no-data')
     const d = data as Record<string, unknown>
-    if (d.ok === false) return { ...localOwnerStats(), ok: false, reason: String(d.reason || 'forbidden') }
+    if (d.ok === false) return emptyLiveStats(String(d.reason || 'forbidden'))
     return {
       ok: true,
       totals: {
@@ -208,6 +230,6 @@ export async function fetchOwnerStats(): Promise<OwnerStats> {
       source: 'supabase',
     }
   } catch (e) {
-    return { ...localOwnerStats(), ok: false, reason: e instanceof Error ? e.message : 'error' }
+    return emptyLiveStats(e instanceof Error ? e.message : 'error')
   }
 }

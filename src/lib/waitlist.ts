@@ -33,12 +33,13 @@ export async function joinWaitlist(plan: WaitPlan): Promise<{ ok: boolean; alrea
   write([...existing, row])
   if (supabase && isLive) {
     try {
-      await supabase.from('plan_waitlist').insert({
+      const { error } = await supabase.from('plan_waitlist').insert({
         plan,
         email: email ?? null,
         user_id: user?.provider === 'supabase' ? user.id : null,
         visitor_id: visitorId(),
       })
+      if (error) { /* keep local */ }
     } catch { /* keep local */ }
   }
   return { ok: true }

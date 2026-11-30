@@ -3,10 +3,9 @@ import { useApp } from '../store/app'
 import { useT } from '../i18n'
 import { Header, Label } from '../components/ui'
 import { SearchBox } from '../components/SearchBox'
-import { OfflineAiPack } from '../components/OfflineAiPack'
 import { Viewer } from '../components/Gallery'
 import { mediaUrl } from '../components/hud'
-import { SHOOT, shootName } from '../data/gallery'
+import { SHOOT, SHOOT_GALLERY_HIDE, shootName } from '../data/gallery'
 import { searchMedia, type MediaHit } from '../lib/ai/mediaSearch'
 import { fmtDate } from '../lib/util'
 
@@ -17,7 +16,7 @@ export default function MediaSearch() {
   const [q, setQ] = useState('')
   const [open, setOpen] = useState<number | null>(null)
   const hits = useMemo(() => (q.trim() ? searchMedia(q, { lang, photos }) : []), [q, lang, photos])
-  const shootHits = hits.filter((h) => h.source === 'shoot')
+  const shootHits = hits.filter((h) => h.source === 'shoot' && !SHOOT_GALLERY_HIDE.has(h.id))
   const progressHits = hits.filter((h) => h.source === 'progress')
   const shootList = shootHits.map((h) => SHOOT.find((p) => p.id === h.id)).filter(Boolean) as typeof SHOOT
 
@@ -56,7 +55,6 @@ export default function MediaSearch() {
       {open !== null && shootList.length > 0 && (
         <Viewer list={shootList} index={open} onIndex={setOpen} onClose={() => setOpen(null)} />
       )}
-      <OfflineAiPack className="mt-4" />
     </div>
   )
 }

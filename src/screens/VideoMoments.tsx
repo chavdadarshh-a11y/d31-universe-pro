@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { Film, Upload, Square } from 'lucide-react'
 import { useT } from '../i18n'
 import { Button, Chip, Header } from '../components/ui'
-import { OfflineAiPack } from '../components/OfflineAiPack'
 import { fmtStamp, runMomentQuery, type FrameMetrics, type MomentHit, type MomentKind } from '../lib/ai/momentSearch'
 import { MAX_RECOMMENDED_SEC, openVideoFile, scanVideoFile } from '../lib/ai/videoScan'
 
@@ -164,7 +163,6 @@ export default function VideoMoments() {
         </div>
       )}
       {miss && frames && !hit && <p className="mt-3 text-[13px] text-gold">{frames.some((f) => f.ok) ? t('aiNoHit') : t('aiNoPose')}</p>}
-      <OfflineAiPack className="mt-4" />
     </div>
   )
 }

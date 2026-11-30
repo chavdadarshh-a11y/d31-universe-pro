@@ -19,7 +19,7 @@ import { Cover, CoverCard, useReveal } from '../components/PostCover'
 import { PostCascade } from '../components/PostCascade'
 import { SearchBox } from '../components/SearchBox'
 import { PdfViewer } from '../components/PdfViewer'
-import { canSaveType, sortPosts, isViewablePost, fileTitle, kImg, kPreview, kStream, langsWith, pick, postDesc, postTitle, useKnowledge, visiblePosts, neighbours, type KFile, type KLang, type KPost } from '../lib/knowledge'
+import { canSaveType, sortPosts, isViewablePost, fileTitle, kImg, kPreview, kStream, langsWith, pick, postDesc, postTitle, realTitle, useKnowledge, visiblePosts, neighbours, type KFile, type KLang, type KPost } from '../lib/knowledge'
 import { IN_APP } from '../lib/appMode'
 import { PostPassBanner, PostPassButtons, Remain, showsPostPasses, useOpenUntil, useSlotCount } from '../components/PostPasses'
 
@@ -339,7 +339,7 @@ function PostNav({ posts, number, lang }: { posts: KPost[]; number: number; lang
       {dir === 'prev' ? <ChevronLeft size={18} className="shrink-0 text-cyan" /> : <ChevronRight size={18} className="shrink-0 text-cyan" />}
       <span className="min-w-0">
         <span className="block font-mono text-[11px] font-bold text-gold">#{q.number}</span>
-        <span className="block truncate text-[12.5px] text-muted">{postTitle(q, lang)}</span>
+        {realTitle(q, lang) && <span className="block truncate text-[12.5px] text-muted">{realTitle(q, lang)}</span>}
       </span>
     </button>
   ) : <span className="flex-1" aria-hidden />
@@ -370,7 +370,7 @@ export function KnowledgePost({ id }: { id: string }) {
   if (!p) return <div><Header title={t('knowledge')} back="#/knowledge" /><Empty icon={<BookOpen size={28} />} text={t('kNotFound')} /></div>
   if (p.locked) return (
     <div data-testid="kpost-soon">
-      <Header title={`#${p.number}`} sub={postTitle(p, appLang)} back="#/knowledge" />
+      <Header title={`#${p.number}`} sub={realTitle(p, appLang) || undefined} back="#/knowledge" />
       <CoverCard p={p} lang={appLang} w={1000} eager label={postTitle(p, appLang)} />
       <Card className="mt-3 flex items-start gap-3 p-4">
         <Lock size={18} className="mt-0.5 shrink-0 text-gold" />
@@ -413,13 +413,13 @@ export function KnowledgePost({ id }: { id: string }) {
 
   return (
     <div data-testid="kpost">
-      <Header title={`#${p.number}`} sub={postTitle(p, appLang)} back="#/knowledge" />
+      <Header title={`#${p.number}`} sub={realTitle(p, appLang) || undefined} back="#/knowledge" />
       <div className="pd-head" data-testid="kpost-head">
         <div className="pc-card pd-card dark-zone">
           <Cover p={p} w={1200} lang={lang} eager /><i className="pc-sheen" aria-hidden />
           <div className="pc-label" data-testid="pc-label">
             <span className="pc-label-num">D31 // KNOWLEDGE #{p.number}</span>
-            <h1 className="title-hud pc-label-title text-[21px] leading-tight">{postTitle(p, lang)}</h1>
+            {realTitle(p, lang) && <h1 className="title-hud pc-label-title text-[21px] leading-tight">{realTitle(p, lang)}</h1>}
           </div>
         </div>
         <div className="mt-2 px-0.5 font-mono text-[11px] text-muted">{counts(t, p, lang)}</div>

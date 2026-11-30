@@ -45,7 +45,7 @@ export function CoverCard({ p, lang, w = 720, className = '', eager, label, size
       {label !== undefined && (
         <div className="pc-label dark-zone" data-testid="pc-label">
           <span className="pc-label-num">#{p.number}</span>
-          <h3 className="kp-title pc-label-title" style={{ fontSize: label.length > 34 ? size - 4 : label.length > 20 ? size - 2 : size }}>{label}</h3>
+          {label && label !== `#${p.number}` && <h3 className="kp-title pc-label-title" style={{ fontSize: label.length > 34 ? size - 4 : label.length > 20 ? size - 2 : size }}>{label}</h3>}
         </div>
       )}
     </div>

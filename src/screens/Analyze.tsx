@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Upload, Eye, Film, Images, Search, CheckCircle2, AlertTriangle, Wrench, Target, ArrowRight, X, Camera, Square, RotateCcw, Save, Volume2, VolumeX, SwitchCamera, Zap, ChevronRight, Info, ScanLine } from 'lucide-react'
+import { Upload, Eye, Film, Images, Search, CheckCircle2, AlertTriangle, Wrench, Target, ArrowRight, X, Camera, Square, RotateCcw, Save, Volume2, VolumeX, SwitchCamera, Zap, ChevronRight, Info, ScanLine, Gauge, MessageCircle } from 'lucide-react'
 import { useApp } from '../store/app'
 import { useT } from '../i18n'
 import { SearchBox } from '../components/SearchBox'
 import { Badge, Button, Card, Chip, Header, Label, Sheet, Stepper, Tabs } from '../components/ui'
-import { OfflineAiPack } from '../components/OfflineAiPack'
 import { BodyMap } from '../components/BodyMap'
 import { hashQuery, navigate } from '../lib/router'
 import { runAnalysis, HEADER_KEYS, D31_ANALYSIS_HEADERS } from '../lib/analyze'
 import { isLive } from '../lib/env'
+import { COACH_CTX_KEY } from '../lib/ai/coach'
 import { fmtDate, speak, uid } from '../lib/util'
 import { detectPhoto, drawPose, getLandmarker, maskToPng, pngToMask, RepCounter, type RawMask, type RepKind } from '../lib/pose'
 import { cloud } from '../lib/cloud'
@@ -21,7 +21,7 @@ import { renderAnalysis } from '../lib/analysisDraw'
 import { RomEstimate } from '../components/RomLevels'
 import { artView, fitMuscles, type FitResult, type Mask } from '../lib/muscleAnatomy'
 import { anchorDebug } from '../lib/muscleArt'
-import { fineName, roleWord, rolesFor, ROLE_ORDER } from '../lib/muscleRoles'
+import { fineName, roleWord, rolesOrDefault, ROLE_ORDER } from '../lib/muscleRoles'
 import { faceCue, ROLE_COLOR, skinSampler } from '../lib/muscleDraw'
 import { matchExercises, mentionedExercise, parseQuery, resolveExercise, type Grip } from '../lib/exerciseMatch'
 import { hudData, renderPoster, sharePoster, svgToImage, ROLE_LEVEL, type Hud } from '../lib/poster'
@@ -33,6 +33,7 @@ const SECTION_STYLE: Record<string, { icon: typeof Eye; color: string }> = {
   'FIX THIS': { icon: AlertTriangle, color: '#f87171' },
   TECHNIQUE: { icon: Wrench, color: '#f5b942' },
   'NEXT MOVE': { icon: Target, color: '#a78bfa' },
+  CONFIDENCE: { icon: Gauge, color: '#8b93a3' },
 }
 
 export default function Analyze() {
@@ -56,9 +57,16 @@ export default function Analyze() {
           </button>
         ))}
       </div>
+      <Card onClick={() => navigate('/analyze/coach')} data-testid="analyze-coach" className="mb-3 flex items-center gap-3 p-3">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-cyan/30 bg-cyan/10 text-cyan"><MessageCircle size={18} /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[14px] font-semibold">{t('coachOpen')}</span>
+          <span className="block text-[12px] text-muted">{t('coachOpenSub')}</span>
+        </span>
+        <ChevronRight size={18} className="text-dim" />
+      </Card>
       <Tabs value={tab} onChange={setTab} items={[{ id: 'form', label: t('formCheck') }, { id: 'live', label: t('liveReps') }]} />
       <div className="mt-4">{tab === 'form' ? <FormCheck initialEx={q.get('ex') ?? ''} /> : <LiveReps />}</div>
-      <OfflineAiPack className="mt-4" />
     </div>
   )
 }
@@ -120,7 +128,7 @@ function useResult(rec: AnalysisRecord, lang: Lang, src: HTMLCanvasElement | HTM
   const setup = exerciseSetup(exId)
   const muscles = musclesFor(exId)
   const evals = useMemo(() => (pose ? evaluateRules(pose, exId, lang) : { checks: [], skipped: [] }), [pose, exId, lang])
-  const roles = useMemo(() => rolesFor(exId, rec.grip), [exId, rec.grip])
+  const roles = useMemo(() => rolesOrDefault(exId, rec.grip), [exId, rec.grip])
   const face = useMemo(() => (src && pose ? faceCue(src, pose) : undefined), [src, pose])
   const skinAt = useMemo(() => (src && pose?.ok ? skinSampler(src, W, H) : undefined), [src, pose, W, H])
   const anatomy = useMemo<FitResult>(() => (pose ? fitMuscles(pose, scaleMask(raw, W, H), roles, face, skinAt) : { drawn: [], notDrawn: [], occluders: [] }), [pose, raw, W, H, roles, face, skinAt])
@@ -464,7 +472,7 @@ function makeThumb(base: HTMLCanvasElement, lm: number[][] | undefined, exId: st
   // fit at full resolution (precise contour), then draw scaled down
   const full = buildPose(lmToPts(lm), base.width, base.height)
   const mk = scaleMask(mask, base.width, base.height)
-  const fit: Pick<FitResult, 'drawn' | 'occluders' | 'clothBottom'> = full.ok && mode === 'muscles' ? fitMuscles(full, mk, rolesFor(exId, grip), faceCue(base, full), skinSampler(base, base.width, base.height)) : { drawn: [], occluders: [] }
+  const fit: Pick<FitResult, 'drawn' | 'occluders' | 'clothBottom'> = full.ok && mode === 'muscles' ? fitMuscles(full, mk, rolesOrDefault(exId, grip), faceCue(base, full), skinSampler(base, base.width, base.height)) : { drawn: [], occluders: [] }
   const sc = (p: { x: number; y: number }) => ({ x: p.x * k, y: p.y * k })
   const drawn = fit.drawn.map((m) => ({ ...m, anchor: sc(m.anchor), polys: m.polys.map((q) => q.map(sc)), fibers: m.fibers.map((q) => q.map(sc)), partFibers: m.partFibers?.map((g) => g.map((q) => q.map(sc))), partBands: m.partBands?.map((g) => g.map((q) => q.map(sc))) }))
   const pose = buildPose(lmToPts(lm), w, h)
@@ -579,10 +587,10 @@ function FormCheck({ initialEx }: { initialEx: string }) {
       setCurrent({ id, base: full, guesses, mask: det.mask })
       setTimeout(() => document.getElementById('result')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
       // AI coach in addition (only when the backend is really configured + signed in)
-      if (isLive && s.user && !isVideo) {
+      if (isLive && s.user) {
         setBusy('ai')
         try {
-          const ai = await runAnalysis({ files, prompt, exercise: chosen ? (analysisEx(chosen) as never) : undefined })
+          const ai = await runAnalysis({ files, prompt, exercise: chosen ? (analysisEx(chosen) as never) : undefined, lang: s.lang, question: prompt })
           if (ai) {
             update(id, { sections: ai.sections as Record<string, string>, raw: ai.raw })
             // Gemini vision as a tie-break when the on-device check was unsure: only among the plausible candidates
@@ -676,6 +684,12 @@ function FormCheck({ initialEx }: { initialEx: string }) {
           <ResultView key={rec.id} rec={rec} src={current.base} mask={current.mask} guesses={current.guesses} onChangeEx={changeEx} />
           {busy === 'ai' && <p className="mt-3 text-[12.5px] text-muted">{t('aiRunning')}</p>}
           {aiNote && <p className="mt-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-[12px] text-muted" data-testid="ai-note">{aiNote}</p>}
+          {rec.raw && (
+            <button type="button" data-testid="coach-followup" className="mt-3 flex items-center gap-1.5 text-[13px] font-semibold text-cyan"
+              onClick={() => { try { sessionStorage.setItem(COACH_CTX_KEY, Object.entries(rec.sections).map(([k, v]) => `${k}: ${v}`).join('\n').slice(0, 1400) || rec.raw.slice(0, 1400)) } catch { /* ignore */ } navigate('/analyze/coach') }}>
+              <MessageCircle size={15} /> {t('coachFollowUp')} <ChevronRight size={15} />
+            </button>
+          )}
         </div>
       )}
 

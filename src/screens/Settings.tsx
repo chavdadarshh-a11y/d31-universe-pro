@@ -4,7 +4,6 @@ import { Moon, Sun, MonitorSmartphone, Languages, Ruler, Timer, Volume2, Vibrate
 import { useApp } from '../store/app'
 import { useSettings, resolvedTheme } from '../store/settings'
 import { useT, LANGS } from '../i18n'
-import { SocialSection } from '../components/Social'
 import { Button, Card, Header, Stepper } from '../components/ui'
 import { navigate } from '../lib/router'
 import { APP_VERSION, env, isLive } from '../lib/env'
@@ -140,7 +139,7 @@ export function Settings() {
       </Section>
 
       <Section title={t('privacyData')}>
-        <Row icon={<Shield size={18} />} label={t('whereData')} sub={isLive && s.user ? t('whereDataLive') : t('whereDataLocal')} />
+        <Row icon={<Shield size={18} />} label={t('whereData')} sub={!isLive ? t('whereDataLocal') : s.user ? t('whereDataSynced') : t('whereDataGuest')} />
         <Row icon={<Download size={18} />} label={t('exportData')} sub={t('exportSub')} onClick={() => { exportBackup(); s.showToast('✓') }} />
         <Row icon={<Upload size={18} />} label={t('restoreData')} sub={t('restoreSub')} onClick={() => file.current?.click()} />
         <input ref={file} type="file" accept="application/json,.json" className="hidden" data-testid="restore-input" onChange={async (e) => {
@@ -152,7 +151,6 @@ export function Settings() {
         }} />
       </Section>
 
-      <SocialSection className="mt-6" />
 
       <Section title={t('aboutLbl')}>
         <Row icon={<Info size={18} />} label="D31.UNIVERSE" sub={`${t('version')} ${APP_VERSION}${isLive ? '' : ` · ${t('demo')}`}`} />

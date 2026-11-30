@@ -128,6 +128,13 @@ export function postTitle(p: KPost, lang: Lang) {
   const o = KNOWLEDGE_TITLE_OVERRIDES[p.number]
   return o?.[lang] || o?.en || p.meta?.title?.[lang] || p.meta?.title?.en || nice(p.title) || `#${p.number}`
 }
+/** The post's real title, or '' when the Drive folder has only a number (never echo "#599" as a title). */
+export function realTitle(p: KPost, lang: Lang) {
+  const t = postTitle(p, lang)
+  return t === `#${p.number}` ? '' : t
+}
+/** "#525 · Back Lever …", or just "#599" when the post has no title yet. */
+export const postLabel = (p: KPost, lang: Lang) => { const t = realTitle(p, lang); return t ? `#${p.number} · ${t}` : `#${p.number}` }
 export const postDesc = (p: KPost, lang: Lang) => p.meta?.description?.[lang] || p.meta?.description?.en || ''
 
 /** "Kinetic_Dragon_Flag_Analysis (1).pdf" → "Kinetic Dragon Flag Analysis" */

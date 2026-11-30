@@ -48,6 +48,7 @@ import { EndWorkoutSheet, SessionClock } from './components/EndWorkout'
 const Analyze = lazy(() => import('./screens/Analyze'))
 const VideoMoments = lazy(() => import('./screens/VideoMoments'))
 const AskImage = lazy(() => import('./screens/AskImage'))
+const Coach = lazy(() => import('./screens/Coach'))
 const MediaSearch = lazy(() => import('./screens/MediaSearch'))
 
 const NAV = [
@@ -189,7 +190,7 @@ export default function App() {
           <div className="h-64 w-full animate-pulse rounded-[22px] border border-white/10 bg-white/[0.04]" />
         </div>
       )
-      const page = a === 'moments' ? <VideoMoments /> : a === 'ask' ? <AskImage /> : a === 'search' ? <MediaSearch /> : <Analyze />
+      const page = a === 'moments' ? <VideoMoments /> : a === 'ask' ? <AskImage /> : a === 'search' ? <MediaSearch /> : a === 'coach' ? <Coach /> : <Analyze />
       screen = <Suspense fallback={fallback}>{page}</Suspense>
       break
     }

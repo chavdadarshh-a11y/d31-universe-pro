@@ -3,7 +3,6 @@ import { Upload, ScanLine, Sparkles } from 'lucide-react'
 import { useApp } from '../store/app'
 import { useT } from '../i18n'
 import { Button, Header, Label } from '../components/ui'
-import { OfflineAiPack } from '../components/OfflineAiPack'
 import { SearchBox } from '../components/SearchBox'
 import { isLive } from '../lib/env'
 import { navigate } from '../lib/router'
@@ -132,7 +131,7 @@ export default function AskImage() {
         exercise: chosen ? exLabel(chosen, s.lang) : exQ || undefined,
         view: pose?.ok ? pose.view : undefined,
       })
-      const res = await runAnalysis({ files: [file], prompt, exercise: chosen as never })
+      const res = await runAnalysis({ files: [file], prompt, exercise: chosen as never, lang: s.lang, format: 'analyst' })
       if (!res) {
         s.showToast(t('aiNotConnected'))
         return
@@ -227,7 +226,6 @@ export default function AskImage() {
       {!ai?.parsed && !aiLegacy && aiRaw && (
         <div className="card mt-4 whitespace-pre-line p-4 text-[14px] leading-relaxed">{aiRaw}</div>
       )}
-      <OfflineAiPack className="mt-4" />
     </div>
   )
 }

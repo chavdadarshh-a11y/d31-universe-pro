@@ -47,6 +47,11 @@ export function Stats() {
           {t('statsNotLive')}
         </p>
       )}
+      {data && data.source === 'supabase' && !data.ok && (
+        <p className="mt-3 rounded-2xl border border-gold/35 bg-gold/[0.07] p-3 text-[13px] leading-snug text-gold" data-testid="stats-load-failed">
+          {t('statsLoadFailed')}
+        </p>
+      )}
       <div className="mt-3 grid grid-cols-2 gap-2">
         <Stat label={t('statsPageViews')} value={data?.totals.pageViews ?? '—'} icon={<Eye size={18} />} />
         <Stat label={t('statsVisitors')} value={data?.totals.uniqueVisitors ?? '—'} icon={<Users size={18} />} />

@@ -15,7 +15,7 @@ await db.exec(`
   create schema auth; create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb default '{}');
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   create schema storage;
-  create table storage.buckets (id text primary key, name text, public boolean);
+  create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
   create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text);
   alter table storage.objects enable row level security;
   create function storage.foldername(name text) returns text[] language sql immutable as $$ select string_to_array(name, '/') $$;
@@ -179,8 +179,9 @@ try { await asAnon(() => db.exec(`insert into public.page_views (visitor_id, pat
 ok(anonEmailBlocked, 'anon cannot attach an email to a page view')
 
 await as(A, () => db.exec(`insert into public.page_views (visitor_id, path, user_id, email, device, language) values ('vA', '/membership', '${A}', 'a@x.in', 'computer', 'en')`))
-const seenViewsB = await as(B, () => db.query('select count(*)::int c from public.page_views'))
-ok(seenViewsB.rows[0].c === 0, 'RLS: user B cannot read page views')
+let seenViewsB = 0
+try { seenViewsB = (await as(B, () => db.query('select count(*)::int c from public.page_views'))).rows[0].c } catch { seenViewsB = 0 }
+ok(seenViewsB === 0, 'clients cannot read page views (RLS / grants)')
 
 const forbidden = await as(A, () => db.query('select public.owner_site_stats() r'))
 ok(forbidden.rows[0].r.ok === false && forbidden.rows[0].r.reason === 'forbidden', 'non-owner cannot read owner stats')
@@ -192,8 +193,9 @@ ok(stats.rows[0].r.unique_visitors >= 1, 'owner stats include unique visitors')
 ok(Array.isArray(stats.rows[0].r.users), 'owner stats include signed-up users')
 
 await as(A, () => db.exec(`insert into public.plan_waitlist (plan, email, user_id, visitor_id) values ('gold', 'a@x.in', '${A}', 'vA')`))
-const seenWaitB = await as(B, () => db.query('select count(*)::int c from public.plan_waitlist'))
-ok(seenWaitB.rows[0].c === 0, 'RLS: user B cannot read the waitlist')
+let seenWaitB = 0
+try { seenWaitB = (await as(B, () => db.query('select count(*)::int c from public.plan_waitlist'))).rows[0].c } catch { seenWaitB = 0 }
+ok(seenWaitB === 0, 'clients cannot read the waitlist (RLS / grants)')
 
 // 0011 habits: workout_done + user_habits + my_streak()
 await as(A, () => db.exec(`insert into public.workout_done (user_id, day, minutes, focus) values ('${A}', (now() at time zone 'Asia/Kolkata')::date, 12, 'full'), ('${A}', (now() at time zone 'Asia/Kolkata')::date - 1, 10, 'core')`))

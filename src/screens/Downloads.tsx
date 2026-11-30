@@ -111,7 +111,7 @@ export function Downloads() {
           })}
         </div>
       )}
-      <p className="mt-4 text-[11.5px] leading-snug text-dim">{t(IN_APP ? 'graceRuleApp' : 'graceRule')}</p>
+      <p className="mt-4 text-[11.5px] leading-snug text-dim" data-testid="dl-grace">{t('dlGraceShort')}</p>
 
       {pdf && <PdfViewer blob={pdf.blob} title={pdf.title} onClose={() => setPdf(null)} />}
       {photo && createPortal(

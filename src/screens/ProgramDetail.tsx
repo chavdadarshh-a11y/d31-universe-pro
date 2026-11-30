@@ -25,7 +25,7 @@ export function ProgramDetail({ id }: { id: string }) {
   const next = (s.programDay[p.id] ?? 0) % p.days.length
 
   const startDay = (i: number) => {
-    if (locked) return IN_APP ? s.showToast(t('memberOnly')) : navigate('/membership')
+    if (locked) return navigate('/membership') // buying off: Membership shows the waitlist, never a dead end
     if (!active) s.set({ activeProgramId: p.id })
     if (!s.active) startWorkout(`${p.name} · ${p.days[i].name}`, p.days[i].items, p.id, i)
     navigate('/player')
@@ -60,7 +60,7 @@ export function ProgramDetail({ id }: { id: string }) {
       )}
 
       {locked && IN_APP ? (
-        <div data-testid="member-only" className="mt-4 flex items-center gap-2 rounded-2xl border border-gold/30 bg-gold/[0.06] px-4 py-3 text-sm text-gold"><Lock size={16} /> {t('memberOnly')}</div>
+        <button type="button" data-testid="member-only" onClick={() => navigate('/membership')} className="mt-4 flex w-full items-center gap-2 rounded-2xl border border-gold/30 bg-gold/[0.06] px-4 py-3 text-left text-sm text-gold"><Lock size={16} /> {t('memberSoon')}</button>
       ) : locked ? (
         <Button variant="gold" className="mt-4 w-full" onClick={() => navigate('/membership')}><Lock size={16} /> {t('unlockWith', { p: t(`plan_${p.plan}`) })}</Button>
       ) : active ? (

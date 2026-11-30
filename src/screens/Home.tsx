@@ -17,7 +17,6 @@ import { useKnowledge, visiblePosts } from '../lib/knowledge'
 import { PostPanels } from './Knowledge'
 import { IN_APP } from '../lib/appMode'
 import { OfferBanner } from '../components/OfferBanner'
-import { UpgradeNudge } from '../components/PostPasses'
 import { DailyPlanCard, NewPostCard, SetupCard } from '../components/Habits'
 
 /** Darshan's Knowledge posts (auto-fed from Drive) as expanding panels. */
@@ -48,7 +47,7 @@ export function Home() {
 
   const start = () => {
     if (!program || !day) return
-    if (locked) return IN_APP ? s.showToast(t('memberOnly')) : navigate('/membership')
+    if (locked) return navigate('/membership') // waitlist while buying is off
     if (!s.active) startWorkout(`${program.name} · ${day.name}`, day.items, program.id, dayIdx)
     navigate('/player')
   }
@@ -72,7 +71,6 @@ export function Home() {
       </div>
       {!IN_APP && <p className="mt-3 text-center font-mono text-[10px] uppercase tracking-[0.2em] text-cyan/75">{t('taglinePosts')} {t('taglineLinks')} {t('taglineDrive')}</p>}
       <OfferBanner />
-      <UpgradeNudge />
 
       {/* HERO — first-screen marketing, same order as pre-9819015 */}
       <section data-testid="today-hero" className="card hud-full neon-shadow relative mt-4 overflow-hidden !rounded-[24px]">
@@ -113,7 +111,7 @@ export function Home() {
         <div className="flex gap-2 p-3">
           {program && day ? (
             <Button className="flex-1" onClick={start} variant={locked ? 'gold' : 'primary'}>
-              {locked ? <><Lock size={16} /> {IN_APP ? t('memberOnly') : t('unlockWith', { p: t(`plan_${program.plan}`) })}</> : <><Play size={16} fill="currentColor" /> {s.active ? t('resume') : t('start')}</>}
+              {locked ? <><Lock size={16} /> {IN_APP ? t('memberSoonShort') : t('unlockWith', { p: t(`plan_${program.plan}`) })}</> : <><Play size={16} fill="currentColor" /> {s.active ? t('resume') : t('start')}</>}
             </Button>
           ) : (
             <Button className="flex-1" onClick={() => navigate('/train')}>{t('choose')}</Button>

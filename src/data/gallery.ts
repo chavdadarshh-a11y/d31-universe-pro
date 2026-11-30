@@ -5,6 +5,8 @@
  */
 export type ShootCat = 'brand' | 'skills' | 'strength' | 'physique' | 'blueprint'
 export type ShootPhoto = { id: string; cat: ShootCat; title: string; w: number; h: number; exId?: string }
+/** Near-duplicate stills kept on disk (exercise images use them) but not listed twice in the Shoot gallery: 056 = same photo as 079, 022 = same pose as 021. */
+export const SHOOT_GALLERY_HIDE = new Set(['056', '022'])
 export const SHOOT_CATS: ShootCat[] = ['brand', 'skills', 'strength', 'physique', 'blueprint']
 
 export const SHOOT: ShootPhoto[] = [
@@ -149,4 +151,5 @@ export const EX_CLIPS: Record<string, string> = {
 }
 
 /** Today hero rotation (sharp, full-body, no overlays). */
-export const HERO_ROTATION = ['shoot/023', 'shoot/079', 'shoot/019', 'shoot/072', 'shoot/057', 'shoot/056', 'sl-rdl', 'shoot/064']
+// near-duplicates removed: shoot/056 + sl-rdl (same RDL photo as shoot/079), shoot/064 (same deadlift photo as shoot/057)
+export const HERO_ROTATION = ['shoot/023', 'shoot/079', 'shoot/019', 'shoot/072', 'shoot/057']

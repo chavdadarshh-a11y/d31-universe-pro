@@ -31,6 +31,16 @@ export function rolesFor(exId?: string, grip?: string): Partial<Record<Fine, Rol
   return out
 }
 
+/** No exercise picked yet: a neutral whole-body map so the Muscles tab still shows the main muscles fitted to the detected
+ *  body (the fitter keeps only the ones that match the photo's view). All 'secondary' — no claim about which muscle works most. */
+const DEFAULT_MAP: Fine[] = ['pec_major', 'delt_ant', 'delt_lat', 'delt_post', 'biceps', 'triceps', 'forearm_flexors', 'lats', 'traps_upper', 'traps_mid', 'rhomboids', 'teres_major', 'infraspinatus', 'serratus', 'rectus_abdominis', 'obliques', 'erectors', 'glute_max', 'glute_med', 'rectus_femoris', 'vastus_lateralis', 'vastus_medialis', 'hamstrings', 'adductors', 'gastrocnemius', 'soleus', 'tibialis']
+export function rolesOrDefault(exId?: string, grip?: string): Partial<Record<Fine, Role>> {
+  if (exId) return rolesFor(exId, grip)
+  const out: Partial<Record<Fine, Role>> = {}
+  for (const id of DEFAULT_MAP) out[id] = 'secondary'
+  return out
+}
+
 export function rolesList(roles: Partial<Record<Fine, Role>>): { id: Fine; role: Role }[] {
   return (Object.entries(roles) as [Fine, Role][]).map(([id, role]) => ({ id, role })).sort((a, b) => ROLE_ORDER.indexOf(a.role) - ROLE_ORDER.indexOf(b.role))
 }

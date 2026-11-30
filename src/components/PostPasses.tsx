@@ -11,7 +11,7 @@ import {
   usePostPasses, type PortalUnlock,
 } from '../lib/postPasses'
 import { trustedNow } from '../lib/plans'
-import { postTitle, useKnowledge, visiblePosts, type KPost } from '../lib/knowledge'
+import { postTitle, postLabel, useKnowledge, visiblePosts, type KPost } from '../lib/knowledge'
 import { useWallet } from '../lib/wallet'
 import { Switch } from './Switch'
 import { navigate } from '../lib/router'
@@ -231,7 +231,7 @@ function UnlockRow({ u }: { u: PortalUnlock }) {
     <div className="rounded-xl border border-cyan/25 bg-cyan/[0.05] px-3 py-2.5 text-[12.5px] leading-snug" data-testid={`pp-unlock-${u.postNumber}`}>
       <div className="flex items-center gap-1.5 font-semibold text-cyan">
         <Clock size={13} />
-        <span className="min-w-0 truncate">#{u.postNumber}{post ? ` · ${postTitle(post, lang)}` : ''}</span>
+        <span className="min-w-0 truncate">{post ? postLabel(post, lang) : `#${u.postNumber}`}</span>
         <span className="ml-auto shrink-0 font-mono text-[11.5px]"><Remain until={u.expiresAt} testid={`pp-timer-${u.postNumber}`} /></span>
       </div>
     </div>

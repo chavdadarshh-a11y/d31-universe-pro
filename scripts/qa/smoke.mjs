@@ -281,7 +281,11 @@ const vis = feed.posts.filter((x) => !x.empty).map((x) => x.number).sort((a, b) 
   const newest = await tid(p, 'new-post').getAttribute('data-post').catch(() => null)
   const nFiles = (mp) => Object.values(mp || {}).reduce((a, xs) => a + xs.length, 0)
   const withFiles = feed.posts.filter((x) => !x.empty && (x.cover || x.photos?.length || nFiles(x.pdfs) || nFiles(x.videos))).map((x) => x.number)
-  ok('newest D31 post is highlighted on Today', newest !== null && +newest === Math.max(...withFiles), `card #${newest}, highest with files #${Math.max(...withFiles)}`)
+  // untitled Drive folders ("599. ...") are skipped so Today never shows "#599 · #599"
+  const titled = feed.posts.filter((x) => withFiles.includes(x.number) && ((x.title || '').trim() || x.meta?.title?.en)).map((x) => x.number)
+  const want = titled.length ? Math.max(...titled) : Math.max(...withFiles)
+  ok('newest titled D31 post is highlighted on Today', newest !== null && +newest === want, `card #${newest}, newest titled with files #${want}`)
+  ok('Today latest-post card never repeats the number as a title', !/#(\d+) · #\1\b/.test(await tid(p, 'new-post').innerText().catch(() => '')))
   // workout done → streak 1 → login sheet
   await tid(p, 'dp-done').click(); await p.waitForTimeout(1600)
   ok('one tap "Workout done" → streak 1 and Done today', (await tid(p, 'streak-n').innerText()) === '1' && (await tid(p, 'done-today').count()) === 1)

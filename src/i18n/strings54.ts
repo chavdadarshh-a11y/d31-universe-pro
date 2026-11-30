@@ -1,5 +1,13 @@
 /** AI coach: chat + next-session suggestion (beta). */
 export const en54 = {
+  memberSoon: 'Opens with membership — coming soon. Tap to join the waitlist.',
+  memberSoonShort: 'Coming soon · join waitlist',
+  whereDataGuest: 'On this phone. Sign in to also sync workouts and your plan to your D31 account. Photos or videos you send for an AI check, and AI coach messages, are processed only to give the answer. We count page visits anonymously.',
+  whereDataSynced: 'On this phone and synced to your D31 account. Photos or videos you send for an AI check, and AI coach messages, are processed only to give the answer. Page visits are counted with your account.',
+  refGuest: 'Sign in to get your personal invite link.',
+  refPlain: 'Share your link. Friends who sign up with it are counted here under your name. Invite rewards start when memberships open — they will be shown here first.',
+  refJoined: 'Friends who joined with your link: {n}',
+  dlGraceShort: 'When a membership ends, saved items stay open for 1–10 more hours (depending on the time it ends). Then they stay on this phone but locked until a membership is active again.',
   coachTitle: 'AI coach',
   coachSub: 'Ask anything about training — Hinglish, ગુજરાતી, हिंदी or English.',
   coachOpen: 'Ask the AI coach',
@@ -23,6 +31,14 @@ export const en54 = {
 }
 type K = keyof typeof en54
 export const hi54: Record<K, string> = {
+  memberSoon: 'मेंबरशिप के साथ खुलेगा — जल्द आ रहा है. वेटलिस्ट जॉइन करने के लिए टैप करें.',
+  memberSoonShort: 'जल्द आ रहा है · वेटलिस्ट जॉइन करें',
+  whereDataGuest: 'इसी फ़ोन पर. साइन इन करने पर वर्कआउट और प्लान आपके D31 अकाउंट में भी सिंक होते हैं. AI चेक के लिए भेजी फ़ोटो/वीडियो और AI कोच के मैसेज सिर्फ़ जवाब देने के लिए प्रोसेस होते हैं. पेज विज़िट गुमनाम रूप से गिनी जाती हैं.',
+  whereDataSynced: 'इसी फ़ोन पर और आपके D31 अकाउंट में सिंक. AI चेक के लिए भेजी फ़ोटो/वीडियो और AI कोच के मैसेज सिर्फ़ जवाब देने के लिए प्रोसेस होते हैं. पेज विज़िट आपके अकाउंट के साथ गिनी जाती हैं.',
+  refGuest: 'अपना पर्सनल इनवाइट लिंक पाने के लिए साइन इन करें.',
+  refPlain: 'अपना लिंक शेयर करें. जो दोस्त इससे साइन अप करेंगे, वे यहाँ आपके नाम से गिने जाएँगे. इनवाइट रिवॉर्ड मेंबरशिप खुलने पर शुरू होंगे — सबसे पहले यहीं दिखेंगे.',
+  refJoined: 'आपके लिंक से जुड़े दोस्त: {n}',
+  dlGraceShort: 'मेंबरशिप ख़त्म होने पर सेव आइटम 1–10 घंटे और खुले रहते हैं (ख़त्म होने के समय के हिसाब से). फिर वे फ़ोन पर रहते हैं, पर मेंबरशिप फिर से चालू होने तक लॉक रहते हैं.',
   coachTitle: 'AI कोच',
   coachSub: 'ट्रेनिंग के बारे में कुछ भी पूछें — Hinglish, ગુજરાતી, हिंदी या English.',
   coachOpen: 'AI कोच से पूछें',
@@ -45,6 +61,14 @@ export const hi54: Record<K, string> = {
   h_WHY: 'क्यों',
 }
 export const gu54: Record<K, string> = {
+  memberSoon: 'મેમ્બરશિપ સાથે ખુલશે — જલદી આવે છે. વેટલિસ્ટમાં જોડાવા ટૅપ કરો.',
+  memberSoonShort: 'જલદી આવે છે · વેટલિસ્ટમાં જોડાઓ',
+  whereDataGuest: 'આ જ ફોન પર. સાઇન ઇન કરો તો વર્કઆઉટ અને પ્લાન તમારા D31 એકાઉન્ટમાં પણ સિંક થાય છે. AI ચેક માટે મોકલેલા ફોટો/વીડિયો અને AI કોચના મેસેજ ફક્ત જવાબ આપવા માટે પ્રોસેસ થાય છે. પેજ વિઝિટ અનામી રીતે ગણાય છે.',
+  whereDataSynced: 'આ જ ફોન પર અને તમારા D31 એકાઉન્ટમાં સિંક. AI ચેક માટે મોકલેલા ફોટો/વીડિયો અને AI કોચના મેસેજ ફક્ત જવાબ આપવા માટે પ્રોસેસ થાય છે. પેજ વિઝિટ તમારા એકાઉન્ટ સાથે ગણાય છે.',
+  refGuest: 'તમારી પર્સનલ ઇન્વાઇટ લિંક મેળવવા સાઇન ઇન કરો.',
+  refPlain: 'તમારી લિંક શેર કરો. જે મિત્રો તેનાથી સાઇન અપ કરશે તે અહીં તમારા નામે ગણાશે. ઇન્વાઇટ રિવૉર્ડ મેમ્બરશિપ ખૂલે ત્યારે શરૂ થશે — સૌથી પહેલા અહીં જ દેખાશે.',
+  refJoined: 'તમારી લિંકથી જોડાયેલા મિત્રો: {n}',
+  dlGraceShort: 'મેમ્બરશિપ પૂરી થાય ત્યારે સેવ આઇટમ 1–10 કલાક વધુ ખુલ્લા રહે છે (પૂરી થવાના સમય પ્રમાણે). પછી ફોન પર રહે છે, પણ મેમ્બરશિપ ફરી ચાલુ થાય ત્યાં સુધી લૉક રહે છે.',
   coachTitle: 'AI કોચ',
   coachSub: 'ટ્રેનિંગ વિશે કંઈ પણ પૂછો — Hinglish, ગુજરાતી, हिंदी અથવા English.',
   coachOpen: 'AI કોચને પૂછો',

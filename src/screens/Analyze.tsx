@@ -4,7 +4,6 @@ import { useApp } from '../store/app'
 import { useT } from '../i18n'
 import { SearchBox } from '../components/SearchBox'
 import { Badge, Button, Card, Chip, Header, Label, Sheet, Stepper, Tabs } from '../components/ui'
-import { OfflineAiPack } from '../components/OfflineAiPack'
 import { BodyMap } from '../components/BodyMap'
 import { hashQuery, navigate } from '../lib/router'
 import { runAnalysis, HEADER_KEYS, D31_ANALYSIS_HEADERS } from '../lib/analyze'
@@ -58,10 +57,7 @@ export default function Analyze() {
           </button>
         ))}
       </div>
-      <Tabs value={tab} onChange={setTab} items={[{ id: 'form', label: t('formCheck') }, { id: 'live', label: t('liveReps') }]} />
-      <div className="mt-4">{tab === 'form' ? <FormCheck initialEx={q.get('ex') ?? ''} /> : <LiveReps />}</div>
-      <OfflineAiPack className="mt-4" />
-      <Card onClick={() => navigate('/analyze/coach')} data-testid="analyze-coach" className="mt-4 flex items-center gap-3 p-3">
+      <Card onClick={() => navigate('/analyze/coach')} data-testid="analyze-coach" className="mb-3 flex items-center gap-3 p-3">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-cyan/30 bg-cyan/10 text-cyan"><MessageCircle size={18} /></span>
         <span className="min-w-0 flex-1">
           <span className="block text-[14px] font-semibold">{t('coachOpen')}</span>
@@ -69,6 +65,8 @@ export default function Analyze() {
         </span>
         <ChevronRight size={18} className="text-dim" />
       </Card>
+      <Tabs value={tab} onChange={setTab} items={[{ id: 'form', label: t('formCheck') }, { id: 'live', label: t('liveReps') }]} />
+      <div className="mt-4">{tab === 'form' ? <FormCheck initialEx={q.get('ex') ?? ''} /> : <LiveReps />}</div>
     </div>
   )
 }

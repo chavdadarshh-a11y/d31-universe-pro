@@ -5,7 +5,7 @@ import { avatarFromFile } from '../lib/accounts'
 export function Avatar({ src, name, size = 56, className = '' }: { src?: string; name?: string; size?: number; className?: string }) {
   const initials = (name || 'D31').trim().split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase()
   return (
-    <span className={`avatar-ring relative grid shrink-0 place-items-center overflow-hidden rounded-2xl bg-panel-2 font-display font-bold text-gold ${className}`} style={{ width: size, height: size, fontSize: size * 0.34 }}>
+    <span className={`avatar-ring relative grid shrink-0 place-items-center overflow-hidden rounded-2xl bg-panel-2 font-sans font-extrabold leading-none text-gold ${className}`} style={{ width: size, height: size, fontSize: size * 0.44 }}>
       {src ? <img src={src} alt="" className="h-full w-full object-cover" /> : initials}
     </span>
   )

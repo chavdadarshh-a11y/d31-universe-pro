@@ -15,7 +15,7 @@ import { cloud } from '../lib/cloud'
 import { askLogin } from '../lib/loginAsk'
 import { askNotificationPermission, reminderSupport } from '../lib/reminders'
 import { drawShareCard, shareOrDownload } from '../lib/shareCard'
-import { useKnowledge, visiblePosts, kImg, postTitle } from '../lib/knowledge'
+import { useKnowledge, visiblePosts, kImg, postLabel, realTitle } from '../lib/knowledge'
 import { APP_URL, SITE_URL } from '../config/site'
 
 const SEEN = 'd31-new-seen'
@@ -25,7 +25,11 @@ export function NewPostCard() {
   const t = useT()
   const lang = useApp((s) => s.lang)
   const { data } = useKnowledge()
-  const post = useMemo(() => visiblePosts(data).filter((p) => !p.locked).sort((a, b) => b.number - a.number)[0], [data])
+  const post = useMemo(() => {
+    const list = visiblePosts(data).filter((p) => !p.locked).sort((a, b) => b.number - a.number)
+    // newest post that already has a title; an untitled Drive folder ("599. ...") never shows as "#599 · #599"
+    return list.find((p) => realTitle(p, lang)) ?? list[0]
+  }, [data, lang])
   const [seen] = useState(() => { try { return localStorage.getItem(SEEN) } catch { return null } })
   if (!post) return null
   const isNew = seen !== post.id
@@ -42,7 +46,7 @@ export function NewPostCard() {
           {isNew ? <span className="rounded-md bg-gold px-1.5 py-0.5 font-mono text-[9.5px] font-bold text-black">{t('newLbl')}</span> : null}
           <span className="truncate font-mono text-[10px] uppercase tracking-[0.18em] text-cyan/85">{t('latestLbl')}</span>
         </span>
-        <span className="mt-1 block truncate text-[15px] font-bold">#{post.number} · {postTitle(post, lang)}</span>
+        <span className="mt-1 block truncate text-[15px] font-bold">{postLabel(post, lang)}</span>
       </span>
       <span className="flex items-center gap-0.5 text-[12px] font-semibold text-gold">{t('newPostOpen')} <ChevronRight size={15} /></span>
     </button>

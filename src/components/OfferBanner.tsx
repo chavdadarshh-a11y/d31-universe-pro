@@ -61,7 +61,7 @@ export function OfferBanner() {
   const claimed = useFoundingCount()
   const left = spotsLeft(claimed)
   const plan = useApp((s) => s.membership.plan)
-  if (IN_APP) return null
+  // shown on Today in every mode (text only — no price, no buy button); hidden once all 131 places are taken
   if (left === 0) return null
   return (
     <button type="button" onClick={() => navigate('/membership')} className="block w-full text-left">

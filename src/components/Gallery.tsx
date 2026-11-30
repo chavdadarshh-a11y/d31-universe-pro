@@ -5,7 +5,7 @@ import { useApp } from '../store/app'
 import { useT } from '../i18n'
 import { Chip } from './ui'
 import { mediaUrl } from './hud'
-import { SHOOT, SHOOT_CATS, shootName, type ShootCat, type ShootPhoto } from '../data/gallery'
+import { SHOOT as SHOOT_ALL, SHOOT_CATS, SHOOT_GALLERY_HIDE, shootName, type ShootCat, type ShootPhoto } from '../data/gallery'
 import { exOf, exName } from '../data/exercises'
 import { navigate } from '../lib/router'
 import { libLocked } from '../config/library'
@@ -23,6 +23,8 @@ function Tile({ p, onOpen }: { p: ShootPhoto; onOpen: () => void }) {
     </button>
   )
 }
+
+const SHOOT = SHOOT_ALL.filter((p) => !SHOOT_GALLERY_HIDE.has(p.id))
 
 export function Viewer({ list, index, onIndex, onClose }: { list: ShootPhoto[]; index: number; onIndex: (i: number) => void; onClose: () => void }) {
   const t = useT()

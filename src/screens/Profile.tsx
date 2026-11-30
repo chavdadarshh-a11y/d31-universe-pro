@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronRight, Crown, LogIn, LogOut, Trash2, Settings as Cog, UserCog, Images, BookOpen, Users, Download, Lock, UserPlus } from 'lucide-react'
+import { ChevronRight, Crown, LogIn, LogOut, Trash2, Settings as Cog, UserCog, BookOpen, Users, Download, Lock, UserPlus } from 'lucide-react'
 import { useApp, effectivePlan } from '../store/app'
 import { useT } from '../i18n'
 import { SocialSection } from '../components/Social'
@@ -114,10 +114,9 @@ export function Profile() {
         {s.user && <Row testid="edit-account" icon={<UserCog size={18} />} label={t('editAccount')} onClick={() => { setNm(s.user?.name || s.profile.name); setEm(s.user?.email || ''); setErr(null); setAcct(true) }} />}
         <Row testid="edit-profile" icon={<UserCog size={18} />} label={t('editProfile')} onClick={() => setEdit(true)} />
         <Row testid="downloads" icon={<Download size={18} />} label={t('downloadsLbl')} value={canDl ? undefined : <span className="flex items-center gap-1 text-[12px] font-bold text-gold"><Lock size={13} /> {t('plan_pro')}</span>} onClick={() => navigate('/downloads')} />
-        {!IN_APP && <Row testid="referral" icon={<Users size={18} />} label={t('refTitle')} value={walletBal > 0 ? <span className="font-mono text-[12px] font-bold text-gold">{t('walletBal', { n: walletBal })}</span> : undefined} onClick={() => navigate('/referral')} />}
+        {s.user && <Row testid="referral" icon={<Users size={18} />} label={t('refTitle')} value={!IN_APP && walletBal > 0 ? <span className="font-mono text-[12px] font-bold text-gold">{t('walletBal', { n: walletBal })}</span> : undefined} onClick={() => navigate('/referral')} />}
         <Row icon={<Cog size={18} />} label={t('settings')} onClick={() => navigate('/settings')} />
         <Row icon={<BookOpen size={18} />} label={t('knowledge')} onClick={() => navigate('/knowledge')} />
-        <Row icon={<Images size={18} />} label={t('seeGallery')} onClick={() => navigate('/library?tab=shoot')} />
         {s.user && <Row testid="logout" icon={<LogOut size={18} />} label={t('signOut')} onClick={async () => { await logOut(); s.showToast(t('loggedOut')); navigate('/') }} />}
         <Row testid="delete-account" icon={<Trash2 size={18} />} label={s.user ? t('deleteAccount') : t('resetData')} onClick={() => { setConfirmText(''); setDel(true) }} danger />
       </Card>

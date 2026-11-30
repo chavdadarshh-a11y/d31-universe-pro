@@ -10,6 +10,7 @@ import { ClipPlayer, Photo, openClip } from '../components/hud'
 import { computeRecords } from '../lib/workout'
 import { criterionText, summarizeSets } from '../lib/training'
 import { navigate } from '../lib/router'
+import { gifBlurred } from '../config/library'
 import { cloud } from '../lib/cloud'
 import { wTxt } from '../lib/units'
 import { DownloadButton } from '../components/DownloadButton'
@@ -40,6 +41,7 @@ export function ExerciseDetail({ id }: { id: string }) {
   const [addOpen, setAddOpen] = useState(false)
   const e = allExercises().find((x) => x.id === id)
   if (!e) return <div><Header title="—" back="#/library" /><p className="text-muted">{t('empty')}</p></div>
+  const blurGif = gifBlurred(e)
   const history = s.sessions
     .flatMap((x) => x.exercises.filter((le) => le.exId === e.id && le.sets.some((st) => st.done)).map((le) => ({ date: x.startedAt, text: summarizeSets(le.sets, e.tracking) })))
     .slice(0, 5)
@@ -64,8 +66,8 @@ export function ExerciseDetail({ id }: { id: string }) {
     <div>
       <Header title={exName(e, s.lang)} sub={s.lang !== 'en' ? e.name : undefined} back="#/library" />
       {e.clip ? (
-        <div className="dark-zone card clip-ring relative -mt-1 mb-3 h-[360px] cursor-pointer overflow-hidden" role="button" tabIndex={0} onClick={() => openClip({ name: e.clip!, title: exName(e, s.lang), exId: e.id })}>
-          <ClipPlayer name={e.clip} alt={t('photoOf', { x: e.name })} />
+        <div className={`dark-zone card clip-ring relative -mt-1 mb-3 h-[360px] overflow-hidden ${blurGif ? '' : 'cursor-pointer'}`} role={blurGif ? undefined : 'button'} tabIndex={blurGif ? undefined : 0} data-gif-blur={blurGif ? e.clip : undefined} onClick={blurGif ? undefined : () => openClip({ name: e.clip!, title: exName(e, s.lang), exId: e.id })}>
+          <ClipPlayer name={e.clip} alt={t('photoOf', { x: e.name })} className={blurGif ? 'gif-soon' : ''} />
           <span className="clip-badge absolute right-3 top-3 z-[2] flex items-center gap-1 rounded-md px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.18em]"><span className="clip-dot" />CLIP · ⛶</span>
           <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_55%,rgba(4,6,12,0.92))]" />
           <div className="absolute bottom-3 left-4 z-[2] font-mono text-[9.5px] uppercase tracking-[0.24em] text-gold/90">{t('byDarshan')}</div>

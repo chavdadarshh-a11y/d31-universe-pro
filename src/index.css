@@ -787,3 +787,8 @@ html.light .sbx-glow { opacity: .7; }
 .pc-soon-blur { filter: blur(5px) saturate(.75) brightness(.72); transform: scale(1.06); }
 .pc-soon { position: absolute; top: 12px; right: 12px; z-index: 3; display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 999px;
   border: 1px solid rgba(247, 197, 72, .55); background: rgba(8, 12, 22, .82); color: #f7c548; font: 700 10.5px/1 var(--font-mono, ui-monospace, monospace); letter-spacing: .08em; text-transform: uppercase; }
+
+/* Library: non-calisthenics exercise GIFs stay blurred for now (config/library.ts gifBlurred) — not openable full size */
+.gif-soon-wrap { overflow: hidden; pointer-events: none; }
+.gif-soon { filter: blur(14px) !important; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+.gif-soon img, .gif-soon video { filter: none; }

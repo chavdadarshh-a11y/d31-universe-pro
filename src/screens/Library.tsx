@@ -14,7 +14,7 @@ import { hashQuery } from '../lib/router'
 import { KnowledgeGrid } from './Knowledge'
 import { SearchBox } from '../components/SearchBox'
 import { navigate } from '../lib/router'
-import { libLocked } from '../config/library'
+import { gifBlurred, libLocked } from '../config/library'
 import type { Category, Equipment, Exercise, MuscleId } from '../types'
 
 const MUSCLES: MuscleId[] = ['chest', 'shoulders', 'biceps', 'triceps', 'forearms', 'abs', 'obliques', 'traps', 'lats', 'upper_back', 'lower_back', 'glutes', 'quads', 'hamstrings', 'adductors', 'calves', 'rear_delts']
@@ -26,6 +26,7 @@ const rank = (e: Exercise) => (libLocked(e) ? 10 : 0) + (e.custom ? 0 : e.clip ?
 
 
 function Thumb({ e, still = false }: { e: Exercise; still?: boolean }) {
+  if (e.clip && !still && gifBlurred(e)) return <div className="gif-soon-wrap h-[76px] w-[56px] shrink-0 rounded-xl" data-gif-blur={e.clip}><ClipThumb name={e.clip} title={e.name} exId={e.id} className="gif-soon h-full w-full" /></div>
   if (e.clip && !still) return <ClipThumb name={e.clip} title={e.name} exId={e.id} className="h-[76px] w-[56px] shrink-0" />
   if (e.media) return <div className="relative h-[76px] w-[56px] shrink-0 overflow-hidden rounded-xl border border-gold/30"><Photo name={e.media} small alt="" /></div>
   const backOnly = (m: MuscleId) => BACK_IDS.has(m) && !FRONT_IDS.has(m)

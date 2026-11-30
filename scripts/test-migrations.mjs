@@ -215,5 +215,47 @@ blocked = false
 try { await as(A, () => db.exec(`update public.user_habits set reminder_time = 'bad' where user_id = '${A}'`)) } catch { blocked = true }
 ok(blocked, 'reminder_time must be HH:MM')
 
+// 0014 owner tier grants: owner gives / takes back a free tier; expiry by date; users see only their own active grant
+{
+  await db.exec(`insert into public.owner_emails (email) values ('a@x.in') on conflict do nothing`)
+  const C = '33333333-3333-3333-3333-333333333333'
+  await db.exec(`insert into auth.users (id, email) values ('${C}', 'c@x.in')`)
+  const denied = await as(B, () => db.query(`select public.owner_grant_tier('${C}', 'platinum', 30) r`))
+  ok(denied.rows[0].r.ok === false, 'non-owner cannot grant a tier')
+  blocked = false
+  try { await as(C, () => db.exec(`insert into public.tier_grants (user_id, tier, expires_at) values ('${C}', 'platinum', now() + interval '30 days')`)) } catch { blocked = true }
+  ok(blocked, 'users cannot insert a grant for themselves')
+  const before = await db.query(`select public.current_plan('${C}') p`)
+  const g = await as(A, () => db.query(`select public.owner_grant_tier('${C}', 'platinum', 30) r`))
+  ok(g.rows[0].r.ok === true, 'owner can grant Platinum for 30 days')
+  const after = await db.query(`select public.current_plan('${C}') p`)
+  ok(before.rows[0].p === 'free' && after.rows[0].p === 'platinum', `granted user counts as Platinum (${before.rows[0].p} → ${after.rows[0].p})`)
+  const days = await db.query(`select round(extract(epoch from expires_at - starts_at) / 86400)::int d from public.tier_grants where user_id = '${C}'`)
+  ok(days.rows[0].d === 30, 'default grant is 30 days')
+  const seeC = await as(C, () => db.query('select count(*)::int c from public.tier_grants'))
+  ok(seeC.rows[0].c === 1, 'user can read their own active grant')
+  const seeB = await as(B, () => db.query('select count(*)::int c from public.tier_grants'))
+  ok(seeB.rows[0].c === 0, 'RLS: other users cannot see grants')
+  const list = await as(A, () => db.query('select public.owner_tier_grants() r'))
+  ok(list.rows[0].r.grants.length === 1, 'owner lists active grants')
+  ok((await as(B, () => db.query('select public.owner_tier_grants() r'))).rows[0].r.ok === false, 'non-owner cannot list grants')
+  ok((await as(B, () => db.query(`select public.owner_revoke_tier('${C}') r`))).rows[0].r.ok === false, 'non-owner cannot take a grant back')
+  await as(A, () => db.query(`select public.owner_revoke_tier('${C}')`))
+  ok((await db.query(`select public.current_plan('${C}') p`)).rows[0].p === 'free', 'after "Hatao" the user is back to their normal plan')
+  ok((await as(C, () => db.query('select count(*)::int c from public.tier_grants'))).rows[0].c === 0, 'revoked grant no longer visible to the user')
+  // automatic expiry: an old grant whose end date passed no longer counts
+  await db.exec(`insert into public.tier_grants (user_id, tier, starts_at, expires_at) values ('${C}', 'platinum', now() - interval '31 days', now() - interval '1 day')`)
+  ok((await db.query(`select public.current_plan('${C}') p`)).rows[0].p === 'free', 'grant ends by itself after its end date')
+  // a paid plan above the grant wins; a grant above the paid plan wins
+  await db.exec(`insert into public.subscriptions (user_id, plan, status, source, current_period_end) values ('${C}', 'gold', 'active', 'razorpay', now() + interval '10 days')`)
+  await as(A, () => db.query(`select public.owner_grant_tier('${C}', 'pro', 7)`))
+  ok((await db.query(`select public.current_plan('${C}') p`)).rows[0].p === 'gold', 'higher paid plan is kept when grant is lower')
+  await as(A, () => db.query(`select public.owner_grant_tier('${C}', 'platinum', 7)`))
+  ok((await db.query(`select count(*)::int c from public.tier_grants where user_id = '${C}' and revoked_at is null and expires_at > now()`)).rows[0].c === 1, 'a new grant replaces the earlier active one')
+  ok((await db.query(`select public.current_plan('${C}') p`)).rows[0].p === 'platinum', 'Platinum grant beats a lower paid plan')
+  const bad = await as(A, () => db.query(`select public.owner_grant_tier('${C}', 'platinum', 0) r`))
+  ok(bad.rows[0].r.ok === false, 'grant length must be at least 1 day')
+}
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll database checks passed')
 process.exit(failures ? 1 : 0)

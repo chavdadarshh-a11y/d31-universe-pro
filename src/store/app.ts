@@ -9,7 +9,7 @@ import { dataKey } from '../lib/accountKeys'
 import { normalizePlan, passStatus } from '../lib/plans'
 import { repairBody } from '../lib/units'
 
-export type Membership = { plan: PlanId; until?: string; source: 'none' | 'razorpay' | 'launch_offer' | 'trial' | 'demo' }
+export type Membership = { plan: PlanId; until?: string; source: 'none' | 'razorpay' | 'launch_offer' | 'trial' | 'demo' | 'grant' }
 
 export type AccountUser = { id: string; email: string; name?: string; avatar?: string; provider?: 'local' | 'supabase' }
 

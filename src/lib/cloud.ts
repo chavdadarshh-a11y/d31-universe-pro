@@ -5,7 +5,8 @@
  */
 import { supabase } from './supabase'
 import { SESSION_ENDED } from './accountKeys'
-import { normalizePlan } from './plans'
+import { normalizePlan, passStatus } from './plans'
+import { PLAN_RANK } from '../config/plans'
 import { useApp, type Membership } from '../store/app'
 import type { CheckIn, CustomWorkout, FoodEntry, Measurement, PlanId, ProgressPhoto, WorkoutSession } from '../types'
 
@@ -177,9 +178,17 @@ export async function refreshMembership(): Promise<Membership | null> {
     warn('membership', error.message)
     return null
   }
-  const m: Membership = data && data.status === 'active'
+  let m: Membership = data && data.status === 'active'
     ? { plan: normalizePlan(data.plan) as PlanId, until: data.current_period_end ?? undefined, source: data.source }
     : { plan: 'free', source: 'none' }
+  // free tier given by the owner (tier_grants, 0014): counts while not taken back and before its end date
+  const gr = await supabase.from('tier_grants').select('tier,expires_at').eq('user_id', st.user.id).is('revoked_at', null).gt('expires_at', new Date().toISOString()).order('expires_at', { ascending: false }).limit(1)
+  const g = !gr.error && gr.data?.[0] ? gr.data[0] as { tier: string; expires_at: string } : null
+  if (g) {
+    const gp = normalizePlan(g.tier)
+    const cur = passStatus(m).plan
+    if (PLAN_RANK[gp] >= PLAN_RANK[cur]) m = { plan: gp, until: g.expires_at, source: 'grant' }
+  }
   const tr = await supabase.from('user_trials').select('started_at').eq('user_id', st.user.id).maybeSingle()
   useApp.setState({ membership: m, launchClaimed: data?.source === 'launch_offer' || st.launchClaimed, ...(tr.data?.started_at ? { trialStartedAt: tr.data.started_at as string, trialUsed: true } : {}) })
   return m
@@ -210,6 +219,7 @@ export async function initAuth() {
   const apply = async (user: { id: string; email?: string; user_metadata?: Record<string, unknown> } | null) => {
     const prev = useApp.getState().user
     await adoptSupabaseUser(user)
+    if (user && prev?.id === user.id) void refreshMembership() // app reopened: pick up a tier the owner gave or took back
     if (user && prev?.id !== user.id) {
       await cloud.profile()
       await Promise.all([pullAll(), refreshMembership()])

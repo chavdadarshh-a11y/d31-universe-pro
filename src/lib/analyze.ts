@@ -13,18 +13,26 @@ export async function fileToBase64(file: File): Promise<string> {
   return btoa(bin)
 }
 
+/** The server has no Gemini key yet (owner has not switched the AI coach on). */
+export class AiNotConfiguredError extends Error {}
+
 export type AnalysisResult = ParsedAnalysis & { remaining?: number }
 
 /** AI coach (server-side Gemini). Returns null when the backend is not configured — never fake text. */
-export async function runAnalysis(opts: { files: File[]; prompt: string; exercise?: Exercise }): Promise<AnalysisResult | null> {
+export async function runAnalysis(opts: { files: File[]; prompt: string; exercise?: Exercise; lang?: string; format?: 'analyst'; question?: string }): Promise<AnalysisResult | null> {
   const { files, prompt, exercise } = opts
   if (!isLive || !supabase) return null
+  const total = files.reduce((n, f) => n + f.size, 0)
+  if (total > INLINE_MAX) throw new Error(`Upload is ${(total / 1048576).toFixed(1)} MB in total — keep it under 20 MB for the AI coach (trim the clip or send one file).`)
   const media = await Promise.all(files.map(async (f) => ({ mediaBase64: await fileToBase64(f), mimeType: f.type || 'image/jpeg' })))
   const { data, error } = await supabase.functions.invoke('analyze-media', {
     body: {
       media,
       userPrompt: prompt || 'form check',
       exerciseId: exercise?.id ?? null,
+      lang: opts.lang,
+      format: opts.format,
+      question: opts.question,
       postContent: exercise
         ? { title: exercise.name, core_skill: exercise.name, layer: exercise.layer, summary: exercise.summary, technique: exercise.steps.join(' '), coaching: exercise.cues.join('; ') }
         : undefined,
@@ -32,12 +40,14 @@ export async function runAnalysis(opts: { files: File[]; prompt: string; exercis
   })
   if (error) {
     let msg = error.message
+    let code = ''
     try {
       const ctx = (error as { context?: Response }).context
-      if (ctx && typeof ctx.json === 'function') msg = ((await ctx.json()) as { error?: string }).error ?? msg
+      if (ctx && typeof ctx.json === 'function') { const j = (await ctx.json()) as { error?: string; code?: string }; msg = j.error ?? msg; code = j.code ?? '' }
     } catch {
       /* keep message */
     }
+    if (code === 'ai_not_configured') throw new AiNotConfiguredError(msg)
     throw new Error(msg)
   }
   const d = data as { analysis?: string; error?: string; remaining?: number }
@@ -53,6 +63,7 @@ export const HEADER_KEYS = {
   'FIX THIS': 'h_FIX_THIS',
   TECHNIQUE: 'h_TECHNIQUE',
   'NEXT MOVE': 'h_NEXT_MOVE',
+  CONFIDENCE: 'h_CONFIDENCE',
 } as const satisfies Record<(typeof D31_ANALYSIS_HEADERS)[number], string>
 
 export { D31_ANALYSIS_HEADERS }

@@ -132,7 +132,7 @@ export default function AskImage() {
         exercise: chosen ? exLabel(chosen, s.lang) : exQ || undefined,
         view: pose?.ok ? pose.view : undefined,
       })
-      const res = await runAnalysis({ files: [file], prompt, exercise: chosen as never })
+      const res = await runAnalysis({ files: [file], prompt, exercise: chosen as never, lang: s.lang, format: 'analyst' })
       if (!res) {
         s.showToast(t('aiNotConnected'))
         return

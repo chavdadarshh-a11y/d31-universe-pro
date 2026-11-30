@@ -11,6 +11,7 @@ export const D31_ANALYSIS_HEADERS = [
   'FIX THIS',
   'TECHNIQUE',
   'NEXT MOVE',
+  'CONFIDENCE',
 ] as const
 
 export type D31AnalysisHeader = (typeof D31_ANALYSIS_HEADERS)[number]
@@ -36,14 +37,15 @@ export type ParsedAnalysis = {
 export function parseD31Analysis(text: string): ParsedAnalysis {
   const raw = text.trim()
   const sections: Partial<Record<D31AnalysisHeader, string>> = {}
+  // Header on its own line ("FIX THIS", "**FIX THIS**", "- FIX THIS:") or with inline text after a colon ("CONFIDENCE: medium").
   const headerPattern = new RegExp(
-    `^\\s*(?:[-*•]\\s*)?(${D31_ANALYSIS_HEADERS.map((h) =>
+    `^\\s*(?:[-*•#]+\\s*)?\\**(${D31_ANALYSIS_HEADERS.map((h) =>
       h.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
-    ).join('|')})\\s*:?\\s*$`,
-    'im',
+    ).join('|')})\\**\\s*(?::\\s*(.*))?$`,
+    'i',
   )
 
-  // Split by lines looking for exact header lines
+  // Split by lines looking for header lines
   const lines = raw.split(/\r?\n/)
   let current: D31AnalysisHeader | null = null
   const buckets: Record<string, string[]> = {}
@@ -51,8 +53,12 @@ export function parseD31Analysis(text: string): ParsedAnalysis {
   for (const line of lines) {
     const match = line.match(headerPattern)
     if (match) {
-      current = match[1] as D31AnalysisHeader
-      if (!buckets[current]) buckets[current] = []
+      current = D31_ANALYSIS_HEADERS.find((h) => h.toLowerCase() === match[1]!.toLowerCase()) ?? null
+      if (current) {
+        if (!buckets[current]) buckets[current] = []
+        const inline = (match[2] ?? '').replace(/\*\*/g, '').trim()
+        if (inline) buckets[current]!.push(inline)
+      }
       continue
     }
     if (current) buckets[current]!.push(line)

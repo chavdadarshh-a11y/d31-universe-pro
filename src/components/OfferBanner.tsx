@@ -34,7 +34,7 @@ export function FoundingCard({ compact = false }: { compact?: boolean }) {
             )}
           </div>
           {IN_APP ? (
-            <p className="mt-1 text-[14px] leading-snug">{t('first131Badge')} · {t('cmp_early')}</p>
+            <p className="mt-1 text-[14px] leading-snug">{t('first131Body')}</p>
           ) : (
             <p className="mt-1 text-[14px] leading-snug">{t('first131Body')}</p>
           )}

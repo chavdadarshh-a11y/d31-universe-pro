@@ -18,3 +18,6 @@ verify_jwt = true
 
 [functions.razorpay-verify]
 verify_jwt = true
+
+[functions.ai-coach]
+verify_jwt = true

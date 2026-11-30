@@ -3,7 +3,7 @@
 //   BASE=https://chavdadarshh-a11y.github.io/d31-universe-pro/beta/ node scripts/qa/smoke.mjs   (beta)
 // Env: OUT (screenshots dir), PW (path to playwright-core index.mjs), CHROME (browser path), FEED (posts.json URL).
 // Exit code 1 when anything fails. Checks:
-//  • every route: no page errors / console errors, no ₹ prices, no "lifetime", no horizontal overflow, no broken <img>
+//  • every route: no page errors / console errors, no ₹ prices, no "lifetime" (except the approved "First 131 members – lifetime discount"), no horizontal overflow, no broken <img>
 //  • height / weight / age: real typing (25, 175, 80), backspace, no revert after 2 s, reload keeps values,
 //    −/+ buttons, kg↔lb and cm↔in toggles round-trip without drift, corrupted saved values repaired
 //  • posts: Today cascade 1/N = lowest number, strictly ascending; detail ‹ › goes 501 → 502 → 503, no wrap at the ends;
@@ -76,7 +76,7 @@ const store = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('d31-pro-v
       const imgs = [...document.querySelectorAll('img')].filter((i) => i.complete && i.loading !== 'lazy' && i.getBoundingClientRect().width > 0 && i.naturalWidth === 0 && (i.currentSrc || i.src)).map((i) => (i.currentSrc || i.src).slice(0, 90))
       const clipped = [...document.querySelectorAll('input')].filter((i) => i.offsetParent && i.type !== 'range' && i.type !== 'checkbox' && i.value && i.scrollWidth > i.clientWidth + 1 && !i.matches('[type=search],[type=email],[type=text]:not([inputmode])')).map((i) => i.getAttribute('aria-label') || i.name || 'input')
       const nf = !!document.querySelector('[data-testid="not-found"]')
-      return { clipped, nf, rupee: /₹|Rs\.?\s*\d|INR\s*\d/.test(t), life: /lifetime/i.test(t), over: document.documentElement.scrollWidth - window.innerWidth, imgs }
+      return { clipped, nf, rupee: /₹|Rs\.?\s*\d|INR\s*\d/.test(t), life: /lifetime/i.test(t.replace(/First 131 members – lifetime discount/g, '')), over: document.documentElement.scrollWidth - window.innerWidth, imgs }
     })
     const bad = [d.clipped.length && `clipped number field ${d.clipped.join(',')}`, d.nf && 'NotFound screen', d.rupee && '₹ visible', d.life && '"lifetime"', d.over > 2 && `horizontal overflow ${d.over}px`, d.imgs.length && `broken img ${d.imgs.join(', ')}`, ...p.errs].filter(Boolean)
     ok(`route ${lang} ${r}`, bad.length === 0, bad.join(' | '))

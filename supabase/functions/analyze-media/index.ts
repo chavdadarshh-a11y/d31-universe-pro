@@ -14,6 +14,7 @@
 import { GoogleGenAI } from "npm:@google/genai@^1.0.0";
 import { D31_CORE_ENGINE_PROMPT, INLINE_BASE64_MAX_BYTES } from "../_shared/d31CoreEngine.ts";
 import { admin, corsHeaders, json, PLAN_ANALYSES, requireUser } from "../_shared/http.ts";
+import { formCheckRules, type AppLang } from "../_shared/coachPrompts.ts";
 
 type Media = { mediaBase64: string; mimeType: string };
 type PostContent = { summary?: string; technique?: string; biomechanics?: string; coaching?: string; post_id?: string; title?: string; layer?: string; core_skill?: string };
@@ -33,9 +34,11 @@ function buildExtraKnowledge(post?: PostContent): string | undefined {
  * Darshan's analyzeMovementMedia — prompt text unchanged; now accepts several media parts.
  * Large payloads (> ~20 MB total) are sent through the Gemini Files API.
  */
-export async function analyzeMovementMedia(media: Media[], userPrompt: string, extraKnowledge?: string): Promise<{ text: string; model: string }> {
+export class AiNotConfigured extends Error {}
+
+export async function analyzeMovementMedia(media: Media[], userPrompt: string, extraKnowledge?: string, rules?: string): Promise<{ text: string; model: string }> {
   const apiKey = Deno.env.get("GEMINI_API_KEY");
-  if (!apiKey) throw new Error("GEMINI_API_KEY secret not configured");
+  if (!apiKey) throw new AiNotConfigured("AI coach is not switched on yet — the on-phone check above still works.");
   const model = Deno.env.get("GEMINI_MODEL") || "gemini-2.5-flash";
   const ai = new GoogleGenAI({ apiKey });
 
@@ -53,7 +56,8 @@ export async function analyzeMovementMedia(media: Media[], userPrompt: string, e
 
   const promptText = D31_CORE_ENGINE_PROMPT + userPrompt +
     (extraKnowledge ? `\n\n── ADDITIONAL D31 POST CONTEXT (appended; does not alter Core Engine wording) ──\n${extraKnowledge}` : "") +
-    "\n\nWrite in short, plain sentences an everyday gym-goer understands. Each section: 1–3 sentences or up to 3 bullet points.";
+    "\n\nWrite in short, plain sentences an everyday gym-goer understands. Each section: 1–3 sentences or up to 3 bullet points." +
+    (rules ? `\n\n── D31 COACH RULES (appended) ──\n${rules}` : "");
 
   // deno-lint-ignore no-explicit-any
   const response = await ai.models.generateContent({ model, contents: [...(parts as any[]), { text: promptText }] });
@@ -67,7 +71,7 @@ Deno.serve(async (req) => {
     const user = await requireUser(req);
     if (!user) return json({ error: "Please sign in to run form analysis." }, 401);
 
-    const body = (await req.json()) as { media?: Media[]; mediaBase64?: string; mimeType?: string; userPrompt?: string; exerciseId?: string | null; postContent?: PostContent };
+    const body = (await req.json()) as { media?: Media[]; mediaBase64?: string; mimeType?: string; userPrompt?: string; exerciseId?: string | null; postContent?: PostContent; lang?: string; format?: string; question?: string };
     const media: Media[] = body.media?.length ? body.media : body.mediaBase64 && body.mimeType ? [{ mediaBase64: body.mediaBase64, mimeType: body.mimeType }] : [];
     if (!media.length) return json({ error: "Add at least one photo or video." }, 400);
     if (media.length > MAX_FILES) return json({ error: `Up to ${MAX_FILES} files per analysis.` }, 400);
@@ -79,17 +83,20 @@ Deno.serve(async (req) => {
     const plan = (planRow as string) ?? "free";
     const limit = PLAN_ANALYSES[plan] ?? 3;
     const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString();
-    const { count } = await db.from("form_analyses").select("id", { count: "exact", head: true }).eq("user_id", user.id).gte("created_at", monthStart);
+    const { count } = await db.from("form_analyses").select("id", { count: "exact", head: true }).eq("user_id", user.id).not("model", "like", "coach:%").gte("created_at", monthStart);
     const used = count ?? 0;
     if (used >= limit) return json({ error: `Monthly limit reached (${limit} on ${plan}). Upgrade for more form checks.`, remaining: 0 }, 402);
 
     const prompt = (body.userPrompt ?? "form check").slice(0, 1000);
-    const { text, model } = await analyzeMovementMedia(media, prompt, buildExtraKnowledge(body.postContent));
+    const lang: AppLang = body.lang === "hi" || body.lang === "gu" ? body.lang : "en";
+    const rules = formCheckRules({ appLang: lang, userText: (body.question ?? "").slice(0, 500), analyst: body.format === "analyst", isVideo: media.some((m) => m.mimeType.startsWith("video/")) });
+    const { text, model } = await analyzeMovementMedia(media, prompt, buildExtraKnowledge(body.postContent), rules);
     if (!text.trim()) return json({ error: "The AI returned an empty answer. Try a clearer, well-lit side view." }, 502);
 
     await db.from("form_analyses").insert({ user_id: user.id, exercise_id: body.exerciseId ?? null, prompt, result: text, model });
     return json({ analysis: text, remaining: Math.max(0, limit - used - 1) });
   } catch (err) {
+    if (err instanceof AiNotConfigured) return json({ error: err.message, code: "ai_not_configured" }, 503);
     const message = err instanceof Error ? err.message : String(err);
     console.error("[analyze-media]", message);
     return json({ error: message }, 500);

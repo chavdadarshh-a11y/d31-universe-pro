@@ -28,6 +28,7 @@ export const en54 = {
   h_SESSION: 'Session',
   h_PROGRESSION: 'Beat last time',
   h_WHY: 'Why',
+  shootAdd: 'Add', shootUploading: 'Uploading… {n}%', shootAdded: 'Added to the Shoot', shootDel: 'Delete', shootDelQ: 'Delete this from the Shoot for everyone?', shootHideQ: 'Hide this from the Shoot for everyone? You can restore it later.', shootRestore: 'Restore', shootRestoreQ: 'Show this in the Shoot again?', shootErrType: 'Only photos or videos can be added.', shootErrSize: 'File is too big — max 50 MB.', shootErrAuth: 'Sign in with the owner account to add or delete.', shootErrFail: 'Could not save. Check the internet and try again.',
 }
 type K = keyof typeof en54
 export const hi54: Record<K, string> = {
@@ -59,6 +60,7 @@ export const hi54: Record<K, string> = {
   h_SESSION: 'सेशन',
   h_PROGRESSION: 'पिछली बार से बेहतर',
   h_WHY: 'क्यों',
+  shootAdd: 'जोड़ें', shootUploading: 'अपलोड हो रहा है… {n}%', shootAdded: 'शूट में जुड़ गया', shootDel: 'हटाएँ', shootDelQ: 'इसे सबके लिए शूट से हटाएँ?', shootHideQ: 'इसे सबके लिए शूट से छुपाएँ? बाद में वापस ला सकते हैं.', shootRestore: 'वापस लाएँ', shootRestoreQ: 'इसे शूट में फिर से दिखाएँ?', shootErrType: 'सिर्फ़ फ़ोटो या वीडियो जोड़ सकते हैं.', shootErrSize: 'फ़ाइल बहुत बड़ी है — ज़्यादा से ज़्यादा 50 MB.', shootErrAuth: 'जोड़ने या हटाने के लिए ओनर अकाउंट से साइन इन करें.', shootErrFail: 'सेव नहीं हुआ. इंटरनेट देखकर फिर कोशिश करें.',
 }
 export const gu54: Record<K, string> = {
   memberSoon: 'મેમ્બરશિપ સાથે ખુલશે — જલદી આવે છે. વેટલિસ્ટમાં જોડાવા ટૅપ કરો.',
@@ -89,4 +91,5 @@ export const gu54: Record<K, string> = {
   h_SESSION: 'સેશન',
   h_PROGRESSION: 'ગઈ વખત કરતાં વધુ',
   h_WHY: 'શા માટે',
+  shootAdd: 'ઉમેરો', shootUploading: 'અપલોડ થઈ રહ્યું છે… {n}%', shootAdded: 'શૂટમાં ઉમેરાયું', shootDel: 'કાઢો', shootDelQ: 'આને બધા માટે શૂટમાંથી કાઢી નાખવું?', shootHideQ: 'આને બધા માટે શૂટમાંથી છુપાવવું? પછી પાછું લાવી શકાય.', shootRestore: 'પાછું લાવો', shootRestoreQ: 'આને શૂટમાં ફરી બતાવવું?', shootErrType: 'ફક્ત ફોટો અથવા વીડિયો ઉમેરી શકાય.', shootErrSize: 'ફાઇલ બહુ મોટી છે — વધુમાં વધુ 50 MB.', shootErrAuth: 'ઉમેરવા કે કાઢવા માટે ઓનર એકાઉન્ટથી સાઇન ઇન કરો.', shootErrFail: 'સેવ ન થયું. ઇન્ટરનેટ તપાસીને ફરી પ્રયત્ન કરો.',
 }

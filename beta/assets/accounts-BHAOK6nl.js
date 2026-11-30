@@ -1,0 +1,1 @@
+export{g as adoptSupabaseUser}from"./boot-DUi5bLnK.js";

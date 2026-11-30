@@ -21,7 +21,7 @@ import { renderAnalysis } from '../lib/analysisDraw'
 import { RomEstimate } from '../components/RomLevels'
 import { artView, fitMuscles, type FitResult, type Mask } from '../lib/muscleAnatomy'
 import { anchorDebug } from '../lib/muscleArt'
-import { fineName, roleWord, rolesFor, ROLE_ORDER } from '../lib/muscleRoles'
+import { fineName, roleWord, rolesOrDefault, ROLE_ORDER } from '../lib/muscleRoles'
 import { faceCue, ROLE_COLOR, skinSampler } from '../lib/muscleDraw'
 import { matchExercises, mentionedExercise, parseQuery, resolveExercise, type Grip } from '../lib/exerciseMatch'
 import { hudData, renderPoster, sharePoster, svgToImage, ROLE_LEVEL, type Hud } from '../lib/poster'
@@ -128,7 +128,7 @@ function useResult(rec: AnalysisRecord, lang: Lang, src: HTMLCanvasElement | HTM
   const setup = exerciseSetup(exId)
   const muscles = musclesFor(exId)
   const evals = useMemo(() => (pose ? evaluateRules(pose, exId, lang) : { checks: [], skipped: [] }), [pose, exId, lang])
-  const roles = useMemo(() => rolesFor(exId, rec.grip), [exId, rec.grip])
+  const roles = useMemo(() => rolesOrDefault(exId, rec.grip), [exId, rec.grip])
   const face = useMemo(() => (src && pose ? faceCue(src, pose) : undefined), [src, pose])
   const skinAt = useMemo(() => (src && pose?.ok ? skinSampler(src, W, H) : undefined), [src, pose, W, H])
   const anatomy = useMemo<FitResult>(() => (pose ? fitMuscles(pose, scaleMask(raw, W, H), roles, face, skinAt) : { drawn: [], notDrawn: [], occluders: [] }), [pose, raw, W, H, roles, face, skinAt])
@@ -472,7 +472,7 @@ function makeThumb(base: HTMLCanvasElement, lm: number[][] | undefined, exId: st
   // fit at full resolution (precise contour), then draw scaled down
   const full = buildPose(lmToPts(lm), base.width, base.height)
   const mk = scaleMask(mask, base.width, base.height)
-  const fit: Pick<FitResult, 'drawn' | 'occluders' | 'clothBottom'> = full.ok && mode === 'muscles' ? fitMuscles(full, mk, rolesFor(exId, grip), faceCue(base, full), skinSampler(base, base.width, base.height)) : { drawn: [], occluders: [] }
+  const fit: Pick<FitResult, 'drawn' | 'occluders' | 'clothBottom'> = full.ok && mode === 'muscles' ? fitMuscles(full, mk, rolesOrDefault(exId, grip), faceCue(base, full), skinSampler(base, base.width, base.height)) : { drawn: [], occluders: [] }
   const sc = (p: { x: number; y: number }) => ({ x: p.x * k, y: p.y * k })
   const drawn = fit.drawn.map((m) => ({ ...m, anchor: sc(m.anchor), polys: m.polys.map((q) => q.map(sc)), fibers: m.fibers.map((q) => q.map(sc)), partFibers: m.partFibers?.map((g) => g.map((q) => q.map(sc))), partBands: m.partBands?.map((g) => g.map((q) => q.map(sc))) }))
   const pose = buildPose(lmToPts(lm), w, h)

@@ -1,0 +1,1 @@
+export{g as adoptSupabaseUser}from"./boot-DTDkf81M.js";

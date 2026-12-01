@@ -17,6 +17,9 @@ import { openPlayer } from '../components/VideoPlayer'
 import { KPreview } from '../components/KPreview'
 import { Cover, CoverCard, useReveal } from '../components/PostCover'
 import { PostCascade } from '../components/PostCascade'
+import { PostImg } from '../components/PostPhoto'
+import { postPhotoBlurred } from '../config/postBlur'
+import { useSeesBlurredPhotos } from '../lib/postBlur'
 import { SearchBox } from '../components/SearchBox'
 import { PdfViewer } from '../components/PdfViewer'
 import { canSaveType, sortPosts, isViewablePost, fileTitle, kImg, kPreview, kStream, langsWith, pick, postDesc, postTitle, realTitle, useKnowledge, visiblePosts, neighbours, type KFile, type KLang, type KPost } from '../lib/knowledge'
@@ -298,6 +301,7 @@ export function PackBar() {
 
 function Lightbox({ photos, index, onClose }: { photos: KFile[]; index: number; onClose: () => void }) {
   const t = useT()
+  const seenAi = useSeesBlurredPhotos()
   const [i, setI] = useState(index)
   useEffect(() => {
     const on = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); if (e.key === 'ArrowRight') setI((x) => (x + 1) % photos.length); if (e.key === 'ArrowLeft') setI((x) => (x - 1 + photos.length) % photos.length) }
@@ -311,7 +315,7 @@ function Lightbox({ photos, index, onClose }: { photos: KFile[]; index: number; 
         <button onClick={onClose} aria-label={t('closeLbl')} className="grid h-10 w-10 place-items-center rounded-xl bg-white/10"><X size={20} /></button>
       </div>
       <div className="relative flex flex-1 items-center justify-center overflow-hidden px-2">
-        <img key={photos[i].id} src={kImg(photos[i].id, 1600)} alt={fileTitle(photos[i].name)} referrerPolicy="no-referrer" className="max-h-full max-w-full rounded-lg object-contain" />
+        <PostImg key={photos[i].id} fileId={photos[i].id} seen={seenAi} src={kImg(photos[i].id, 1600)} alt={fileTitle(photos[i].name)} referrerPolicy="no-referrer" className="max-h-full max-w-full rounded-lg object-contain" />
         {photos.length > 1 && <>
           <button aria-label={t('prevLbl')} onClick={() => setI((i - 1 + photos.length) % photos.length)} className="absolute left-2 grid h-11 w-11 place-items-center rounded-full bg-black/60 text-white"><ChevronLeft size={22} /></button>
           <button aria-label={t('nextLbl')} onClick={() => setI((i + 1) % photos.length)} className="absolute right-2 grid h-11 w-11 place-items-center rounded-full bg-black/60 text-white"><ChevronRight size={22} /></button>
@@ -319,7 +323,7 @@ function Lightbox({ photos, index, onClose }: { photos: KFile[]; index: number; 
       </div>
       <div className="flex items-center justify-between gap-2 p-3 pb-[calc(env(safe-area-inset-bottom)+14px)]">
         <span className="min-w-0 truncate text-[12.5px] text-white/70">{fileTitle(photos[i].name)}</span>
-        <SaveBtn f={photos[i]} type="photo" />
+        {(seenAi || !postPhotoBlurred(photos[i].id)) && <SaveBtn f={photos[i]} type="photo" />}
       </div>
     </div>,
     document.body,
@@ -364,6 +368,9 @@ export function KnowledgePost({ id }: { id: string }) {
   usePostPasses((s) => s.unlocks)
   useEffect(() => { void useDownloads.getState().refresh() }, [])
   const [photo, setPhoto] = useState<number | null>(null)
+  const seenAi = useSeesBlurredPhotos()
+  /** AI-blurred photos (config/postBlur.ts) don't open full size for users; the owner opens everything. */
+  const openPhoto = (id: string, i: number) => { if (seenAi || !postPhotoBlurred(id)) setPhoto(i) }
   const p = data?.posts.find((x) => String(x.number) === id || x.id === id)
 
   if (loading) return <div className="mt-20 grid place-items-center text-muted"><RefreshCw size={18} className="animate-spin" /></div>
@@ -491,8 +498,8 @@ export function KnowledgePost({ id }: { id: string }) {
             {p.photos.length > 0 && (
               <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
                 {p.photos.slice(0, 8).map((f, i) => (
-                  <button key={f.id} onClick={() => setPhoto(i)} className="dark-zone h-28 w-24 shrink-0 overflow-hidden rounded-xl border border-white/10">
-                    <img src={kImg(f.id, 300)} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover" />
+                  <button key={f.id} onClick={() => openPhoto(f.id, i)} className="dark-zone relative h-28 w-24 shrink-0 overflow-hidden rounded-xl border border-white/10">
+                    <PostImg fileId={f.id} seen={seenAi} tag={false} src={kImg(f.id, 300)} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover" />
                   </button>
                 ))}
               </div>
@@ -520,8 +527,8 @@ export function KnowledgePost({ id }: { id: string }) {
         {tab === 'photos' && (p.photos.length ? (
           <div className="columns-2 gap-2 [&>*]:mb-2" data-testid="k-photos">
             {p.photos.map((f, i) => (
-              <button key={f.id} onClick={() => setPhoto(i)} className="dark-zone block w-full overflow-hidden rounded-xl border border-white/10">
-                <img src={kImg(f.id, 500)} alt={fileTitle(f.name)} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="w-full object-cover" />
+              <button key={f.id} onClick={() => openPhoto(f.id, i)} className="dark-zone relative block w-full overflow-hidden rounded-xl border border-white/10">
+                <PostImg fileId={f.id} seen={seenAi} src={kImg(f.id, 500)} alt={fileTitle(f.name)} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="w-full object-cover" />
               </button>
             ))}
           </div>

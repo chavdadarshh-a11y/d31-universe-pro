@@ -792,3 +792,8 @@ html.light .sbx-glow { opacity: .7; }
 .gif-soon-wrap { overflow: hidden; pointer-events: none; }
 .gif-soon { filter: blur(14px) !important; pointer-events: none; user-select: none; -webkit-user-drag: none; }
 .gif-soon img, .gif-soon video { filter: none; }
+
+/* Knowledge Posts: AI-made / AI-edited photos (config/postBlur.ts) — blurred for users, clear for the owner with a tag */
+.ai-blur { filter: blur(14px) saturate(.85) !important; transform: scale(1.08); pointer-events: none; user-select: none; -webkit-user-drag: none; }
+.ai-blur-tag { position: absolute; top: 8px; right: 8px; z-index: 3; display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px; pointer-events: none;
+  border: 1px solid rgba(247, 197, 72, .55); background: rgba(8, 12, 22, .82); color: #f7c548; font: 700 9.5px/1 var(--font-mono, ui-monospace, monospace); letter-spacing: .06em; text-transform: uppercase; }

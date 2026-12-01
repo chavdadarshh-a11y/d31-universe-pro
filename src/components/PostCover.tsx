@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Lock } from 'lucide-react'
 import { kImg, pick, type KFile, type KLang, type KPost } from '../lib/knowledge'
 import { useT } from '../i18n'
+import { PostImg } from './PostPhoto'
+import { useSeesBlurredPhotos } from '../lib/postBlur'
 
 /** The post's own cover: its COVER folder image; if that folder is empty, the first page of the post's own PDF
  *  (same post, never another post's file); then its first photo; then an honest number placeholder. */
@@ -16,6 +18,7 @@ export function coverFile(p: KPost, lang: KLang = 'en'): { f: KFile; from: 'cove
 /** Fills its (horizontal) box. Cover photos: object-fit cover, centred. PDF-page fallback: contain on a dark backdrop. */
 export function Cover({ p, w = 800, className = '', lang = 'en', eager = false }: { p: KPost; w?: number; className?: string; lang?: KLang; eager?: boolean }) {
   const [bad, setBad] = useState<string | null>(null)
+  const seen = useSeesBlurredPhotos()
   const c = coverFile(p, lang)
   const load = eager ? 'eager' : 'lazy'
   if (c && bad !== c.f.id && c.from === 'pdf')
@@ -25,7 +28,7 @@ export function Cover({ p, w = 800, className = '', lang = 'en', eager = false }
       </div>
     )
   if (c && bad !== c.f.id)
-    return <img src={kImg(c.f.id, w)} alt="" loading={load} decoding="async" draggable={false} referrerPolicy="no-referrer" data-cover-from={c.from} onError={() => setBad(c.f.id)} className={`h-full w-full object-cover object-center ${className}`} />
+    return <PostImg fileId={c.f.id} seen={seen} src={kImg(c.f.id, w)} alt="" loading={load} decoding="async" draggable={false} referrerPolicy="no-referrer" data-cover-from={c.from} onError={() => setBad(c.f.id)} className={`h-full w-full object-cover object-center ${className}`} />
   // honest placeholder — no stock photo, no broken image
   return (
     <div className={`relative grid h-full w-full place-items-center overflow-hidden bg-[radial-gradient(circle_at_30%_20%,rgba(34,211,238,0.28),transparent_60%),radial-gradient(circle_at_80%_90%,rgba(247,197,72,0.22),transparent_55%),#070b14] ${className}`} data-cover-from="none">

@@ -13,6 +13,18 @@ ok(rd('src/lib/entitlements.ts').includes('if (!DOWNLOAD_LOCK') && rd('src/lib/e
 ok(rd('src/screens/Membership.tsx').includes('WaitlistTiers') && rd('src/screens/Membership.tsx').includes('joinWaitlist'), 'membership waitlist tiers exist')
 ok(!/₹/.test(rd('src/screens/Membership.tsx').split('function WaitlistTiers')[1].split('export function Membership')[0]), 'waitlist cards have no rupee amounts')
 ok(rd('src/screens/Knowledge.tsx').includes('isViewablePost') && rd('src/screens/Knowledge.tsx').includes('k-dl-locked'), 'knowledge: view-all + download lock button')
+
+// Knowledge Posts: AI-photo blur list (t173u) — Drive ids only, never a NotebookLM slide, Shoot untouched
+{
+  const cfg = rd('src/config/postBlur.ts')
+  const ids = [...cfg.matchAll(/^  '([^']+)':/gm)].map((m) => m[1])
+  ok(ids.length > 0 && ids.every((x) => /^[A-Za-z0-9_-]{20,}$/.test(x)) && new Set(ids).size === ids.length, `post blur list: ${ids.length} unique Drive file ids`)
+  const feed = JSON.parse(rd('public/knowledge/posts.json'))
+  const names = new Map(); for (const p of feed.posts) for (const f of [p.cover, ...(p.photos || [])].filter(Boolean)) names.set(f.id, f.name)
+  ok(ids.every((x) => !/_-_Slide_\d+/.test(names.get(x) || '')), 'post blur list never blurs a NotebookLM slide')
+  ok(!rd('src/components/Gallery.tsx').includes('postBlur'), 'Shoot gallery is not touched by the post blur')
+  ok(rd('src/lib/postBlur.ts').includes('checkShootOwner') && rd('src/components/PostPhoto.tsx').includes('ai-blur'), 'owner sees AI photos clear via the server is_owner check; users get .ai-blur')
+}
 ok(rd('src/components/DownloadButton.tsx').includes('FEATURE_PLAN') && rd('src/components/DownloadButton.tsx').includes('Lock'), 'export buttons show the locking tier')
 ok(rd('src/screens/Stats.tsx').includes('owner-stats') && rd('src/App.tsx').includes("case 'stats'"), 'hidden /stats route exists')
 ok(rd('src/lib/owner.ts').includes('dpchavda22@gmail.com') || rd('src/config/access.ts').includes('dpchavda22@gmail.com'), 'owner email gate')

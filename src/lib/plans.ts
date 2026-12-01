@@ -42,7 +42,7 @@ export function passStatus(m: { plan: string; until?: string; source?: string },
   if (!m.until) return { plan: p, state: 'active' }
   const end = new Date(m.until).getTime()
   if (now < end) return { plan: p, state: 'active', until: end }
-  if (m.source === 'trial') return { plan: 'free', state: 'expired', until: end } // the free trial has no grace
+  if (m.source === 'trial' || m.source === 'grant') return { plan: 'free', state: 'expired', until: end } // the free trial and owner-given free time have no grace
   const graceUntil = end + graceHoursFor(new Date(end)) * 3600_000
   if (now < graceUntil) return { plan: p, state: 'grace', until: end, graceUntil }
   return { plan: 'free', state: 'expired', until: end, graceUntil }

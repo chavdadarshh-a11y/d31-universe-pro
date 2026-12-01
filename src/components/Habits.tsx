@@ -17,12 +17,15 @@ import { askNotificationPermission, reminderSupport } from '../lib/reminders'
 import { drawShareCard, shareOrDownload } from '../lib/shareCard'
 import { useKnowledge, visiblePosts, kImg, postLabel, realTitle } from '../lib/knowledge'
 import { APP_URL, SITE_URL } from '../config/site'
+import { PostImg } from './PostPhoto'
+import { useSeesBlurredPhotos } from '../lib/postBlur'
 
 const SEEN = 'd31-new-seen'
 
 /** Newest D31 post (highest number with real files) — on Today, below the hero and the daily plan. */
 export function NewPostCard() {
   const t = useT()
+  const seenAi = useSeesBlurredPhotos()
   const lang = useApp((s) => s.lang)
   const { data } = useKnowledge()
   const post = useMemo(() => {
@@ -38,7 +41,7 @@ export function NewPostCard() {
   return (
     <button data-testid="new-post" data-post={post.number} onClick={open} className="neon-border relative mt-4 flex w-full items-center gap-3 overflow-hidden rounded-2xl bg-[#0b1420]/90 p-2.5 text-left">
       <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-gold/40 bg-white/5">
-        {post.cover && <img src={kImg(post.cover.id, 200)} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" />}
+        {post.cover && <PostImg fileId={post.cover.id} seen={seenAi} tag={false} src={kImg(post.cover.id, 200)} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" />}
         {vids > 0 && <span className="absolute inset-0 grid place-items-center bg-black/25"><Play size={18} fill="currentColor" className="text-white drop-shadow" /></span>}
       </span>
       <span className="min-w-0 flex-1">

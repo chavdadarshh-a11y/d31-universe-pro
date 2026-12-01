@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSettings } from '../store/settings'
 
 /**
@@ -9,27 +9,47 @@ import { useSettings } from '../store/settings'
  */
 const BASE = import.meta.env.BASE_URL || '/'
 
-/** Live Shiva background (v4.1.2): ONE still image of Darshan's cosmic Shiva (darkness baked into the file,
- *  720w / 981w WebP, ~150-230 KB) moved only with a GPU-cheap transform: slow pan head → heart chakra → head
- *  with a gentle 1.08→1.15 zoom. No <video>, no CSS filter, no will-change on huge layers: the old VP9 4:4:4
- *  (gbrp) loop rendered as coloured streaks on Android GPUs. Static when "Live background" is off,
- *  Data saver is on, or the phone asks for reduced motion (CSS media query). */
+/** Live Shiva background (t176u): Darshan's own Shiva video (AI sparkle watermark + frame corners cropped out,
+ *  660x1050 H.264 yuv420p, ~0.8 MB, muted, 7.4 s seamless loop). A <video> that is never unmounted on route
+ *  changes (Cosmos lives above the router). The poster JPG is the fallback and the still frame for: "Live background"
+ *  off, Data saver on (setting or browser), a slow connection, reduced motion, or autoplay being blocked.
+ *  H.264 yuv420p only on purpose: the old VP9 4:4:4 loop painted colour streaks on some Android GPUs. */
+const POSTER = `${BASE}media/bg/shiva-live-poster.jpg`
+const CLIP = `${BASE}media/bg/shiva-live.mp4`
+function lowData() {
+  if (typeof window === 'undefined') return false
+  const c = (navigator as unknown as { connection?: { saveData?: boolean; effectiveType?: string } }).connection
+  return !!c?.saveData || c?.effectiveType === 'slow-2g' || c?.effectiveType === '2g' || !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+}
 function LiveShiva() {
   const live = useSettings((s) => s.bgVideo && !s.reduceData)
+  const [play, setPlay] = useState(() => live && !lowData())
+  const vid = useRef<HTMLVideoElement>(null)
+  useEffect(() => { setPlay(live && !lowData()) }, [live])
+  useEffect(() => {
+    const v = vid.current
+    if (!v || !play) return
+    v.muted = true
+    const go = () => { void v.play().catch(() => { /* autoplay blocked: the poster stays */ }) }
+    go()
+    const vis = () => { if (document.hidden) v.pause(); else go() }
+    document.addEventListener('visibilitychange', vis)
+    return () => document.removeEventListener('visibilitychange', vis)
+  }, [play])
   return (
-    <div className={live ? 'shiva-pan live' : 'shiva-pan'}>
-      {/* v4.5: Darshan's golden-galaxy Shiva (darkness baked in). AVIF first, WebP fallback; 1440 px / 2160 px tall. */}
-      <picture>
-        <source type="image/avif" srcSet={`${BASE}media/bg/shiva-v2-1440.avif 853w, ${BASE}media/bg/shiva-v2-2160.avif 1280w`} sizes="max(100vw, 60vh)" />
-        <img
-          className="shiva"
-          src={`${BASE}media/bg/shiva-v2-1440.webp`}
-          srcSet={`${BASE}media/bg/shiva-v2-1440.webp 853w, ${BASE}media/bg/shiva-v2-2160.webp 1280w`}
-          sizes="max(100vw, 60vh)"
-          width={1280} height={2160}
-          alt="" decoding="async" draggable={false}
+    <div className="shiva-pan">
+      <img className="shiva shiva-poster" src={POSTER} width={660} height={1050} alt="" decoding="async" draggable={false} />
+      {play && (
+        <video
+          ref={vid}
+          className="shiva shiva-clip"
+          src={CLIP}
+          poster={POSTER}
+          autoPlay muted loop playsInline preload="auto"
+          disablePictureInPicture disableRemotePlayback
+          aria-hidden tabIndex={-1}
         />
-      </picture>
+      )}
     </div>
   )
 }

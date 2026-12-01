@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-11-22T19:50:08.856Z",
+ "generatedAt": "2026-11-29T16:24:24.125Z",
  "source": {
   "rootId": "1JpV8qaI29rtwQ-aINWhRQ7R6-fkMp5md",
   "via": "public-folder-view"
@@ -2557,9 +2557,9 @@
    "title": "Monochrome Reflections in the Locker Room",
    "rawName": "508. Monochrome Reflections in the Locker Room",
    "cover": {
-    "id": "1vjjZSUCu9D8cClai4IPfOugSLylf5FEM",
-    "name": "Modern_Menswear_Anatomy_-_Slide_1.png",
-    "mime": "image/png"
+    "id": "11CpGHbv9IwO8FOyYLW4yI1zYzr-7wo47",
+    "name": "Screenshot_20261129_052211_Drive.jpg",
+    "mime": "image/jpeg"
    },
    "photos": [],
    "pdfs": {
@@ -2608,7 +2608,11 @@
    "number": 509,
    "title": "D31 Universe Biomechanical Curl Analysis",
    "rawName": "509. D31 Universe Biomechanical Curl Analysis",
-   "cover": null,
+   "cover": {
+    "id": "1ABwhaBzESC0fMVDi2xgFUWFQilinaBxw",
+    "name": "IMG_20240602_201521_509 (1).jpeg",
+    "mime": "image/jpeg"
+   },
    "photos": [],
    "pdfs": {
     "en": [
@@ -2649,9 +2653,7 @@
     "all": []
    },
    "meta": null,
-   "warnings": [
-    "No cover image"
-   ],
+   "warnings": [],
    "empty": false
   },
   {
@@ -2996,19 +2998,17 @@
    "number": 514,
    "title": "The Foundation: Elevation and Ankle Support Strategies",
    "rawName": "514. The Foundation: Elevation and Ankle Support Strategies",
-   "cover": null,
+   "cover": {
+    "id": "1a9UGbaFySn_zd5DJ1E4lXV_XN5ZQlrls",
+    "name": "grok_1795927277292.jpg",
+    "mime": "image/jpeg"
+   },
    "photos": [],
    "pdfs": {
     "en": [
      {
-      "id": "1BKA2C5AWCi3TlDa_TbBcyUb7hJbSvt8T",
+      "id": "1eW7P6Zr5ziJJfAZyl_XtjgT5-KQgWB4Z",
       "name": "Biomechanical_Isolation_Diagnostic.pdf",
-      "mime": "application/pdf",
-      "lang": "en"
-     },
-     {
-      "id": "1nlDQSKVyGtmWN-Qd0kQ9goFn2MG82ff8",
-      "name": "Biomechanical_Quad_Masterclass.pdf",
       "mime": "application/pdf",
       "lang": "en"
      },
@@ -3019,7 +3019,7 @@
       "lang": "en"
      },
      {
-      "id": "1ZeyDpyq_KJiFl9T5KFyBHyplIhioZp7I",
+      "id": "10zoL8wCenIlXawwhCTWQqmV8-3OmEFHf",
       "name": "Sissy_Squat_Biomechanics.pdf",
       "mime": "application/pdf",
       "lang": "en"
@@ -3057,11 +3057,6 @@
    },
    "meta": null,
    "warnings": [
-    "No cover image",
-    "Duplicate hidden: \"Biomechanical_Isolation_Diagnostic.pdf\" appears twice in PDF/en",
-    "Duplicate hidden: \"Sissy_Squat_Biomechanics (1).pdf\" appears twice in PDF/en",
-    "Duplicate hidden: \"Sissy_Squat_Biomechanics.pdf\" appears twice in PDF/en",
-    "Duplicate hidden: \"Smith_Machine_Biomechanics.pdf\" appears twice in PDF/en",
     "Looks like a copy: \"Sissy_Squat_Biomechanics.pdf\" vs \"Sissy_Squat_Biomechanics (1).pdf\""
    ],
    "empty": false
@@ -4129,11 +4124,122 @@
    "title": "Black and white",
    "rawName": "543. Black and white",
    "cover": {
-    "id": "1grdNEIz84-dvenSfoDWj23S0KQ53SO_d",
-    "name": "515_Cover_Black_And_White.jpg",
+    "id": "1K8ago-I2kaMmZJBphTAPtTTt24oo3AHo",
+    "name": "DW709517.JPG.jpg",
     "mime": "image/jpeg"
    },
-   "photos": [],
+   "photos": [
+    {
+     "id": "1BT1XrGDZL9S-XkiIEwdXLEzkyewSaENo",
+     "name": "DW709514.JPG.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1cjE2FfqrfcCE6IUCaya1rnWR6Nxo1grb",
+     "name": "DW709515.JPG.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "17ueRjltFtJTsTvuIZcLlNLRfO-t3zFO8",
+     "name": "DW709516.JPG.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1SmXxm2aiBvjP6xctx9-8AsoUz-00Qk0L",
+     "name": "DW709517.JPG.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1PT7CAqq7QxocShqdFoB8GRNIKvzo1fwI",
+     "name": "DW709518.JPG.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1Aw-mFVqt9pMhtgRuemrPQ-Gc9cTtt0jQ",
+     "name": "DW709519.JPG.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1GefytYss7agEvn8_mOwo1NgU835uCiSF",
+     "name": "DW709520.JPG.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1DZ_kmjtpBGNcfyS8HvX50QG0SxBRCuo3",
+     "name": "DW709521.JPG.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1MhQSYOb_w9dvPGaKZ7iyZNhEOvSS3cKo",
+     "name": "DW709522.JPG.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "19SQdsvt-ugB6I8cz3ovDzpPlGnhdYnxS",
+     "name": "DW709523.JPG.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1mJ2fdkdFTe3z64VGT5OO0x4KC2pYAiSe",
+     "name": "DW709524.JPG.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1BhBLGyQBNkPrsgh-Oo-zyIJB3zS0zs0a",
+     "name": "DW709526.JPG.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1pbwEiaFl7pz1Y10txyC7h00QYhORYU1Q",
+     "name": "DW709527.JPG.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1vwubfuWTKpSyV3mpRe6Qc-w-UMys2Q8l",
+     "name": "DW709528.JPG.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1rB8KbMQ55eg7ST-4kUKsHIEEX1aj1YUl",
+     "name": "DW709529.JPG.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "14soTkgl7rtEBcn1XEGAM4cruTGvrU7hF",
+     "name": "DW709530.JPG.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1Sbon6Z9Uf6OcwyK9i0mYGZbwBwRMnwFm",
+     "name": "DW709531.JPG.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1OmgSzmojlqTXWN0hPvAQT-CtRIEJADsm",
+     "name": "DW709532.JPG.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1YfbcOCyemJdGEJxWDnFfewtj6HSyZPTC",
+     "name": "DW709533.JPG.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1uZcK4le3xU5t51-JIJTocX9_WZynkPAa",
+     "name": "DW709534.JPG.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1cwVZeXmbkhFz0cgAdIABb7bxbAlKFFkG",
+     "name": "DW709535.JPG.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1dJqfFAK7TvK_exO7Xf3hwvXkt7fZ5EIP",
+     "name": "DW709536.JPG.jpg",
+     "mime": "image/jpeg"
+    }
+   ],
    "pdfs": {
     "en": [],
     "hi": [],
@@ -5595,8 +5701,63 @@
    "number": 599,
    "title": "",
    "rawName": "599. ...",
-   "cover": null,
-   "photos": [],
+   "cover": {
+    "id": "1bM4DNrHDW_MiF_wTrD2mGmyO6G4WBvWY",
+    "name": "grok_1795958569054.jpg",
+    "mime": "image/jpeg"
+   },
+   "photos": [
+    {
+     "id": "1bM4DNrHDW_MiF_wTrD2mGmyO6G4WBvWY",
+     "name": "grok_1795958569054.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1UPf9ZFYmSYaf5MzeVuYIscqsrRaw2cOA",
+     "name": "retouch_2026112903074953.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "12UiKEYnqZVYVLGyqRhbEUVSvAoY7x0Ri",
+     "name": "retouch_2026112903094067.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1D-Gq1wl483svpURy0x9Vck1bGV8g8a8B",
+     "name": "retouch_2026112903154738.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1swy1zpl0_6xM9V3_H2Jao5MO40OjIGJy",
+     "name": "retouch_2026112903175415.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1eVrWQS2ZbbG8T1OamI6S2zzCq3LOeb1g",
+     "name": "retouch_2026112903184155.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1HKysFQsG1e7yvPs6Rztgpojb2xc_VLZ3",
+     "name": "retouch_2026112918135150.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1EnukD5RaXVW1D5CQPlNBG5LuximF01Iw",
+     "name": "retouch_2026112918492370.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1kwbPj8X4X1XzBQTTG-XZaaEMbiaNXbu_",
+     "name": "retouch_2026112918504746.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "1iVZBBwGh7MGDZs8c9dmEhDUiec1MrCpT",
+     "name": "retouch_2026112918515939.jpg",
+     "mime": "image/jpeg"
+    }
+   ],
    "pdfs": {
     "en": [],
     "hi": [],
@@ -5607,15 +5768,30 @@
     "en": [],
     "hi": [],
     "gu": [],
-    "all": []
+    "all": [
+     {
+      "id": "1-MOR3AUEi7On5xi2bccpcjm08Sdzl4R6",
+      "name": "lv_0_20261129192006.mp4",
+      "mime": "video/mp4"
+     }
+    ]
    },
    "meta": null,
    "warnings": [
-    "No cover image",
-    "Folder has no title yet (only a number)",
-    "Empty post — hidden in the app until something is added"
+    "Image inside VIDEO shown in Photos: grok_1795958569054.jpg",
+    "Image inside VIDEO shown in Photos: retouch_2026112903074953.jpg",
+    "Image inside VIDEO shown in Photos: retouch_2026112903094067.jpg",
+    "Image inside VIDEO shown in Photos: retouch_2026112903154738.jpg",
+    "Image inside VIDEO shown in Photos: retouch_2026112903175415.jpg",
+    "Image inside VIDEO shown in Photos: retouch_2026112903184155.jpg",
+    "Image inside VIDEO shown in Photos: retouch_2026112918135150.jpg",
+    "Image inside VIDEO shown in Photos: retouch_2026112918492370.jpg",
+    "Image inside VIDEO shown in Photos: retouch_2026112918504746.jpg",
+    "Image inside VIDEO shown in Photos: retouch_2026112918515939.jpg",
+    "No COVER image — using the first photo",
+    "Folder has no title yet (only a number)"
    ],
-   "empty": true
+   "empty": false
   },
   {
    "id": "1CrFQjnKVVbRzvgozR1ziH5-2tXDTVN4v",

@@ -4,6 +4,9 @@
  * (row-level security limits every row to its owner).
  */
 import { supabase } from './supabase'
+import { finishEmailLink, reportInitError, watchEmailLinks } from './authLink'
+import { translate } from '../i18n'
+import { navigate } from './router'
 import { SESSION_ENDED } from './accountKeys'
 import { normalizePlan, passStatus } from './plans'
 import { PLAN_RANK } from '../config/plans'
@@ -231,9 +234,17 @@ export async function initAuth() {
       await usePostPasses.getState().refresh()
     }
   }
+  // email link (#/auth/confirm?token_hash=…): sign in here, in the real browser, then read the session
+  let linkOk = false
+  const runLink = () => finishEmailLink(supabase!, (ok) => { linkOk = linkOk || ok; if (!ok) navigate('/auth'); else useApp.getState().showToast(translate(useApp.getState().lang, 'authLinkSignedIn')) }) // failed → the sign-in screen shows why
+  await runLink()
+  watchEmailLinks(() => { void runLink() })
+  // a ?code= link that could not be exchanged (opened in another browser/app) must say so, not stay silent
+  const init = await supabase.auth.initialize()
+  reportInitError(init.error)
   // "Remember me" was off and the app was closed → end the cloud session too
   try {
-    if (localStorage.getItem('d31-remember') === '0' && SESSION_ENDED.local) await supabase.auth.signOut()
+    if (!linkOk && localStorage.getItem('d31-remember') === '0' && SESSION_ENDED.local) await supabase.auth.signOut()
   } catch { /* ignore */ }
   const { data } = await supabase.auth.getSession()
   await apply(data.session?.user ?? null)

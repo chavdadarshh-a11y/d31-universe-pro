@@ -13,6 +13,8 @@ import { REMEMBER_KEY, setRemember as setRememberPref } from '../lib/accountKeys
 import { startOneTap } from '../lib/googleOneTap'
 import { trackSignup } from '../lib/analytics'
 import { useReferral } from '../lib/referral'
+import { useAuthIssue } from '../lib/authLink'
+import { friendlyAuthError, issueKey } from '../lib/authLinkParse'
 import { useEffect } from 'react'
 
 export function Auth() {
@@ -29,6 +31,9 @@ export function Auth() {
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
   const next = q.get('next') || '/profile'
+  // an email link that expired / was used / could not be opened here: say so in the usual message box
+  const issue = useAuthIssue((s) => s.issue)
+  useEffect(() => { if (issue) { setMsg(t(issueKey(issue))); useAuthIssue.getState().set(null) } }, [issue, t])
   // optional Google One Tap (only when Supabase + a Google client id are configured)
   useEffect(() => { if (!user) void startOneTap((ok, err) => { if (ok) navigate(useApp.getState().onboarded ? next : '/'); else if (err) setMsg(err) }) }, [user, next])
   const done = () => navigate(useApp.getState().onboarded ? next : '/')
@@ -84,7 +89,7 @@ export function Auth() {
         else setMsg(t('checkEmail'))
       }
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : String(e))
+      setMsg(friendlyAuthError(e, (k) => t(k)))
     } finally {
       setBusy(false)
     }
@@ -105,7 +110,7 @@ export function Auth() {
     setBusy(true)
     const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: `${window.location.origin}${import.meta.env.BASE_URL}`, shouldCreateUser: true, data: name.trim() ? { full_name: name.trim() } : undefined } })
     setBusy(false)
-    setMsg(error ? error.message : t('lsLinkSent'))
+    setMsg(error ? friendlyAuthError(error, (k) => t(k)) : t('lsLinkSent'))
   }
 
   const forgot = async () => {
@@ -113,7 +118,7 @@ export function Auth() {
     if (!isLive || !supabase) return setMsg(t('localForgot'))
     if (!validEmail(email)) return setMsg(t('errEmail'))
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}` })
-    setMsg(error ? error.message : t('resetSent'))
+    setMsg(error ? friendlyAuthError(error, (k) => t(k)) : t('resetSent'))
   }
 
   return (

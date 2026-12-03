@@ -4,6 +4,7 @@ import { useApp } from '../store/app'
 import { deviceId } from './referral'
 import { GOATCOUNTER } from '../config/access'
 import { isLive } from './env'
+import { safePath } from './authLinkParse'
 
 export type AnalyticsEvent =
   | 'install'
@@ -100,7 +101,7 @@ export type PageView = {
 function currentPath() {
   const h = typeof window === 'undefined' ? '' : window.location.hash.replace(/^#/, '')
   const path = (h.split('?')[0] || '/').trim() || '/'
-  return path.startsWith('/') ? path : `/${path}`
+  return safePath(path.startsWith('/') ? path : `/${path}`)
 }
 
 /** One row per route change. Anonymous visitors are never given a name — only a random id. */

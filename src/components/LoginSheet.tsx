@@ -6,6 +6,7 @@ import { useLoginAsk } from '../lib/loginAsk'
 import { env, isLive } from '../lib/env'
 import { supabase } from '../lib/supabase'
 import { validEmail } from '../lib/accounts'
+import { friendlyAuthError } from '../lib/authLinkParse'
 import { useApp } from '../store/app'
 
 const redirect = () => `${window.location.origin}${import.meta.env.BASE_URL}`
@@ -34,7 +35,7 @@ export function LoginSheet() {
     setBusy(true)
     const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: redirect(), shouldCreateUser: true } })
     setBusy(false)
-    setMsg(error ? error.message : t('lsLinkSent'))
+    setMsg(error ? friendlyAuthError(error, (k) => t(k)) : t('lsLinkSent'))
   }
 
   return (

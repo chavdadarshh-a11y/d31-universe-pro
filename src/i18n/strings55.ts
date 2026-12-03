@@ -9,6 +9,11 @@ export const en55 = {
   grantDone: '{p} given till {d}',
   grantRemoved: 'Free {p} removed',
   grantFail: 'Could not save. Check internet and try again.',
+  authLinkExpired: 'This login link has expired or was already used (email apps sometimes open links before you do). Tap “Email me a login link (no password)” for a fresh one and open it right away, or sign in with your password.',
+  authRateLimit: 'Too many emails were sent just now, so we cannot send another for a while (free email limit). Sign in with your password instead, or try again in about an hour.',
+  authLinkOtherBrowser: 'This link was opened in a different app or browser than the one that asked for it, so it could not sign you in. Ask for a new link and open it in the same browser, or sign in with your password.',
+  authLinkProblem: 'We could not finish that email link. Ask for a new link, or sign in with your password.',
+  authLinkSignedIn: 'Signed in.',
 }
 type K = keyof typeof en55
 export const hi55: Record<K, string> = {
@@ -21,6 +26,11 @@ export const hi55: Record<K, string> = {
   grantDone: '{d} तक {p} दिया गया',
   grantRemoved: 'मुफ़्त {p} हटा दिया',
   grantFail: 'सेव नहीं हुआ। इंटरनेट देखकर फिर कोशिश करें।',
+  authLinkExpired: 'यह लॉगिन लिंक पुराना हो गया है या पहले ही खुल चुका है (ईमेल ऐप कभी-कभी लिंक पहले ही खोल देते हैं)। “ईमेल पर लॉगिन लिंक भेजें (पासवर्ड नहीं)” दबाकर नया लिंक मंगाएँ और तुरंत खोलें, या पासवर्ड से साइन इन करें।',
+  authRateLimit: 'अभी बहुत ज़्यादा ईमेल भेजे जा चुके हैं, इसलिए कुछ देर नया ईमेल नहीं भेज सकते (फ़्री ईमेल लिमिट)। पासवर्ड से साइन इन करें, या करीब एक घंटे बाद फिर कोशिश करें।',
+  authLinkOtherBrowser: 'यह लिंक उस ऐप या ब्राउज़र में नहीं खुला जिसमें आपने इसे मंगाया था, इसलिए साइन इन नहीं हो सका। नया लिंक मंगाकर उसी ब्राउज़र में खोलें, या पासवर्ड से साइन इन करें।',
+  authLinkProblem: 'यह ईमेल लिंक पूरा नहीं हो सका। नया लिंक मंगाएँ, या पासवर्ड से साइन इन करें।',
+  authLinkSignedIn: 'साइन इन हो गया।',
 }
 export const gu55: Record<K, string> = {
   grantDo: '{p} આપો',
@@ -32,4 +42,9 @@ export const gu55: Record<K, string> = {
   grantDone: '{d} સુધી {p} આપ્યું',
   grantRemoved: 'મફત {p} હટાવ્યું',
   grantFail: 'સેવ ન થયું. ઇન્ટરનેટ તપાસીને ફરી પ્રયત્ન કરો.',
+  authLinkExpired: 'આ લૉગિન લિંક જૂની થઈ ગઈ છે અથવા પહેલેથી ખુલી ગઈ છે (ઇમેઇલ એપ ક્યારેક લિંક પહેલાં જ ખોલી નાખે છે). “ઇમેઇલ પર લૉગિન લિંક મોકલો (પાસવર્ડ નહીં)” દબાવીને નવી લિંક મંગાવો અને તરત ખોલો, અથવા પાસવર્ડથી સાઇન ઇન કરો.',
+  authRateLimit: 'હમણાં ઘણા ઇમેઇલ મોકલાઈ ગયા છે, તેથી થોડા સમય માટે નવો ઇમેઇલ મોકલી શકાતો નથી (ફ્રી ઇમેઇલ લિમિટ). પાસવર્ડથી સાઇન ઇન કરો, અથવા લગભગ એક કલાક પછી ફરી પ્રયત્ન કરો.',
+  authLinkOtherBrowser: 'આ લિંક તે એપ કે બ્રાઉઝરમાં ખુલી નથી જેમાંથી તમે મંગાવી હતી, તેથી સાઇન ઇન થઈ શક્યું નહીં. નવી લિંક મંગાવીને એ જ બ્રાઉઝરમાં ખોલો, અથવા પાસવર્ડથી સાઇન ઇન કરો.',
+  authLinkProblem: 'આ ઇમેઇલ લિંક પૂરી થઈ શકી નહીં. નવી લિંક મંગાવો, અથવા પાસવર્ડથી સાઇન ઇન કરો.',
+  authLinkSignedIn: 'સાઇન ઇન થઈ ગયું.',
 }

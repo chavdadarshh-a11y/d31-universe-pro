@@ -407,6 +407,26 @@ const vis = feed.posts.filter((x) => !x.empty).map((x) => x.number).sort((a, b) 
   await ctx.close()
 }
 
+// ── email-link errors (expired / used link, other browser): a clear message on the sign-in screen, never a 404 ──
+{
+  const { ctx, p } = await newPage({ fn: seed(), arg: { profile: { ...PROFILE_BAD, age: 30, heightCm: 175, weightKg: 80 }, unit: 'kg', len: 'cm', lang: 'en' } })
+  const cases = [
+    ['#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired&sb=', /expired or was already used/i],
+    ['#error=server_error&error_code=unexpected_failure&error_description=Database+error+finding+user+from+email+link&sb=', /could not finish that email link/i],
+    ['?error=access_denied&error_code=otp_expired&error_description=x#/home', /expired or was already used/i],
+  ]
+  for (const [frag, re] of cases) {
+    p.errs.length = 0
+    await p.goto(BASE + frag, { waitUntil: 'domcontentloaded' }).catch(() => {}); await p.waitForTimeout(2200)
+    const d = await p.evaluate(() => ({ nf: !!document.querySelector('[data-testid="not-found"]'), auth: !!document.querySelector('[data-testid="auth-form"]'), alert: document.querySelector('[role="alert"]')?.textContent || '', hash: location.hash }))
+    ok(`email-link error ${frag.slice(0, 34)}… → sign-in screen with a clear message (no 404)`, !d.nf && d.auth && re.test(d.alert) && d.hash === '#/auth', JSON.stringify(d).slice(0, 160))
+    ok('email-link error: no error text left in the address bar', !/error|otp_expired|access_denied/.test(await p.evaluate(() => location.href)))
+  }
+  ok('email-link errors: page errors 0', p.errs.length === 0, p.errs.slice(0, 3).join(' | '))
+  await p.screenshot({ path: `${OUT}/11-auth-link-expired.png` })
+  await ctx.close()
+}
+
 await browser.close()
 const failed = res.filter((r) => !r.c)
 fs.writeFileSync(`${OUT}/qa-report.json`, JSON.stringify(res, null, 2))

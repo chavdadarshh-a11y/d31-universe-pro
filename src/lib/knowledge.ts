@@ -9,6 +9,7 @@ import type { Lang } from '../types'
 import { OPEN_LIMITS, OPEN_POSTS } from '../config/knowledgeOpen'
 import { VIEW_ALL_OPEN } from '../config/access'
 import { KNOWLEDGE_TITLE_OVERRIDES } from '../config/knowledgeOverrides'
+import { applyIgOverlay } from './igOverlay'
 
 export type KLang = 'en' | 'hi' | 'gu'
 export interface KFile { id: string; name: string; mime: string; size?: number; lang?: KLang }
@@ -22,6 +23,8 @@ export interface KPost {
   locked?: boolean
   /** locked post whose cover is the first page of its own PDF (kept only as the cover image) */
   coverFromPdf?: boolean
+  /** Darshan's Instagram post #501–#509 (src/config/igPosts.ts): animated cover loop, and for posts with no Drive folder the video itself */
+  ig?: { kind: 'reel' | 'p'; shortcode?: string; url: string; loop: boolean; video: boolean }
 }
 export interface KManifest { version: number; generatedAt: string; posts: KPost[] }
 
@@ -51,11 +54,11 @@ export const isOpenPost = (n: number) => OPEN_POSTS.includes(n)
 export const isViewablePost = (n: number) => VIEW_ALL_OPEN || isOpenPost(n)
 function hasFiles(p: KPost) {
   const n = (m: Record<string, KFile[]>) => Object.values(m).reduce((a, xs) => a + xs.length, 0)
-  return !p.empty && !!(p.cover || p.photos.length || n(p.pdfs) || n(p.videos))
+  return !p.empty && !!(p.cover || p.photos.length || n(p.pdfs) || n(p.videos) || p.ig?.video)
 }
 /** Applies the open-post / view-all rule to the Drive feed (idempotent). */
 export function curate(m: KManifest): KManifest {
-  const posts = m.posts.map((p): KPost => {
+  const posts = applyIgOverlay(m.posts).map((p): KPost => {
     if (!hasFiles(p)) {
       const pdf = p.pdfs.en[0] ?? p.pdfs.all[0] ?? p.pdfs.hi[0] ?? p.pdfs.gu[0]
       const cover = p.cover ?? pdf ?? p.photos[0] ?? null

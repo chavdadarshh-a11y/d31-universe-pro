@@ -35,8 +35,8 @@ const ROUTES = ['#/home', '#/train', '#/analyze', '#/analyze/moments', '#/analyz
   '#/library/pull-up', '#/library/deadlift', '#/library/pec-deck', '#/library/face-pull', '#/library/barbell-row', '#/library/battle-ropes',
   '#/library/seated-cable-row', '#/library/dumbbell-bench-press', '#/library/hanging-knee-raise', '#/knowledge', '#/membership', '#/stats',
   '#/player', '#/progress', '#/profile', '#/settings', '#/fuel', '#/train/run', '#/train/game', '#/train/builder', '#/train/program/foundation',
-  '#/downloads', '#/referral', '#/legal/privacy', '#/legal/terms', '#/knowledge/511', '#/knowledge/501']
-const ROUTES_I18N = ['#/home', '#/train', '#/analyze', '#/library', '#/knowledge/511', '#/progress', '#/profile', '#/membership']
+  '#/downloads', '#/referral', '#/legal/privacy', '#/legal/terms', '#/knowledge/507', '#/knowledge/501']
+const ROUTES_I18N = ['#/home', '#/train', '#/analyze', '#/library', '#/knowledge/507', '#/progress', '#/profile', '#/membership']
 
 const PROFILE_BAD = { name: 'QA', goal: 'muscle', level: 'beginner', equipment: ['none'], sex: 'male', age: 90, heightCm: 120, weightKg: 30, activity: 1.375 }
 const seed = (profile = PROFILE_BAD, unit = 'kg', len = 'cm', lang = 'en') => {
@@ -167,7 +167,13 @@ const typeInto = async (p, id, txt) => { const i = tid(p, id).locator('input'); 
 // ── 3. posts: order, next/prev, tab counts, PDF covers ─────────
 const FEED = process.env.FEED || 'https://chavdadarshh-a11y.github.io/d31-universe-pro/knowledge/posts.json'
 const feed = await fetch(FEED).then((r) => { ok(`feed ${FEED} → ${r.status}`, r.ok); return r.json() }).catch(() => ({ posts: [] }))
-const vis = feed.posts.filter((x) => !x.empty).map((x) => x.number).sort((a, b) => a - b)
+// the app shows the feed through the Instagram overlay (src/config/igPosts.ts: #501–#509 first, clashing Drive folders renumbered, 511/599 merged)
+const { applyIgOverlay } = await import('../../src/lib/igOverlay.ts')
+const { sortPosts } = await import('../../src/lib/postOrder.ts')
+const shown = sortPosts(applyIgOverlay(feed.posts).filter((x) => !x.empty))
+const vis = shown.map((x) => x.number)
+ok('posts: no duplicate numbers; Instagram #501–#509 come first, then every Drive post', new Set(vis).size === vis.length && vis.slice(0, 9).join() === '501,502,503,504,505,506,507,508,509' && vis.slice(9).every((n) => n > 509), vis.slice(0, 12).join(','))
+ok('posts: Drive 511 and 599 are merged into #507 / #508 (shown once); clashing Drive folders are #544–#547', !vis.includes(511) && !vis.includes(599) && [544, 545, 546, 547].every((n) => vis.includes(n)))
 {
   const { ctx, p } = await newPage({ fn: seed(), arg: { profile: { ...PROFILE_BAD, age: 30, heightCm: 175, weightKg: 80 }, unit: 'kg', len: 'cm', lang: 'en' } })
   await p.emulateMedia({ reducedMotion: 'no-preference' })
@@ -203,7 +209,7 @@ const vis = feed.posts.filter((x) => !x.empty).map((x) => x.number).sort((a, b) 
   await go(p, `#/knowledge/${vis[vis.length - 1]}`, 2000)
   ok(`last post #${vis[vis.length - 1]}: no "next" (no wrap-around)`, (await tid(p, 'kpost-next').count()) === 0)
   // every visible post × 3 languages: tab counts = rows, PDF covers load
-  const sample = process.env.QUICK ? [...new Set([vis[0], vis[1], vis[2], 511, vis[vis.length - 1]])] : vis
+  const sample = process.env.QUICK ? [...new Set([vis[0], vis[1], vis[2], 507, vis[vis.length - 1]])] : vis
   for (const n of sample) {
     await go(p, `#/knowledge/${n}`, 1600)
     if (await tid(p, 'kpost-soon').count()) continue
@@ -220,7 +226,7 @@ const vis = feed.posts.filter((x) => !x.empty).map((x) => x.number).sort((a, b) 
           await p.waitForTimeout(800)
           const c = await p.evaluate(() => ({ covers: document.querySelectorAll('[data-testid="pdf-cover"] img').length, loaded: [...document.querySelectorAll('[data-testid="pdf-cover"] img')].filter((i) => i.naturalWidth > 0).length, fb: document.querySelectorAll('[data-testid="pdf-cover-fallback"]').length }))
           if (c.covers + c.fb !== rows || c.loaded !== c.covers) ok(`#${n} ${l}: PDF covers`, false, JSON.stringify(c))
-          if (n === 511) { await p.evaluate(() => { const t = document.querySelector('[role="tablist"]'); window.scrollTo(0, (t?.getBoundingClientRect().top ?? 0) + window.scrollY - 70) }); await p.waitForTimeout(900); await p.screenshot({ path: `${OUT}/pdf-${l}-511.png` }) }
+          if (n === 507) { await p.evaluate(() => { const t = document.querySelector('[role="tablist"]'); window.scrollTo(0, (t?.getBoundingClientRect().top ?? 0) + window.scrollY - 70) }); await p.waitForTimeout(900); await p.screenshot({ path: `${OUT}/pdf-${l}-507.png` }) }
         }
       }
     }
@@ -279,12 +285,14 @@ const vis = feed.posts.filter((x) => !x.empty).map((x) => x.number).sort((a, b) 
   ok('streak starts at 0 for a new visitor (no fake number)', (await tid(p, 'streak-n').innerText()) === '0')
   // newest post card
   const newest = await tid(p, 'new-post').getAttribute('data-post').catch(() => null)
+  const igNums = shown.filter((x) => x.ig && !x.locked).map((x) => x.number)
   const nFiles = (mp) => Object.values(mp || {}).reduce((a, xs) => a + xs.length, 0)
   const withFiles = feed.posts.filter((x) => !x.empty && (x.cover || x.photos?.length || nFiles(x.pdfs) || nFiles(x.videos))).map((x) => x.number)
   // untitled Drive folders ("599. ...") are skipped so Today never shows "#599 · #599"
   const titled = feed.posts.filter((x) => withFiles.includes(x.number) && ((x.title || '').trim() || x.meta?.title?.en)).map((x) => x.number)
-  const want = titled.length ? Math.max(...titled) : Math.max(...withFiles)
-  ok('newest titled D31 post is highlighted on Today', newest !== null && +newest === want, `card #${newest}, newest titled with files #${want}`)
+  // Instagram block leads: the newest Instagram post (#509) is the Latest card; without one, the newest titled Drive post
+  const want = igNums.length ? Math.max(...igNums) : titled.length ? Math.max(...titled) : Math.max(...withFiles)
+  ok('newest titled D31 post (newest Instagram post #509) is highlighted on Today', newest !== null && +newest === want, `card #${newest}, expected #${want}`)
   ok('Today latest-post card never repeats the number as a title', !/#(\d+) · #\1\b/.test(await tid(p, 'new-post').innerText().catch(() => '')))
   // workout done → streak 1 → login sheet
   await tid(p, 'dp-done').click(); await p.waitForTimeout(1600)

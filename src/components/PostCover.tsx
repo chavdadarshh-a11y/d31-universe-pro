@@ -4,6 +4,7 @@ import { kImg, pick, type KFile, type KLang, type KPost } from '../lib/knowledge
 import { useT } from '../i18n'
 import { PostImg } from './PostPhoto'
 import { useSeesBlurredPhotos } from '../lib/postBlur'
+import { LoopCover } from './IgLoop'
 
 /** The post's own cover: its COVER folder image; if that folder is empty, the first page of the post's own PDF
  *  (same post, never another post's file); then its first photo; then an honest number placeholder. */
@@ -21,6 +22,7 @@ export function Cover({ p, w = 800, className = '', lang = 'en', eager = false }
   const seen = useSeesBlurredPhotos()
   const c = coverFile(p, lang)
   const load = eager ? 'eager' : 'lazy'
+  if (p.ig?.loop) return <LoopCover n={p.number} className={className} />
   if (c && bad !== c.f.id && c.from === 'pdf')
     return (
       <div className={`pc-pdf h-full w-full ${className}`} data-cover-from="pdf">

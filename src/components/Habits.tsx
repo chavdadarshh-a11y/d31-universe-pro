@@ -18,6 +18,7 @@ import { drawShareCard, shareOrDownload } from '../lib/shareCard'
 import { useKnowledge, visiblePosts, kImg, postLabel, realTitle } from '../lib/knowledge'
 import { APP_URL, SITE_URL } from '../config/site'
 import { PostImg } from './PostPhoto'
+import { igPoster } from './IgLoop'
 import { useSeesBlurredPhotos } from '../lib/postBlur'
 
 const SEEN = 'd31-new-seen'
@@ -30,6 +31,9 @@ export function NewPostCard() {
   const { data } = useKnowledge()
   const post = useMemo(() => {
     const list = visiblePosts(data).filter((p) => !p.locked).sort((a, b) => b.number - a.number)
+    // Darshan's newest Instagram post (#501–#509 block, e.g. #509) leads; Drive-only numbers above it (#544+) are older posts renumbered for display
+    const ig = list.find((p) => p.ig && realTitle(p, lang))
+    if (ig) return ig
     // newest post that already has a title; an untitled Drive folder ("599. ...") never shows as "#599 · #599"
     return list.find((p) => realTitle(p, lang)) ?? list[0]
   }, [data, lang])
@@ -41,8 +45,8 @@ export function NewPostCard() {
   return (
     <button data-testid="new-post" data-post={post.number} onClick={open} className="neon-border relative mt-4 flex w-full items-center gap-3 overflow-hidden rounded-2xl bg-[#0b1420]/90 p-2.5 text-left">
       <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-gold/40 bg-white/5">
-        {post.cover && <PostImg fileId={post.cover.id} seen={seenAi} tag={false} src={kImg(post.cover.id, 200)} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" />}
-        {vids > 0 && <span className="absolute inset-0 grid place-items-center bg-black/25"><Play size={18} fill="currentColor" className="text-white drop-shadow" /></span>}
+        {post.ig?.loop ? <img src={igPoster(post.number)} alt="" className="h-full w-full object-cover" /> : post.cover && <PostImg fileId={post.cover.id} seen={seenAi} tag={false} src={kImg(post.cover.id, 200)} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" />}
+        {(vids > 0 || post.ig?.video) && <span className="absolute inset-0 grid place-items-center bg-black/25"><Play size={18} fill="currentColor" className="text-white drop-shadow" /></span>}
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5">

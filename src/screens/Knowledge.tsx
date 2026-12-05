@@ -16,6 +16,8 @@ import { getBlob, itemId, savedUrl, useDownloads, type DlType } from '../lib/dow
 import { openPlayer } from '../components/VideoPlayer'
 import { KPreview } from '../components/KPreview'
 import { Cover, CoverCard, useReveal } from '../components/PostCover'
+import { IgVideo } from '../components/IgLoop'
+import { IG_LEGACY_ALIAS } from '../config/igPosts'
 import { PostCascade } from '../components/PostCascade'
 import { PostImg } from '../components/PostPhoto'
 import { postPhotoBlurred } from '../config/postBlur'
@@ -371,7 +373,7 @@ export function KnowledgePost({ id }: { id: string }) {
   const seenAi = useSeesBlurredPhotos()
   /** AI-blurred photos (config/postBlur.ts) don't open full size for users; the owner opens everything. */
   const openPhoto = (id: string, i: number) => { if (seenAi || !postPhotoBlurred(id)) setPhoto(i) }
-  const p = data?.posts.find((x) => String(x.number) === id || x.id === id)
+  const p = data?.posts.find((x) => String(x.number) === id || x.id === id) ?? data?.posts.find((x) => x.number === IG_LEGACY_ALIAS[id])
 
   if (loading) return <div className="mt-20 grid place-items-center text-muted"><RefreshCw size={18} className="animate-spin" /></div>
   if (!p) return <div><Header title={t('knowledge')} back="#/knowledge" /><Empty icon={<BookOpen size={28} />} text={t('kNotFound')} /></div>
@@ -465,6 +467,7 @@ export function KnowledgePost({ id }: { id: string }) {
         )}
         {tab === 'overview' && (
           <>
+            <IgVideo p={p} />
             {postDesc(p, lang) && <Card className="p-4 text-[14px] leading-relaxed text-frost/90">{postDesc(p, lang)}</Card>}
             <div className="grid grid-cols-3 gap-2">
               {([['videos', vids.files.length, PlayCircle], ['photos', p.photos.length, ImageIcon], ['pdfs', pdfs.files.length, FileText]] as const).map(([k, n, Icon]) => (

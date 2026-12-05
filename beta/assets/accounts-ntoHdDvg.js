@@ -1,0 +1,1 @@
+export{f as adoptSupabaseUser}from"./boot-BdmX4_ju.js";

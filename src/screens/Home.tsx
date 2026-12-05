@@ -18,6 +18,7 @@ import { PostPanels } from './Knowledge'
 import { IN_APP } from '../lib/appMode'
 import { OfferBanner } from '../components/OfferBanner'
 import { DailyPlanCard, NewPostCard, SetupCard } from '../components/Habits'
+import { QuickStartCard } from '../components/QuickStart'
 
 /** Darshan's Knowledge posts (auto-fed from Drive) as expanding panels. */
 function HomeKnowledge() {
@@ -70,6 +71,7 @@ export function Home() {
         <button onClick={() => navigate('/membership')}><Badge tone={plan === 'free' ? 'muted' : 'gold'}>{t(`plan_${plan}`)}</Badge></button>
       </div>
       {!IN_APP && <p className="mt-3 text-center font-mono text-[10px] uppercase tracking-[0.2em] text-cyan/75">{t('taglinePosts')} {t('taglineLinks')} {t('taglineDrive')}</p>}
+      <QuickStartCard />
       <OfferBanner />
 
       {/* HERO — first-screen marketing, same order as pre-9819015 */}

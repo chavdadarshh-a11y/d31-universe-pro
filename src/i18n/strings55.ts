@@ -14,6 +14,8 @@ export const en55 = {
   authLinkOtherBrowser: 'This link was opened in a different app or browser than the one that asked for it, so it could not sign you in. Ask for a new link and open it in the same browser, or sign in with your password.',
   authLinkProblem: 'We could not finish that email link. Ask for a new link, or sign in with your password.',
   authLinkSignedIn: 'Signed in.',
+  // Home quick-start card (one tap to a camera game or the exercise library)
+  qsTitle: 'Start in one tap', qsSquatSub: 'Camera game', qsLibTitle: 'Exercise library', qsLibSub: 'Browse exercises',
 }
 type K = keyof typeof en55
 export const hi55: Record<K, string> = {
@@ -31,6 +33,7 @@ export const hi55: Record<K, string> = {
   authLinkOtherBrowser: 'यह लिंक उस ऐप या ब्राउज़र में नहीं खुला जिसमें आपने इसे मंगाया था, इसलिए साइन इन नहीं हो सका। नया लिंक मंगाकर उसी ब्राउज़र में खोलें, या पासवर्ड से साइन इन करें।',
   authLinkProblem: 'यह ईमेल लिंक पूरा नहीं हो सका। नया लिंक मंगाएँ, या पासवर्ड से साइन इन करें।',
   authLinkSignedIn: 'साइन इन हो गया।',
+  qsTitle: 'एक टैप में शुरू करें', qsSquatSub: 'कैमरा गेम', qsLibTitle: 'एक्सरसाइज़ लाइब्रेरी', qsLibSub: 'एक्सरसाइज़ देखें',
 }
 export const gu55: Record<K, string> = {
   grantDo: '{p} આપો',
@@ -47,4 +50,5 @@ export const gu55: Record<K, string> = {
   authLinkOtherBrowser: 'આ લિંક તે એપ કે બ્રાઉઝરમાં ખુલી નથી જેમાંથી તમે મંગાવી હતી, તેથી સાઇન ઇન થઈ શક્યું નહીં. નવી લિંક મંગાવીને એ જ બ્રાઉઝરમાં ખોલો, અથવા પાસવર્ડથી સાઇન ઇન કરો.',
   authLinkProblem: 'આ ઇમેઇલ લિંક પૂરી થઈ શકી નહીં. નવી લિંક મંગાવો, અથવા પાસવર્ડથી સાઇન ઇન કરો.',
   authLinkSignedIn: 'સાઇન ઇન થઈ ગયું.',
+  qsTitle: 'એક ટૅપમાં શરૂ કરો', qsSquatSub: 'કેમેરા ગેમ', qsLibTitle: 'એક્સરસાઇઝ લાઇબ્રેરી', qsLibSub: 'એક્સરસાઇઝ જુઓ',
 }

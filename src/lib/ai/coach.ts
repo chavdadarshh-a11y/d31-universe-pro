@@ -13,8 +13,12 @@ export type CoachReply = { reply: string; sections?: Partial<Record<NextHeader, 
 
 export { buildLogSummary, profileLine } from './coachLog'
 
+const OFF_KEY = 'd31-ai-off'
+
 async function call(body: Record<string, unknown>): Promise<CoachReply | null> {
   if (!isLive || !supabase) return null
+  // The AI key is not configured yet (expected state): remember it for 10 minutes so we don't keep hitting the function.
+  try { if (Number(sessionStorage.getItem(OFF_KEY) || 0) > Date.now()) return { reply: '', notConfigured: true } } catch { /* ignore */ }
   const { data, error } = await supabase.functions.invoke('ai-coach', { body })
   if (error) {
     let msg = error.message
@@ -23,7 +27,7 @@ async function call(body: Record<string, unknown>): Promise<CoachReply | null> {
       const ctx = (error as { context?: Response }).context
       if (ctx && typeof ctx.json === 'function') { const j = (await ctx.json()) as { error?: string; code?: string }; msg = j.error ?? msg; code = j.code ?? '' }
     } catch { /* keep message */ }
-    if (code === 'ai_not_configured') return { reply: '', notConfigured: true }
+    if (code === 'ai_not_configured') { try { sessionStorage.setItem(OFF_KEY, String(Date.now() + 600000)) } catch { /* ignore */ } return { reply: '', notConfigured: true } }
     throw new Error(msg)
   }
   const d = data as { reply?: string; sections?: CoachReply['sections']; remaining?: number; error?: string }

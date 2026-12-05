@@ -22,11 +22,18 @@ const CATS: Category[] = ['calisthenics', 'strength', 'mobility', 'cardio']
 const EQUIP: Equipment[] = ['none', 'dumbbell', 'barbell', 'bar', 'bench', 'kettlebell', 'cable']
 
 // open exercises first (your own, then Darshan's clips, then the rest), then the "coming soon" ones (stable sort)
-const rank = (e: Exercise) => (libLocked(e) ? 10 : 0) + (e.custom ? 0 : e.clip ? 1 : 2)
+// open list order: your own → clear clips → photos → muscle drawing → blurred ("Soon") clips; locked last
+const rank = (e: Exercise) => libLocked(e) ? 10 : e.custom ? 0 : e.clip && !gifBlurred(e) ? 1 : e.media ? 2 : e.clip ? 4 : 3
 
+
+/** small gold "Soon" pill over a blurred clip thumbnail (so a blur never looks like a broken image) */
+function SoonTag() {
+  const t = useT()
+  return <span data-testid="soon-tag" className="pointer-events-none absolute inset-x-0 bottom-1 mx-auto w-fit rounded-full border border-gold/50 bg-[#0b1220]/90 px-1.5 py-[1px] font-mono text-[8.5px] font-bold uppercase tracking-wider text-gold">{t('libSoonShort')}</span>
+}
 
 function Thumb({ e, still = false }: { e: Exercise; still?: boolean }) {
-  if (e.clip && !still && gifBlurred(e)) return <div className="gif-soon-wrap h-[76px] w-[56px] shrink-0 rounded-xl" data-gif-blur={e.clip}><ClipThumb name={e.clip} title={e.name} exId={e.id} className="gif-soon h-full w-full" /></div>
+  if (e.clip && !still && gifBlurred(e)) return <div className="gif-soon-wrap relative h-[76px] w-[56px] shrink-0 rounded-xl" data-gif-blur={e.clip}><ClipThumb name={e.clip} title={e.name} exId={e.id} badge={false} className="gif-soon h-full w-full" /><SoonTag /></div>
   if (e.clip && !still) return <ClipThumb name={e.clip} title={e.name} exId={e.id} className="h-[76px] w-[56px] shrink-0" />
   if (e.media) return <div className="relative h-[76px] w-[56px] shrink-0 overflow-hidden rounded-xl border border-gold/30"><Photo name={e.media} small alt="" /></div>
   const backOnly = (m: MuscleId) => BACK_IDS.has(m) && !FRONT_IDS.has(m)

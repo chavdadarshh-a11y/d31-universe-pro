@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Plus, Play, Pencil, Trash2, Dumbbell, CalendarDays, CheckCircle2, Zap, Footprints, Gamepad2 } from 'lucide-react'
+import { progDesc } from '../data/programTr'
 import { useApp, effectivePlan } from '../store/app'
 import { useT } from '../i18n'
 import { Badge, Button, Card, Chip, Confirm, Empty, Header, LockTag, Tabs } from '../components/ui'
@@ -80,7 +81,7 @@ export function Train() {
                       </div>
                       {locked && <LockTag label={t(`plan_${p.plan}`)} />}
                     </div>
-                    <p className="mt-1.5 line-clamp-2 text-[13px] leading-snug text-muted">{p.description}</p>
+                    <p className="mt-1.5 line-clamp-2 text-[13px] leading-snug text-muted">{progDesc(p, s.lang)}</p>
                     <div className="mt-3 flex items-center gap-4 text-[12px] text-dim">
                       <span className="flex items-center gap-1"><CalendarDays size={13} /> {p.weeks} {t('weeks')}</span>
                       <span className="flex items-center gap-1"><Dumbbell size={13} /> {p.daysPerWeek}{t('perWeek')}</span>

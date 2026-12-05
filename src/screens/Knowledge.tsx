@@ -46,6 +46,7 @@ export function KnowledgeGrid({ query = '' }: { query?: string }) {
   const lang = useApp((s) => s.lang) as KLang
   const { data, error, loading } = useKnowledge()
   const q = query.trim().toLowerCase()
+  const [asList, setAsList] = useState(false)
   const posts = useMemo(() => visiblePosts(data).filter((p) => !q || `${p.number} ${postTitle(p, lang)} ${p.rawName}`.toLowerCase().includes(q)), [data, q, lang])
 
   if (loading) return <div className="mt-6 grid place-items-center text-muted"><RefreshCw size={18} className="animate-spin" /></div>
@@ -54,13 +55,14 @@ export function KnowledgeGrid({ query = '' }: { query?: string }) {
   return (
     <div data-testid="knowledge-grid">
       {/* One place per post: empty query → the cascade only; while searching → the matching cards (title inside). */}
-      {!q ? <PostPanels posts={posts} jump /> : (
+      {!q && !asList ? <PostPanels posts={posts} jump /> : !q ? <PostList posts={posts} /> : (
         <>
           <div className="label mb-2 mt-1" data-testid="k-results">{t('kResults')} · {posts.length}</div>
           <PostList posts={posts} />
         </>
       )}
-      <p className="pt-3 text-center font-mono text-[10.5px] text-dim">{t('kSynced', { x: new Date(data!.generatedAt).toLocaleString(lang === 'en' ? 'en-IN' : `${lang}-IN`, { dateStyle: 'medium', timeStyle: 'short' }) })}</p>
+      {!q && <button type="button" data-testid="k-view-toggle" onClick={() => setAsList((v) => !v)} className="mx-auto mt-3 flex min-h-[44px] items-center justify-center rounded-xl border border-cyan/30 bg-cyan/[0.06] px-4 text-[13px] font-semibold text-cyan">{asList ? t('kViewCards') : t('kViewList', { n: posts.length })}</button>}
+      <p className="pt-3 text-center font-mono text-[10.5px] text-dim">{t('kSynced', { x: new Date(data!.generatedAt).toLocaleDateString(lang === 'en' ? 'en-IN' : `${lang}-IN`, { dateStyle: 'medium' }) })}</p>
     </div>
   )
 }

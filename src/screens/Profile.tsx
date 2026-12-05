@@ -78,8 +78,8 @@ export function Profile() {
             <div className="truncate text-[12.5px] text-muted">{s.user ? s.user.email : t('guestMode')}</div>
             <div className="mt-2 flex flex-wrap gap-1.5">
               <Badge tone={plan === 'platinum' ? 'violet' : plan === 'gold' ? 'gold' : plan === 'pro' ? 'cyan' : 'muted'}><Crown size={10} /> {t(`plan_${plan}`)}</Badge>
-              <Badge tone="muted">{t(`goal_${s.profile.goal}`)}</Badge>
-              <Badge tone="muted">{t(`level_${s.profile.level}`)}</Badge>
+              {(s.onboarded || s.user) && <Badge tone="muted">{t(`goal_${s.profile.goal}`)}</Badge>}
+              {(s.onboarded || s.user) && <Badge tone="muted">{t(`level_${s.profile.level}`)}</Badge>}
               {s.user?.provider === 'local' && <Badge tone="gold">{t('onDevice')}</Badge>}
             </div>
           </div>
@@ -87,7 +87,7 @@ export function Profile() {
         <div className="mt-4 grid grid-cols-3 gap-2 text-center">
           <div className="rounded-xl border border-white/[0.07] py-2"><div className="readout text-[18px] font-bold">{s.sessions.length}</div><div className="text-[11px] text-muted">{t('workoutsLbl')}</div></div>
           <div className="rounded-xl border border-white/[0.07] py-2"><div className="readout text-[18px] font-bold">{totalSets}</div><div className="text-[11px] text-muted">{t('sets')}</div></div>
-          <div className="rounded-xl border border-white/[0.07] py-2"><div className="readout text-[18px] font-bold">{s.profile.weightKg ? u.wTxt(s.profile.weightKg) : '—'}</div><div className="text-[11px] text-muted">{t('weight')}</div></div>
+          <div className="rounded-xl border border-white/[0.07] py-2"><div className="readout text-[18px] font-bold">{(s.onboarded || s.user) && s.profile.weightKg ? u.wTxt(s.profile.weightKg) : '—'}</div><div className="text-[11px] text-muted">{t('weight')}</div></div>
         </div>
         {!s.user && (
           <div className="mt-4 grid grid-cols-2 gap-2">

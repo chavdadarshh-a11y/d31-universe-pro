@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Beam } from '../components/Beam'
-import { Check, Gift, ShieldCheck, Crown, Minus, FlaskConical, Lock, Users } from 'lucide-react'
+import { Check, Gift, ShieldCheck, Crown, Minus, FlaskConical, Lock, Users, ChevronDown, ChevronUp } from 'lucide-react'
 import { useApp, effectivePlan } from '../store/app'
 import { useT } from '../i18n'
 import { Badge, Button, Header } from '../components/ui'
@@ -8,7 +8,6 @@ import { PLANS, PLAN_RANK, PLAN_BY_ID, passStatus, trustedNow } from '../lib/pla
 import { PLAN_IDS, KNOWLEDGE_LANGS, POPULAR_PASS, TRIAL, passesFor, foundingPrice, type PassId } from '../config/plans'
 import { demoTrialDay, startTrialIfNew, trialDay, trialStartedAt } from '../lib/trial'
 import { can, type Feature } from '../lib/entitlements'
-import { FoundingCard } from '../components/OfferBanner'
 import { isLive } from '../lib/env'
 import { navigate } from '../lib/router'
 import { payWithRazorpay } from '../lib/payments'
@@ -63,6 +62,7 @@ function WaitlistTiers({ active }: { active: PlanId }) {
     pro: isOnWaitlist('pro'), gold: isOnWaitlist('gold'), platinum: isOnWaitlist('platinum'),
   })
   const [busy, setBusy] = useState<WaitPlan | null>(null)
+  const [guestAsk, setGuestAsk] = useState<WaitPlan | null>(null)
   const bits: Record<PlanId, string[]> = {
     free: [t('cmp_library'), t('cmp_logging'), t('cmp_tracking'), t('cmp_counter'), t('aiChecksN', { n: PLAN_BY_ID.free.analyses })],
     pro: [t('cmp_programs'), t('aiChecksN', { n: PLAN_BY_ID.pro.analyses }), t('cmp_photos'), t('cmp_knowledgeDl'), t('cmp_offline')],
@@ -71,7 +71,7 @@ function WaitlistTiers({ active }: { active: PlanId }) {
   }
   const join = async (id: WaitPlan) => {
     if (on[id]) return
-    if (!user) { toast(t('waitlistSignIn')); navigate('/auth?next=/membership'); return }
+    if (!user) { setGuestAsk(id); return }
     setBusy(id)
     const r = await joinWaitlist(id)
     setBusy(null)
@@ -107,6 +107,12 @@ function WaitlistTiers({ active }: { active: PlanId }) {
                   {busy === p.id ? '…' : joined ? t('waitlistJoined') : t('joinWaitlist')}
                 </Button>
               )}
+              {paid && guestAsk === p.id && (
+                <div data-testid={`waitlist-guest-${p.id}`} className="mt-2 rounded-xl border border-gold/30 bg-gold/[0.06] p-3 text-[12.5px] leading-snug text-gold">
+                  {t('waitGuestNote', { p: t(`plan_${p.id}`) })}
+                  <Button className="mt-2 w-full" size="sm" onClick={() => navigate('/auth?next=/membership')}>{t('signIn')}</Button>
+                </div>
+              )}
             </div>
           )
         })}
@@ -129,6 +135,7 @@ export function Membership() {
   const [err, setErr] = useState<string | null>(null)
   const [period, setPeriod] = useState<'30' | '365'>('30')
   const [wallet, setWallet] = useState(true)
+  const [showCmp, setShowCmp] = useState(false)
   const locale = s.lang === 'en' ? 'en-IN' : `${s.lang}-IN`
   const inr = (x: number, d = 0) => d > 0 ? Number(x).toFixed(d) : Math.round(x).toLocaleString('en-IN')
   const priceOf = (list: number) => (showFoundingPrice ? foundingPrice(list) : list)
@@ -250,8 +257,8 @@ export function Membership() {
         </div>
       )}
 
-      {/* 7-day Platinum trial */}
-      <div className="mt-4 rounded-[20px] border border-gold/30 bg-gold/[0.05] p-4" data-testid="trial-card">
+      {/* 7-day Platinum trial — hidden while every paid plan is still "Coming soon" (app/web build), unless a trial is already running */}
+      {(onTrial || !IN_APP) && <div className="mt-4 rounded-[20px] border border-gold/30 bg-gold/[0.05] p-4" data-testid="trial-card">
         <div className="flex items-center gap-2"><Gift size={17} className="text-gold" /><span className="label !text-gold">{t('trialTitle')}</span></div>
         {onTrial && day ? (
           <p data-testid="trial-active" className="mt-2 text-[14px] font-semibold text-ok">{t('trialActive', { n: day, d: TRIAL.days, t: new Date(s.membership.until!).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' }) })}</p>
@@ -263,10 +270,10 @@ export function Membership() {
             {plan === 'free' && <Button variant="gold" className="mt-3 w-full" disabled={!!busy} onClick={() => void startTrial()} data-testid="trial-start">{t('trialStart')}</Button>}
           </>
         )}
-      </div>
+      </div>}
 
-      <FoundingCard />
-      <UpgradeNudge />
+      {/* THE FIRST 131 lives on Home only (one place); the "Pro unlocks…" nudge is hidden while Pro is Coming soon */}
+      {!IN_APP && <UpgradeNudge />}
 
       {err && <p className="mt-3 rounded-xl border border-bad/30 bg-bad/[0.08] px-3 py-2 text-[13px] text-bad">{err}</p>}
 
@@ -341,8 +348,12 @@ export function Membership() {
 
       {IN_APP && <WaitlistTiers active={plan} />}
 
-      {/* comparison */}
+      {/* comparison — collapsed by default (one tap to open) */}
       <h2 className="label mt-5 scroll-mt-[5.5rem]">{t('features')}</h2>
+      <button type="button" data-testid="compare-toggle" aria-expanded={showCmp} onClick={() => setShowCmp((v) => !v)} className="mt-2 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-cyan/30 bg-cyan/[0.06] text-[13px] font-semibold text-cyan">
+        {showCmp ? <ChevronUp size={15} /> : <ChevronDown size={15} />} {showCmp ? t('cmpHide') : t('cmpShow')}
+      </button>
+      {showCmp && <>
       <div className="card mt-2 overflow-x-auto p-0" data-testid="compare-table">
         <div className="min-w-[312px]">
         <div className="grid grid-cols-[minmax(84px,1.2fr)_46px_46px_54px_72px] items-center gap-1 border-b border-white/[0.07] px-2.5 py-2 font-mono text-[10px] font-bold uppercase tracking-[0.04em] text-muted">
@@ -362,6 +373,7 @@ export function Membership() {
         </div>
       </div>
       <p className="mt-2 text-[11px] leading-snug text-dim">{t('aiNoteLimits', { f: PLAN_BY_ID.free.analyses, p: PLAN_BY_ID.pro.analyses, g: PLAN_BY_ID.gold.analyses, x: PLAN_BY_ID.platinum.analyses })}</p>
+      </>}
 
       {plan !== 'free' && s.membership.until && <p className="mt-3 text-center text-[12px] text-muted">{t('validUntil', { d: fmtDate(s.membership.until, s.lang) })}{s.membership.source === 'demo' ? ` · ${t('demo')}` : ''}</p>}
       {!IN_APP && <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-[12px] text-dim"><ShieldCheck size={14} /> {t('payWith')}</p>}

@@ -1,6 +1,6 @@
 /** On-device AI tools (Video Moment Finder, Ask Image, Audio Scribe, Photo search). */
 export const en52 = {
-  aiTools: 'On-device AI',
+  aiTools: 'Smart tools',
   aiToolsSub: 'These tools run on this phone.',
   aiMoments: 'Video moments',
   aiMomentsSub: 'Find the deepest squat or a form break in your lift video.',
@@ -36,7 +36,7 @@ export const en52 = {
   aiAskHow: 'Angles are measured on this phone. If you ask for AI feedback, the photo is sent to our server (see the Privacy Policy).',
   aiPickPhoto: 'Choose a photo',
   aiAnglesTitle: 'Measured on this phone',
-  aiLocalCues: 'On-device cues',
+  aiLocalCues: 'Quick cues',
   aiNoAngles: 'No reliable joints were visible. Try a well-lit full-body side or front photo.',
   aiGetFeedback: 'Get AI feedback',
   aiSending: 'Sending photo for AI feedback…',
@@ -75,7 +75,7 @@ export const en52 = {
 
 type K = keyof typeof en52
 export const hi52: Record<K, string> = {
-  aiTools: 'ऑन-डिवाइस AI',
+  aiTools: 'स्मार्ट टूल्स',
   aiToolsSub: 'ये टूल इसी फ़ोन पर चलते हैं.',
   aiMoments: 'वीडियो मोमेंट',
   aiMomentsSub: 'अपनी लिफ्ट वीडियो में सबसे गहरी स्क्वाट या फ़ॉर्म ब्रेक ढूँढें.',
@@ -111,7 +111,7 @@ export const hi52: Record<K, string> = {
   aiAskHow: 'कोण इसी फ़ोन पर नापे जाते हैं. अगर आप AI फ़ीडबैक माँगते हैं, तो फ़ोटो हमारे सर्वर पर जाती है (प्राइवेसी नीति देखें).',
   aiPickPhoto: 'फ़ोटो चुनें',
   aiAnglesTitle: 'इसी फ़ोन पर नापा गया',
-  aiLocalCues: 'ऑन-डिवाइस संकेत',
+  aiLocalCues: 'झटपट संकेत',
   aiNoAngles: 'कोई भरोसेमंद जोड़ नहीं दिखा. अच्छी रोशनी में पूरा शरीर, साइड या फ्रंट फ़ोटो आज़माएँ.',
   aiGetFeedback: 'AI फ़ीडबैक लें',
   aiSending: 'AI फ़ीडबैक के लिए फ़ोटो भेजी जा रही है…',
@@ -149,7 +149,7 @@ export const hi52: Record<K, string> = {
 }
 
 export const gu52: Record<K, string> = {
-  aiTools: 'ઑન-ડિવાઇસ AI',
+  aiTools: 'સ્માર્ટ ટૂલ્સ',
   aiToolsSub: 'આ ટૂલ આ જ ફોન પર ચાલે છે.',
   aiMoments: 'વીડિયો મોમેન્ટ',
   aiMomentsSub: 'તમારી લિફ્ટ વીડિયોમાં સૌથી ઊંડી સ્ક્વોટ અથવા ફોર્મ બ્રેક શોધો.',
@@ -185,7 +185,7 @@ export const gu52: Record<K, string> = {
   aiAskHow: 'ખૂણા આ જ ફોન પર મપાય છે. જો તમે AI ફીડબૅક માગો, તો ફોટો અમારા સર્વર પર જાય છે (પ્રાઇવસી નીતિ જુઓ).',
   aiPickPhoto: 'ફોટો પસંદ કરો',
   aiAnglesTitle: 'આ જ ફોન પર મપાયેલ',
-  aiLocalCues: 'ઑન-ડિવાઇસ સંકેત',
+  aiLocalCues: 'ઝટપટ સંકેત',
   aiNoAngles: 'કોઈ વિશ્વસનીય સાંધો દેખાયો નહીં. સારી રોશનીમાં આખું શરીર, સાઇડ અથવા ફ્રન્ટ ફોટો અજમાવો.',
   aiGetFeedback: 'AI ફીડબૅક લો',
   aiSending: 'AI ફીડબૅક માટે ફોટો મોકલાઈ રહ્યો છે…',

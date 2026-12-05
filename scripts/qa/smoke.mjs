@@ -10,7 +10,7 @@
 //    tab counts equal rows; PDF covers load in EN / HI / GU
 //  • HTTP: every PDF cover thumbnail and the knowledge feed answer 200
 //  • guest-first habit loop: a brand-new visitor lands on Today with no login / setup wall; Train, Library,
-//    Analyze, Progress open as guest; 10–15 min plan; one-tap Workout done → streak 1 (real), survives reload;
+//    Analyze, Progress open as guest; 10–15 min plan; Mark done → confirm → streak 1 (real), survives reload;
 //    soft login sheet (dismissible, "coming soon" without Supabase); share card canvas renders; newest post
 //    card = highest post number; reminder row honest note; install prompt after 3 visits (Android event +
 //    iPhone steps), "not now" hides it; EN / HI / GU have no raw string keys on Today
@@ -294,16 +294,34 @@ ok('posts: Drive 511 and 599 are merged into #507 / #508 (shown once); clashing 
   const want = igNums.length ? Math.max(...igNums) : titled.length ? Math.max(...titled) : Math.max(...withFiles)
   ok('newest titled D31 post (newest Instagram post #509) is highlighted on Today', newest !== null && +newest === want, `card #${newest}, expected #${want}`)
   ok('Today latest-post card never repeats the number as a title', !/#(\d+) · #\1\b/.test(await tid(p, 'new-post').innerText().catch(() => '')))
-  // workout done → streak 1 → login sheet
-  await tid(p, 'dp-done').click(); await p.waitForTimeout(1600)
-  ok('one tap "Workout done" → streak 1 and Done today', (await tid(p, 'streak-n').innerText()) === '1' && (await tid(p, 'done-today').count()) === 1)
-  ok('soft login sheet appears after saving the streak', (await tid(p, 'login-sheet').count()) === 1)
-  const soon = await tid(p, 'login-soon').count()
-  const live = await tid(p, 'ls-google').count()
-  ok('login sheet: Google + email link when Supabase is on, otherwise a clear "coming soon"', soon === 1 || live === 1, soon ? 'coming soon (Supabase not configured)' : 'live login')
-  await p.screenshot({ path: `${SHOTS}/02-login-sheet.png` })
-  await tid(p, 'login-later').click(); await p.waitForTimeout(500)
-  ok('login sheet is dismissible', (await tid(p, 'login-sheet').count()) === 0)
+  // Mark done → asks first (no instant streak) → Yes → streak 1; no login sheet on the first tap
+  await tid(p, 'dp-done').click(); await p.waitForTimeout(600)
+  ok('"Mark done" asks to confirm first (no instant streak)', (await tid(p, 'dp-confirm').count()) === 1 && (await tid(p, 'streak-n').innerText()) === '0')
+  await tid(p, 'dp-confirm-no').click(); await p.waitForTimeout(400)
+  ok('"Not yet" closes the question without counting', (await tid(p, 'dp-confirm').count()) === 0 && (await tid(p, 'streak-n').innerText()) === '0')
+  await tid(p, 'dp-done').click(); await p.waitForTimeout(400)
+  await tid(p, 'dp-confirm-yes').click(); await p.waitForTimeout(1600)
+  ok('confirmed "Mark done" → streak 1 and Done today', (await tid(p, 'streak-n').innerText()) === '1' && (await tid(p, 'done-today').count()) === 1)
+  ok('no login sheet on the first streak day (asks only from a 3-day streak)', (await tid(p, 'login-sheet').count()) === 0)
+  // the login sheet itself: opened on purpose from the guest Coach card
+  await go(p, '#/analyze/coach', 1500)
+  ok('Coach (guest): clear sign-in card, no usable-looking text box', (await tid(p, 'coach-gate').count()) === 1 && (await tid(p, 'coach-input').count()) === 0)
+  const gateBtn = tid(p, 'coach-gate').locator('button')
+  if (await gateBtn.count()) {
+    await gateBtn.first().click(); await p.waitForTimeout(900)
+    ok('login sheet opens when the guest taps Sign in', (await tid(p, 'login-sheet').count()) === 1)
+    const live = await tid(p, 'ls-link').count()
+    const gBtn = await tid(p, 'ls-google').count()
+    ok('login sheet: email link, Google only when its provider is enabled', live === 1 && gBtn === 0, 'live login, Google hidden')
+    await p.screenshot({ path: `${SHOTS}/02-login-sheet.png` })
+    await tid(p, 'login-later').click(); await p.waitForTimeout(500)
+    ok('login sheet is dismissible', (await tid(p, 'login-sheet').count()) === 0)
+  } else {
+    // no Supabase in this build: the coach card says the coach is not on yet (no sign-in button, no dead text box)
+    ok('Coach (no Supabase build): honest "not on yet" card, no sign-in button', (await tid(p, 'coach-gate').innerText()).length > 10, 'Supabase not configured')
+  }
+  await go(p, '#/home', 1500)
+  if (!(await tid(p, 'dp-details').count()) && await tid(p, 'dp-toggle').count()) { await tid(p, 'dp-toggle').click(); await p.waitForTimeout(300) }
   await p.screenshot({ path: `${SHOTS}/03-done-streak.png` })
   // share card
   await tid(p, 'share-open').click(); await p.waitForTimeout(2500)
@@ -392,7 +410,9 @@ ok('posts: Drive 511 and 599 are merged into #507 / #508 (shown once); clashing 
   await p.goto(BASE + '#/auth?mode=up', { waitUntil: 'networkidle', timeout: 45000 }).catch(() => {})
   await p.waitForTimeout(800)
   await tid(p, 'tab-signup').click().catch(() => {}); await p.waitForTimeout(300)
-  ok('Create account tab shows Continue with Google', (await tid(p, 'google-btn').count()) === 1)
+  // Google button only when the Google provider is switched on (VITE_GOOGLE_AUTH=1) — never a dead button
+  const gOn = process.env.VITE_GOOGLE_AUTH === '1'
+  ok('Create account tab: Google button only when the Google provider is on', (await tid(p, 'google-btn').count()) === (gOn ? 1 : 0))
   const nameAttr = await tid(p, 'su-name').evaluate((el) => ({ type: el.type, name: el.getAttribute('name'), ac: el.getAttribute('autocomplete') }))
   ok('name field: type=text, name=name, autocomplete=name', nameAttr.type === 'text' && nameAttr.name === 'name' && nameAttr.ac === 'name', JSON.stringify(nameAttr))
   const emailAttr = await tid(p, 'su-email').evaluate((el) => ({ type: el.type, ac: el.getAttribute('autocomplete') }))
@@ -402,11 +422,9 @@ ok('posts: Drive 511 and 599 are merged into #507 / #508 (shown once); clashing 
   await tid(p, 'su-email').tap(); await p.waitForTimeout(500)
   ok('Create account: flashlight beam on focused email', (await p.locator('[data-testid="neon-beam"]').count()) === 1)
   await p.screenshot({ path: `${OUT}/09-auth-signup-email-focus.png` })
-  await tid(p, 'google-btn').click(); await p.waitForTimeout(500)
-  const toast = await p.evaluate(() => document.querySelector('[role="status"]')?.textContent || '')
-  ok('Google tap (unconfigured) shows a coming-soon toast, no broken redirect', /jaldi|coming soon/i.test(toast), toast)
+  if (!gOn) ok('Google provider off → no "Continue with Google" anywhere (no dead button)', (await tid(p, 'google-btn').count()) === 0)
   await tid(p, 'tab-login').click(); await p.waitForTimeout(300)
-  ok('Sign in tab shows Continue with Google', (await tid(p, 'google-btn').count()) === 1)
+  ok('Sign in tab: Google button only when the Google provider is on', (await tid(p, 'google-btn').count()) === (gOn ? 1 : 0))
   const pwIn = await tid(p, 'su-password').getAttribute('autocomplete')
   ok('Sign in password autocomplete is current-password', pwIn === 'current-password', pwIn)
   await tid(p, 'su-email').tap(); await p.waitForTimeout(500)

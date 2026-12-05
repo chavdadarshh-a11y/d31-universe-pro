@@ -25,31 +25,31 @@ export function SocialIcon({ id, size = 28 }: { id: string; size?: number }) {
   return (<svg width={size} height={size} viewBox="0 0 24 24" aria-hidden><circle cx="12" cy="12" r="11" fill="#1877f2" /><path d="M13.3 19v-5.6h1.9l.3-2.2h-2.2V9.8c0-.6.2-1.1 1.1-1.1h1.2V6.8c-.2 0-.9-.1-1.7-.1-1.7 0-2.9 1-2.9 2.9v1.6H9.1v2.2H11V19z" fill="#fff" /></svg>)
 }
 
-/** Full section: glowing glass cards (Profile, Settings). */
+/** Profile only (the one place in the app): one slim, gold-edged row with two small brand pills. */
 export function SocialSection({ className = '' }: { className?: string }) {
   const t = useT()
+  const bg: Record<string, string> = {
+    instagram: 'linear-gradient(90deg,#f58529,#dd2a7b 45%,#8134af 75%,#515bd4)',
+    youtube: '#e00000',
+  }
   return (
-    <section className={`soc-wrap ${className}`} data-testid="social-section">
-      <div className="mb-2 flex items-end justify-between gap-2">
-        <div><div className="label">{t('socTitle')}</div><p className="mt-0.5 text-[12px] text-muted">{t('socSub')}</p></div>
-        <span className="soc-badge">✓ {t('socOfficial')}</span>
-      </div>
-      <div className="grid gap-2.5">
-        {SOCIALS.map((x) => (
-          <a key={x.id} href={x.url} target="_blank" rel="noopener noreferrer" data-testid={`social-${x.id}`} className="soc-card group" style={{ ['--soc' as string]: x.glow }}>
-            <span className="soc-icon"><SocialIcon id={x.id} size={30} /></span>
-            <span className="min-w-0 flex-1">
-              <span className="block font-display text-[15px] font-bold tracking-wide text-frost">{x.name}</span>
-              {x.handle && <span className="block font-mono text-[12px] text-cyan">{x.handle}</span>}
-              {x.sub && <span className="block truncate text-[11.5px] text-muted">{t(x.sub as never)}</span>}
-            </span>
-            <span className="soc-cta">{t(x.cta as never)} ↗</span>
-          </a>
-        ))}
-      </div>
-      <p className="mt-2 text-center font-mono text-[10px] uppercase tracking-[0.2em] text-dim">{t('socOpens')}</p>
+    <section className={`flex items-center gap-2 rounded-2xl border border-gold/40 bg-gold/[0.04] p-2 shadow-[0_0_18px_-8px_rgba(247,197,72,0.7)] ${className}`} data-testid="social-section" aria-label={t('socTitle')}>
+      {SOCIALS.map((x) => (
+        <a key={x.id} href={x.url} target="_blank" rel="noopener noreferrer" data-testid={`social-${x.id}`} aria-label={`${x.name} ${x.handle}`}
+          className="flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-[12px] font-semibold text-white shadow-[0_2px_10px_-4px_rgba(0,0,0,0.6)]"
+          style={{ background: bg[x.id] ?? x.glow }}>
+          <SocialMini id={x.id} /><span className="truncate font-mono">{x.handle || x.name}</span>
+        </a>
+      ))}
     </section>
   )
+}
+
+/** White glyphs for the brand-coloured pills. */
+function SocialMini({ id }: { id: string }) {
+  if (id === 'instagram') return (<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden className="shrink-0"><rect x="3" y="3" width="18" height="18" rx="5.5" fill="none" stroke="#fff" strokeWidth="2.2" /><circle cx="12" cy="12" r="4" fill="none" stroke="#fff" strokeWidth="2.2" /><circle cx="17.3" cy="6.7" r="1.3" fill="#fff" /></svg>)
+  if (id === 'youtube') return (<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden className="shrink-0"><path d="M8.5 6.5v11l9-5.5z" fill="#fff" /></svg>)
+  return <SocialIcon id={id} size={15} />
 }
 
 /** Compact row for Today. */

@@ -49,6 +49,15 @@ function pose(o: number, h: number) {
 function Cascade({ posts, lang, jump, sub, labels }: Props) {
   const n = posts.length
   const stage = useRef<HTMLDivElement>(null)
+  // covers load eagerly only once the cascade is near the screen (Home: below the fold → no 800 KB of covers on first load)
+  const [near, setNear] = useState(() => typeof IntersectionObserver === 'undefined')
+  useEffect(() => {
+    const el = stage.current
+    if (near || !el) return
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { setNear(true); io.disconnect() } }, { rootMargin: '400px 0px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [near])
   const cards = useRef(new Map<number, HTMLDivElement>())
   const cur = useRef(0) // animated position (float, unbounded → seamless loop)
   const target = useRef(0)
@@ -183,7 +192,7 @@ function Cascade({ posts, lang, jump, sub, labels }: Props) {
           const p = posts[mod(v, n)]
           return (
             <div key={v} data-v={v} ref={(el) => { if (el) cards.current.set(v, el); else cards.current.delete(v) }} className="pc-slot" data-testid={`kpost-${p.number}`} aria-hidden={v !== centre} aria-label={`#${p.number} ${postTitle(p, lang)}`}>
-              <CoverCard p={p} lang={lang} eager={Math.abs(v - centre) <= 1} label={postTitle(p, lang)} />
+              <CoverCard p={p} lang={lang} eager={near && Math.abs(v - centre) <= 1} label={postTitle(p, lang)} />
               <i className="pc-shade" aria-hidden />
             </div>
           )
@@ -191,11 +200,11 @@ function Cascade({ posts, lang, jump, sub, labels }: Props) {
       </div>
       <div className="pc-cap" aria-live="polite">
         <button type="button" className="pc-arrow" aria-label={labels.prev} onClick={() => goTo(Math.round(target.current) - 1)}><ChevronUp size={18} /></button>
-        <button type="button" className="min-w-0 flex-1 text-left" onClick={() => open(p0)} data-testid="kpost-open" aria-label={`${labels.open} #${p0.number}`}>
+        <button type="button" className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 text-left" onClick={() => open(p0)} data-testid="kpost-open" aria-label={`${labels.open} #${p0.number}`}>
           <span className="sr-only" data-testid="ks-current">#{p0.number} {postTitle(p0, lang)}</span>
-          <div className="flex items-center gap-2 font-mono text-[10.5px] text-muted"><span className="truncate">{sub(p0)}</span><span className="ml-auto shrink-0 text-dim">{mod(centre, n) + 1} / {n}</span></div>
+          <div className="flex min-w-0 flex-1 items-center gap-2 font-mono text-[10.5px] text-muted"><span className="truncate">{sub(p0)}</span><span className="ml-auto shrink-0 text-dim">{mod(centre, n) + 1} / {n}</span></div>
+          <span className="pc-go" aria-hidden><ArrowUpRight size={18} /></span>
         </button>
-        <span className="pc-go" aria-hidden><ArrowUpRight size={18} /></span>
         <button type="button" className="pc-arrow" aria-label={labels.next} onClick={() => goTo(Math.round(target.current) + 1)}><ChevronDown size={18} /></button>
       </div>
       {jump && (
@@ -232,11 +241,11 @@ function PostSwipe({ posts, lang, jump, sub, labels }: Props) {
         ))}
       </div>
       <div className="pc-cap">
-        <button type="button" className="min-w-0 flex-1 text-left" onClick={() => open(p0)} data-testid="kpost-open" aria-label={`${labels.open} #${p0.number}`}>
+        <button type="button" className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 text-left" onClick={() => open(p0)} data-testid="kpost-open" aria-label={`${labels.open} #${p0.number}`}>
           <span className="sr-only" data-testid="ks-current">#{p0.number} {postTitle(p0, lang)}</span>
-          <div className="flex gap-2 font-mono text-[10.5px] text-muted"><span className="truncate">{sub(p0)}</span><span className="ml-auto text-dim">{cur + 1} / {posts.length}</span></div>
+          <div className="flex min-w-0 flex-1 gap-2 font-mono text-[10.5px] text-muted"><span className="truncate">{sub(p0)}</span><span className="ml-auto text-dim">{cur + 1} / {posts.length}</span></div>
+          <span className="pc-go" aria-hidden><ArrowUpRight size={18} /></span>
         </button>
-        <span className="pc-go" aria-hidden><ArrowUpRight size={18} /></span>
       </div>
       {jump && <div className="ks-chips no-scrollbar" data-testid="ks-chips">{posts.map((p, i) => <button key={p.id} type="button" aria-current={i === cur} onClick={() => go(i)}>{p.number}</button>)}</div>}
     </div>

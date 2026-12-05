@@ -1,4 +1,5 @@
 import { Lock, Play, CheckCircle2 } from 'lucide-react'
+import { progDesc } from '../data/programTr'
 import { useApp, effectivePlan } from '../store/app'
 import { useT } from '../i18n'
 import { Badge, Button, Card, Header, Label } from '../components/ui'
@@ -48,7 +49,7 @@ export function ProgramDetail({ id }: { id: string }) {
         <Badge tone="muted">{p.daysPerWeek}{t('perWeek')}</Badge>
         {p.plan !== 'free' && <Badge tone="gold">{t(`plan_${p.plan}`)}</Badge>}
       </div>
-      <p className="mt-3 text-[15px] leading-relaxed text-frost/90">{p.description}</p>
+      <p className="mt-3 text-[15px] leading-relaxed text-frost/90">{progDesc(p, s.lang)}</p>
       <p className="mt-3 rounded-xl border border-gold/20 bg-gold/[0.05] px-3 py-2 text-[12px] leading-snug text-gold/90">{t('suggestedHint')}</p>
       <DownloadButton className="mt-3 w-full" feature="download.programPdf" testid="program-pdf" label={t('downloadPlanPdf')} run={async () => {
         const { programPdf, saveBlob, slug } = await import('../lib/exports')

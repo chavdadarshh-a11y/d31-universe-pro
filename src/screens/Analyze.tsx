@@ -872,7 +872,7 @@ function LiveReps() {
           <Button variant="outline" onClick={save}><Save size={15} /> {t('camSave')}</Button>
         </div>
       )}
-      <p className="mt-4 text-center text-[11.5px] text-muted">MediaPipe Pose · on-device · video never leaves your phone</p>
+      <p className="mt-4 text-center text-[11.5px] text-muted">MediaPipe Pose · runs in your browser · video never leaves your phone</p>
     </div>
   )
 }

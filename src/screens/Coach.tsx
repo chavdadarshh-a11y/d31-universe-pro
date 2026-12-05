@@ -67,12 +67,14 @@ export default function Coach() {
       {left !== null && <div className="mb-2 flex justify-end"><Badge tone={left > 0 ? 'violet' : 'bad'}>{t('coachLeft', { n: left })}</Badge></div>}
       {!canAi && (
         <div className="glass-panel p-4 text-[13px] text-gold" data-testid="coach-gate">
-          {isLive ? t('coachSignIn') : t('coachOff')}
+          {isLive ? t('coachGuest') : t('coachOff')}
           {isLive && <Button className="mt-3 w-full" size="sm" onClick={signIn}>{t('signIn')}</Button>}
         </div>
       )}
       {off && <p className="glass-panel mt-3 p-3 text-[13px] text-gold" data-testid="coach-off">{t('coachOff')}</p>}
 
+      {/* guests: no disabled-looking buttons or text box — just the clear sign-in card above */}
+      {canAi && <>
       <section className="glass-panel mt-3 p-4">
         <div className="flex items-center gap-2"><CalendarClock size={16} className="text-gold" /><Label>{t('coachNext')}</Label></div>
         <p className="mt-1 text-[12px] text-muted">{log ? t('coachNextSub') : t('coachNextNeedLog')}</p>
@@ -110,6 +112,8 @@ export default function Coach() {
         {err && <p className="mt-2 text-[13px] text-bad" data-testid="coach-err">{err}</p>}
         <p className="mt-3 text-[11.5px] leading-snug text-dim">{t('coachNote')}</p>
       </section>
+      </>}
+      {!canAi && <p className="mt-3 px-1 text-[11.5px] leading-snug text-dim">{t('coachNote')}</p>}
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ScanLine, Plus, Check, X, Sparkles, ListOrdered, History, Trophy, Route, Trash2 } from 'lucide-react'
+import { ScanLine, Plus, Check, X, Sparkles, ListOrdered, History, Trophy, Route, Trash2, Lock } from 'lucide-react'
 import { useApp } from '../store/app'
 import { useT } from '../i18n'
 import { Badge, Button, Card, Header, Label, Sheet } from '../components/ui'
@@ -68,18 +68,30 @@ export function ExerciseDetail({ id }: { id: string }) {
       {e.clip ? (
         <div className={`dark-zone card clip-ring relative -mt-1 mb-3 h-[360px] overflow-hidden ${blurGif ? '' : 'cursor-pointer'}`} role={blurGif ? undefined : 'button'} tabIndex={blurGif ? undefined : 0} data-gif-blur={blurGif ? e.clip : undefined} onClick={blurGif ? undefined : () => openClip({ name: e.clip!, title: exName(e, s.lang), exId: e.id })}>
           <ClipPlayer name={e.clip} alt={t('photoOf', { x: e.name })} className={blurGif ? 'gif-soon' : ''} />
-          <span className="clip-badge absolute right-3 top-3 z-[2] flex items-center gap-1 rounded-md px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.18em]"><span className="clip-dot" />CLIP · ⛶</span>
+          {blurGif ? (
+            <span data-testid="ex-soon" className="absolute left-1/2 top-1/2 z-[3] flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border border-gold/50 bg-[#0b1220]/90 px-3.5 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-gold"><Lock size={13} /> {t('exClipSoon')}</span>
+          ) : (
+            <span className="clip-badge absolute right-3 top-3 z-[2] flex items-center gap-1 rounded-md px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.18em]"><span className="clip-dot" />CLIP · ⛶</span>
+          )}
           <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_55%,rgba(4,6,12,0.92))]" />
           <div className="absolute bottom-3 left-4 z-[2] font-mono text-[9.5px] uppercase tracking-[0.24em] text-gold/90">{t('byDarshan')}</div>
         </div>
-      ) : e.media && (
+      ) : e.media ? (
         <div className="dark-zone card hud-full scanlines holo-sweep relative -mt-1 mb-3 h-[230px] overflow-hidden">
           <Photo smart name={e.media} alt={t('photoOf', { x: e.name })} eager />
           <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_45%,rgba(4,6,12,0.92))]" />
           <div className="absolute bottom-3 left-4 z-[2] font-mono text-[9.5px] uppercase tracking-[0.24em] text-gold/90">{t('byDarshan')}</div>
         </div>
+      ) : !e.custom && (
+        <div data-testid="ex-clip-soon" className="mb-3 flex items-center gap-3 rounded-2xl border border-gold/30 bg-gold/[0.05] p-3">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-gold/40 bg-gold/10 text-gold"><Lock size={16} /></span>
+          <div className="min-w-0">
+            <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-gold">{t('exClipSoon')}</div>
+            <p className="mt-0.5 text-[12.5px] leading-snug text-muted">{t('exClipSoonSub')}</p>
+          </div>
+        </div>
       )}
-      {e.clip && <OfflineClip name={e.clip} />}
+      {e.clip && !blurGif && <OfflineClip name={e.clip} />}
       <div className="flex flex-wrap gap-1.5">
         <Badge tone="muted">{t(`cat_${e.category}`)}</Badge>
         <Badge tone={e.level === 3 ? 'violet' : 'muted'}>{levelLabel}</Badge>

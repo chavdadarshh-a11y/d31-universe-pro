@@ -87,6 +87,7 @@ export function DailyPlanCard() {
   const st = useStreak()
   const [share, setShare] = useState(false)
   const [open, setOpen] = useState(false)
+  const [confirm, setConfirm] = useState(false)
   const plan = useMemo(() => dailyPlan(new Date(), s.profile.goal, s.profile.level), [s.profile.goal, s.profile.level])
   const mins = estimateMinutes(plan.items)
   const doneTap = s.doneDays?.includes(dayKey())
@@ -98,12 +99,14 @@ export function DailyPlanCard() {
     navigate('/player')
   }
   const done = () => {
+    setConfirm(false)
     s.markDone()
     void cloud.workoutDone(dayKey(), mins, plan.focus)
     const n = streak(useApp.getState().sessions, useApp.getState().doneDays)
     s.showToast(n === 1 ? t('dpDoneToast1') : t('dpDoneToast', { n }))
     void cloud.habits({ ...habitRow(), best_streak: bestStreak(useApp.getState().sessions, useApp.getState().doneDays) })
-    setTimeout(() => askLogin('streak'), 900)
+    // soft login only once there is a real streak worth keeping (3+ days) — never on the first tap
+    if (n >= 3) setTimeout(() => askLogin('streak'), 900)
   }
   const undo = () => { s.unmarkDone(); void cloud.undoWorkoutDone(dayKey()) }
 
@@ -129,10 +132,19 @@ export function DailyPlanCard() {
         ) : (
           <>
             <Button className="flex-1" variant="outline" onClick={start} data-testid="dp-start"><Play size={16} fill="currentColor" /> {t('dpStart')}</Button>
-            <Button className="flex-1" onClick={done} data-testid="dp-done"><Check size={17} strokeWidth={3} /> {t('dpDone')}</Button>
+            <Button className="flex-1" onClick={() => setConfirm(true)} data-testid="dp-done"><Check size={17} strokeWidth={3} /> {t('dpDone')}</Button>
           </>
         )}
       </div>
+      {confirm && !st.today && (
+        <div data-testid="dp-confirm" className="mt-2 rounded-2xl border border-gold/30 bg-gold/[0.06] p-3">
+          <p className="text-[13px] font-semibold text-frost">{t('dpConfirmQ')} <span className="text-cyan">({focusName} · ~{mins} {t('min')})</span></p>
+          <div className="mt-2 flex gap-2">
+            <Button className="flex-1" size="sm" variant="ghost" onClick={() => setConfirm(false)} data-testid="dp-confirm-no">{t('dpConfirmNo')}</Button>
+            <Button className="flex-1" size="sm" onClick={done} data-testid="dp-confirm-yes"><Check size={15} strokeWidth={3} /> {t('dpConfirmYes')}</Button>
+          </div>
+        </div>
+      )}
       {doneTap && <button onClick={undo} data-testid="dp-undo" className="mt-1.5 w-full text-center text-[11.5px] text-dim underline">{t('dpUndo')}</button>}
       <button type="button" data-testid="dp-toggle" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="mt-2 flex w-full items-center justify-center gap-1 py-1 text-[12px] font-semibold text-cyan">
         {open ? <ChevronUp size={15} /> : <ChevronDown size={15} />}

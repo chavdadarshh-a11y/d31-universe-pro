@@ -66,8 +66,8 @@ function WaitlistTiers({ active }: { active: PlanId }) {
   const bits: Record<PlanId, string[]> = {
     free: [t('cmp_library'), t('cmp_logging'), t('cmp_tracking'), t('cmp_counter'), t('aiChecksN', { n: PLAN_BY_ID.free.analyses })],
     pro: [t('cmp_programs'), t('aiChecksN', { n: PLAN_BY_ID.pro.analyses }), t('cmp_photos'), t('cmp_knowledgeDl'), t('cmp_offline')],
-    gold: [t('cmp_platinumPaths'), t('aiChecksN', { n: PLAN_BY_ID.gold.analyses }), t('cmp_pdfs'), t('cmp_langs'), t('cmp_support_std')],
-    platinum: [t('aiChecksN', { n: PLAN_BY_ID.platinum.analyses }), t('cmp_support_vip'), t('cmp_early')],
+    gold: [t('cmp_platinumPaths'), t('aiChecksN', { n: PLAN_BY_ID.gold.analyses }), t('cmp_pdfs'), t('cmp_langs'), t('supportStdLine')],
+    platinum: [t('aiChecksN', { n: PLAN_BY_ID.platinum.analyses }), t('cmp_support'), t('cmp_early')],
   }
   const join = async (id: WaitPlan) => {
     if (on[id]) return

@@ -23,6 +23,7 @@ export const en56 = {
   first131: 'THE FIRST 131',
   offerTitle: 'THE FIRST 131',
   foundingLegal: 'THE FIRST 131',
+  supportStdLine: 'Standard support',
 }
 type K = keyof typeof en56
 export const hi56: Record<K, string> = {
@@ -45,6 +46,7 @@ export const hi56: Record<K, string> = {
   first131: 'पहले 131',
   offerTitle: 'पहले 131',
   foundingLegal: 'पहले 131',
+  supportStdLine: 'स्टैंडर्ड सपोर्ट',
 }
 export const gu56: Record<K, string> = {
   libSoonShort: 'જલ્દી',
@@ -66,4 +68,5 @@ export const gu56: Record<K, string> = {
   first131: 'પહેલા 131',
   offerTitle: 'પહેલા 131',
   foundingLegal: 'પહેલા 131',
+  supportStdLine: 'સ્ટાન્ડર્ડ સપોર્ટ',
 }

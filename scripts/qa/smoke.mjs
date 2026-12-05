@@ -180,7 +180,7 @@ ok('posts: Drive 511 and 599 are merged into #507 / #508 (shown once); clashing 
 {
   const { ctx, p } = await newPage({ fn: seed(), arg: { profile: { ...PROFILE_BAD, age: 30, heightCm: 175, weightKg: 80 }, unit: 'kg', len: 'cm', lang: 'en' } })
   await p.emulateMedia({ reducedMotion: 'no-preference' })
-  await p.goto(BASE + '#/knowledge', { waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => {}) // the posts cascade lives on Knowledge (Home decluttered, t207u)
+  await p.goto(BASE + '#/home', { waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => {})
   await tid(p, 'ks-current').waitFor({ state: 'attached', timeout: 20000 }).catch(() => {})
   const first = await p.evaluate(() => { const s = document.querySelector('[data-testid="ks-current"]'); return s ? +(s.textContent.match(/#(\d+)/) || [])[1] : null })
   await p.waitForTimeout(1200)
@@ -286,9 +286,17 @@ ok('posts: Drive 511 and 599 are merged into #507 / #508 (shown once); clashing 
   const m = +(mins.match(/~(\d+)/) || [])[1]
   ok('daily plan: 4–5 exercises, 10–15 min', items >= 4 && items <= 5 && m >= 10 && m <= 15, `${items} items, ${mins}`)
   ok('streak starts at 0 for a new visitor (no fake number)', (await tid(p, 'streak-n').innerText()) === '0')
-  // decluttered Today (t207u): hero, daily plan + streak, quick start, First 131 banner and two entry points only
-  ok('Today is decluttered: no posts cascade / latest-post card, two entry points', (await tid(p, 'home-knowledge').count()) === 0 && (await tid(p, 'new-post').count()) === 0 && (await tid(p, 'home-entries').locator('button').count()) === 2)
-  ok('Today keeps hero, daily plan and streak', (await tid(p, 'today-hero').count()) === 1 && (await tid(p, 'daily-plan').count()) === 1 && (await tid(p, 'streak-chip').count()) === 1)
+  // newest post card
+  const newest = await tid(p, 'new-post').getAttribute('data-post').catch(() => null)
+  const igNums = shown.filter((x) => x.ig && !x.locked).map((x) => x.number)
+  const nFiles = (mp) => Object.values(mp || {}).reduce((a, xs) => a + xs.length, 0)
+  const withFiles = feed.posts.filter((x) => !x.empty && (x.cover || x.photos?.length || nFiles(x.pdfs) || nFiles(x.videos))).map((x) => x.number)
+  // untitled Drive folders ("599. ...") are skipped so Today never shows "#599 · #599"
+  const titled = feed.posts.filter((x) => withFiles.includes(x.number) && ((x.title || '').trim() || x.meta?.title?.en)).map((x) => x.number)
+  // Instagram block leads: the newest Instagram post (#509) is the Latest card; without one, the newest titled Drive post
+  const want = igNums.length ? Math.max(...igNums) : titled.length ? Math.max(...titled) : Math.max(...withFiles)
+  ok('newest titled D31 post (newest Instagram post #509) is highlighted on Today', newest !== null && +newest === want, `card #${newest}, expected #${want}`)
+  ok('Today latest-post card never repeats the number as a title', !/#(\d+) · #\1\b/.test(await tid(p, 'new-post').innerText().catch(() => '')))
   // Mark done → asks first (no instant streak) → Yes → streak 1; no login sheet on the first tap
   await tid(p, 'dp-done').click(); await p.waitForTimeout(600)
   ok('"Mark done" asks to confirm first (no instant streak)', (await tid(p, 'dp-confirm').count()) === 1 && (await tid(p, 'streak-n').innerText()) === '0')

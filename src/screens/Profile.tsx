@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { TrialLabel } from '../components/LimitHit'
 import { ChevronRight, Crown, LogIn, LogOut, Trash2, Settings as Cog, UserCog, BookOpen, Users, Download, Lock, UserPlus } from 'lucide-react'
 import { useApp, effectivePlan } from '../store/app'
 import { useT } from '../i18n'
@@ -87,7 +88,7 @@ export function Profile() {
         <div className="mt-4 grid grid-cols-3 gap-2 text-center">
           <div className="rounded-xl border border-white/[0.07] py-2"><div className="readout text-[18px] font-bold">{s.sessions.length}</div><div className="text-[11px] text-muted">{t('workoutsLbl')}</div></div>
           <div className="rounded-xl border border-white/[0.07] py-2"><div className="readout text-[18px] font-bold">{totalSets}</div><div className="text-[11px] text-muted">{t('sets')}</div></div>
-          <div className="rounded-xl border border-white/[0.07] py-2"><div className="readout text-[18px] font-bold">{(s.onboarded || s.user) && s.profile.weightKg ? u.wTxt(s.profile.weightKg) : '—'}</div><div className="text-[11px] text-muted">{t('weight')}</div></div>
+          <div className="rounded-xl border border-white/[0.07] py-2"><div className="readout text-[18px] font-bold">{(s.onboarded || s.user) && s.profile.weightKg && !s.profile.bodyUnset?.includes('weightKg') ? u.wTxt(s.profile.weightKg) : '—'}</div><div className="text-[11px] text-muted">{t('weight')}</div></div>
         </div>
         {!s.user && (
           <div className="mt-4 grid grid-cols-2 gap-2">
@@ -103,6 +104,7 @@ export function Profile() {
           <div className="flex-1">
             <Label>{t('currentPlan')}</Label>
             <div className={`mt-0.5 flex items-center gap-2 text-[16px] font-bold ${plan === 'platinum' ? 'text-platinum' : ''}`}>{t(`plan_${plan}`)} {s.membership.source === 'demo' && <Badge tone="gold">{t('demo')}</Badge>}{isFounder && <Badge tone="gold">{t('first131Badge')}</Badge>}</div>
+            <TrialLabel className="mt-1" />
             {plan !== 'free' && s.membership.until && <div className="text-[12px] text-muted">{t('validUntil', { d: fmtDate(s.membership.until, s.lang) })}</div>}
           </div>
           <span className="text-[13px] font-semibold text-cyan">{IN_APP ? t('memDetails') : plan === 'free' ? t('upgrade') : t('manage')}</span>

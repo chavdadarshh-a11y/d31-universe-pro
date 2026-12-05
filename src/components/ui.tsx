@@ -204,7 +204,7 @@ export function LockTag({ label }: { label: string }) {
  * While focused the field keeps the raw text the user types (no clamping, no re-formatting, no cursor jumps).
  * The value is validated and clamped only on blur / Enter; an empty or invalid entry reverts to the last good value.
  */
-export function Stepper({ value, onChange, step = 1, min = 0, max = 9999, suffix, label, testid }: { value: number; onChange: (v: number) => void; step?: number; min?: number; max?: number; suffix?: string; label?: string; testid?: string }) {
+export function Stepper({ value, onChange, step = 1, min = 0, max = 9999, suffix, label, testid, placeholder, start }: { placeholder?: string; start?: number; value: number; onChange: (v: number) => void; step?: number; min?: number; max?: number; suffix?: string; label?: string; testid?: string }) {
   const round = (v: number) => Math.round(v * 100) / 100
   const clamp = (v: number) => Math.max(min, Math.min(max, round(v)))
   const shown = Number.isFinite(value) ? String(round(value)) : ''
@@ -219,7 +219,7 @@ export function Stepper({ value, onChange, step = 1, min = 0, max = 9999, suffix
     setDraft(null)
     if (n !== null) { const c = clamp(n); if (c !== value) onChange(c) }
   }
-  const base = () => { const n = draft !== null ? parse(draft) : null; return n ?? (Number.isFinite(value) ? value : min) }
+  const base = () => { const n = draft !== null ? parse(draft) : null; return n ?? (Number.isFinite(value) ? value : start ?? min) }
   const bump = (d: number) => { const c = clamp(base() + d); setDraft(null); onChange(c) }
   return (
     <div className="flex h-11 items-center overflow-hidden rounded-xl border border-white/10 bg-[#0a0d12]" data-testid={testid}>
@@ -232,6 +232,7 @@ export function Stepper({ value, onChange, step = 1, min = 0, max = 9999, suffix
         data-no-neon
         className="h-full w-full min-w-0 bg-transparent text-center text-[15px] font-semibold tabular-nums outline-none"
         value={draft ?? shown}
+        placeholder={placeholder}
         onFocus={(e) => { setDraft(shown); const el = e.currentTarget; requestAnimationFrame(() => { try { el.select() } catch { /* ignore */ } }) }}
         onChange={(e) => {
           const txt = e.target.value.replace(/[^0-9.,]/g, '')

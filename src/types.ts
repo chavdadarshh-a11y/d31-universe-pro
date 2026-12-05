@@ -113,6 +113,8 @@ export type Profile = {
   age: number
   heightCm: number
   weightKg: number
+  /** body fields the user has not entered yet (the numbers above are only estimate defaults for calories); absent = all entered */
+  bodyUnset?: ('age' | 'heightCm' | 'weightKg')[]
   activity: 1.2 | 1.375 | 1.55 | 1.725
 }
 

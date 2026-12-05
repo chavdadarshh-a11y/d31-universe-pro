@@ -76,12 +76,12 @@ function docs(biz: string, email: string): Record<string, { title: string; body:
       body: IN_APP ? [
         ['Memberships', 'Memberships never auto-renew; access simply ends when the membership ends.'],
         ['Questions', `For any membership or refund question, ${contact}.`],
-        ['Free offers', 'The 7-day Platinum trial is free and does not convert to paid automatically.'],
+        ['Free offers', 'The 14-day full-access trial (Platinum-tier features) is free and does not convert to paid automatically.'],
       ] : [
         ['One-time passes', 'Every membership (monthly or yearly) and every Portal Pass is a one-time payment and never auto-renews. Membership access ends when the pass ends unless you buy again. Purchased Portal credits never expire; only an unlocked post’s timer ends, after which that post locks again.'],
         ['Cancellation', 'There is nothing to cancel mid-term because passes do not auto-renew. You can simply choose not to buy again. Stopping a membership after it lapses past grace ends the First 131 discount until you requalify under the published terms.'],
         ['Refunds', `If you are charged by mistake or cannot access paid features because of a fault on our side, ${contact} within 7 days of payment with your Razorpay payment ID. Approved refunds are returned to the original payment method within 5–7 working days. Used Portal credits (already spent on a post) and consumed membership days may be deducted from a goodwill refund. Wallet credit from referrals is not cash and is not refunded as money.`],
-        ['Free offers', 'The 7-day Platinum trial is free and does not convert to paid automatically. THE FIRST 131 discount is not a cash coupon; it only reduces the membership price at eligible checkout.'],
+        ['Free offers', 'The 14-day full-access trial (Platinum-tier features) is free and does not convert to paid automatically. THE FIRST 131 discount is not a cash coupon; it only reduces the membership price at eligible checkout.'],
         ['Draft', 'This refund and cancellation policy is a draft written for launch. Have it reviewed before relying on it as a final legal document.'],
       ],
     },

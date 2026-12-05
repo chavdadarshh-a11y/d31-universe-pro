@@ -1,5 +1,5 @@
 /**
- * 7-day free Platinum trial (length & tier in pricing.json): every NEW account gets it once.
+ * 14-day full-access (Platinum-tier) trial (length & tier in pricing.json): every NEW account gets it once.
  * Live: the `start_trial` RPC records user_trials.started_at server-side (once per user) and writes the
  * subscription. Demo: recorded per account in localStorage (`d31-trial:<account>`) and in the account's data.
  */

@@ -140,7 +140,7 @@ function Body() {
   const s = useApp()
   const last = s.measurements[s.measurements.length - 1]
   const [open, setOpen] = useState(false)
-  const [form, setForm] = useState<Omit<Measurement, 'id'>>({ date: dayKey(), weightKg: last?.weightKg ?? s.profile.weightKg, waistCm: last?.waistCm, chestCm: last?.chestCm, armCm: last?.armCm, thighCm: last?.thighCm, bodyFat: last?.bodyFat })
+  const [form, setForm] = useState<Omit<Measurement, 'id'>>({ date: dayKey(), weightKg: last?.weightKg ?? (s.profile.bodyUnset?.includes('weightKg') ? undefined : s.profile.weightKg), waistCm: last?.waistCm, chestCm: last?.chestCm, armCm: last?.armCm, thighCm: last?.thighCm, bodyFat: last?.bodyFat })
   const u = useUnits()
   const fields: [keyof Measurement, string, number][] = [['weightKg', t('weight'), 0.1], ['waistCm', t('waist'), 0.5], ['chestCm', t('chest'), 0.5], ['armCm', t('arm'), 0.5], ['thighCm', t('thigh'), 0.5], ['bodyFat', t('bodyFat'), 0.5]]
   const save = () => {

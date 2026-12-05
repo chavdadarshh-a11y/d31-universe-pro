@@ -20,17 +20,30 @@ import { ActiveUnlockList, PostPassButtons, UpgradeNudge, WalletPayToggle, shows
 import { foundingDiscountActive, spotsLeft, useFoundingCount, useIsFounding } from '../lib/founding'
 import { useWallet } from '../lib/wallet'
 import { REFERRAL } from '../config/plans'
+import { LIMITS } from '../config/limits'
 import { isOnWaitlist, joinWaitlist, type WaitPlan } from '../lib/waitlist'
 
 const plusDays = (d: number) => new Date(Date.now() + d * 86400000).toISOString()
 const progCount = (p: PlanId) => PROGRAMS.filter((x) => x.plan === p).length
+
+type Tr = (k: StringKey, v?: Record<string, string | number>) => string
+/** Plain-language limit lines for a tier, straight from config/limits.ts (never "unlimited"). */
+function limLines(plan: PlanId, t: Tr): string[] {
+  const L = LIMITS[plan]
+  return [
+    t('limLine_scans', { n: L.scans }),
+    t('limLine_coach', { n: L.coach }),
+    L.pdfs === null ? t('limLine_pdfsAll') : t('limLine_pdfs', { n: L.pdfs }),
+    L.programWeeks === null ? t('limLine_weeksAll') : L.programWeeks === 1 ? t('limLine_week1') : t('limLine_weeks', { n: L.programWeeks }),
+    L.videoPreviewSec === null ? t('limLine_videoAll') : t('limLine_video', { n: L.videoPreviewSec }),
+  ]
+}
 
 type Cell = boolean | string
 type Row4 = { label: string; cells: [Cell, Cell, Cell, Cell] }
 /** Feature comparison — every row is something the app actually does and gates, or a published service promise (support / early access). */
 function rows(t: (k: StringKey, v?: Record<string, string | number>) => string): Row4[] {
   const nFree = progCount('free'), nPro = progCount('pro'), nAll = PROGRAMS.length
-  const a = (id: PlanId) => String(PLAN_BY_ID[id].analyses)
   const by = (f: Feature): [Cell, Cell, Cell, Cell] => PLAN_IDS.map((p) => can(f, p)) as [Cell, Cell, Cell, Cell]
   return [
     { label: t('cmp_library'), cells: [true, true, true, true] },
@@ -39,10 +52,14 @@ function rows(t: (k: StringKey, v?: Record<string, string | number>) => string):
     { label: t('cmp_counter'), cells: [true, true, true, true] },
     { label: t('cmp_player'), cells: [true, true, true, true] },
     { label: t('cmp_programs'), cells: [String(nFree), String(nFree + nPro), String(nAll), String(nAll)] },
-    { label: t('cmp_ai'), cells: [a('free'), a('pro'), a('gold'), a('platinum')] },
+    { label: t('cmp_scans'), cells: PLAN_IDS.map((p) => String(LIMITS[p].scans)) as [Cell, Cell, Cell, Cell] },
+    { label: t('cmp_coachQ'), cells: PLAN_IDS.map((p) => String(LIMITS[p].coach)) as [Cell, Cell, Cell, Cell] },
+    { label: t('cmp_clips'), cells: PLAN_IDS.map((p) => String(LIMITS[p].clips)) as [Cell, Cell, Cell, Cell] },
+    { label: t('cmp_video'), cells: PLAN_IDS.map((p) => (LIMITS[p].videoPreviewSec === null ? t('cmp_full') : t('cmp_firstSec', { n: LIMITS[p].videoPreviewSec! }))) as [Cell, Cell, Cell, Cell] },
+    { label: t('cmp_progWeeks'), cells: PLAN_IDS.map((p) => (LIMITS[p].programWeeks === null ? t('cmp_full') : LIMITS[p].programWeeks === 1 ? t('cmp_weekN') : t('cmp_weeksN', { n: LIMITS[p].programWeeks! }))) as [Cell, Cell, Cell, Cell] },
     { label: t('cmp_photos'), cells: by('photos.compare') },
     { label: t('cmp_platinumPaths'), cells: by('programs.platinum') },
-    { label: t('cmp_pdfs'), cells: [t('cmp_pdfs_free'), t('cmp_pdfs_pro'), t('cmp_pdfs_gold'), t('cmp_pdfs_gold')] },
+    { label: t('cmp_pdfs'), cells: PLAN_IDS.map((p, i) => (LIMITS[p].pdfs === null ? t(i === 3 ? 'cmp_pdfs_gold' : 'cmp_pdfs_gold') : `${LIMITS[p].pdfs}/${t('cmp_day')}`)) as [Cell, Cell, Cell, Cell] },
     { label: t('cmp_langs'), cells: PLAN_IDS.map((p) => (KNOWLEDGE_LANGS[p].length >= 3 ? '3' : KNOWLEDGE_LANGS[p].join('+').toUpperCase())) as [Cell, Cell, Cell, Cell] },
     { label: t('cmp_knowledgeDl'), cells: [t('cmp_limited'), true, true, true] },
     { label: t('cmp_offline'), cells: [t('cmp_limited'), true, true, true] },
@@ -64,10 +81,10 @@ function WaitlistTiers({ active }: { active: PlanId }) {
   const [busy, setBusy] = useState<WaitPlan | null>(null)
   const [guestAsk, setGuestAsk] = useState<WaitPlan | null>(null)
   const bits: Record<PlanId, string[]> = {
-    free: [t('cmp_library'), t('cmp_logging'), t('cmp_tracking'), t('cmp_counter'), t('aiChecksN', { n: PLAN_BY_ID.free.analyses })],
-    pro: [t('cmp_programs'), t('aiChecksN', { n: PLAN_BY_ID.pro.analyses }), t('cmp_photos'), t('cmp_knowledgeDl'), t('cmp_offline')],
-    gold: [t('cmp_platinumPaths'), t('aiChecksN', { n: PLAN_BY_ID.gold.analyses }), t('cmp_pdfs'), t('cmp_langs'), t('supportStdLine')],
-    platinum: [t('aiChecksN', { n: PLAN_BY_ID.platinum.analyses }), t('cmp_support'), t('cmp_early')],
+    free: [t('cmp_library'), t('cmp_logging'), t('cmp_tracking'), t('cmp_counter'), ...limLines('free', t)],
+    pro: [t('cmp_programs'), ...limLines('pro', t), t('cmp_photos'), t('cmp_knowledgeDl'), t('cmp_offline')],
+    gold: [t('cmp_platinumPaths'), ...limLines('gold', t), t('cmp_langs'), t('supportStdLine')],
+    platinum: [...limLines('platinum', t), t('cmp_support'), t('cmp_early')],
   }
   const join = async (id: WaitPlan) => {
     if (on[id]) return
@@ -220,7 +237,7 @@ export function Membership() {
             {isFounder && <Badge tone="gold">{t('first131Badge')}</Badge>}
           </div>
           {plan !== 'free' && s.membership.until && <div className="mt-0.5 text-[12.5px] text-muted" data-testid="mem-until">{t('validUntil', { d: fmtDate(s.membership.until, s.lang) })}</div>}
-          <div className="mt-1 text-[12px] text-muted">{t('aiChecksN', { n: PLAN_BY_ID[plan].analyses })} · {KNOWLEDGE_LANGS[plan].length >= 3 ? 'EN · HI · GU' : KNOWLEDGE_LANGS[plan].join(' · ').toUpperCase()}</div>
+          <div className="mt-1 text-[12px] text-muted">{t('limLine_scans', { n: LIMITS[plan].scans })} · {KNOWLEDGE_LANGS[plan].length >= 3 ? 'EN · HI · GU' : KNOWLEDGE_LANGS[plan].join(' · ').toUpperCase()}</div>
           <p className="mt-3 text-[12.5px] leading-snug text-muted">{t('memLinked')}</p>
           {isLive && !s.user && <Button className="mt-3 w-full" size="sm" onClick={() => navigate('/auth?next=/membership')}>{t('signIn')}</Button>}
         </div>
@@ -257,7 +274,7 @@ export function Membership() {
         </div>
       )}
 
-      {/* 7-day Platinum trial — hidden while every paid plan is still "Coming soon" (app/web build), unless a trial is already running */}
+      {/* 14-day full-access trial — hidden while every paid plan is still "Coming soon" (app/web build), unless a trial is already running */}
       {(onTrial || !IN_APP) && <div className="mt-4 rounded-[20px] border border-gold/30 bg-gold/[0.05] p-4" data-testid="trial-card">
         <div className="flex items-center gap-2"><Gift size={17} className="text-gold" /><span className="label !text-gold">{t('trialTitle')}</span></div>
         {onTrial && day ? (
@@ -310,7 +327,7 @@ export function Membership() {
               {p.id === 'free' ? (
                 <div className="mt-2"><span className="text-[28px] font-extrabold tabular-nums">₹0</span><span className="ml-1 text-[12px] text-muted">{t('forever')}</span></div>
               ) : chosen ? <PassPrice id={chosen.id} /> : null}
-              <div className="mt-2 text-[12px] text-muted">{t('aiChecksN', { n: p.analyses })} · {KNOWLEDGE_LANGS[p.id].length >= 3 ? 'EN · HI · GU' : KNOWLEDGE_LANGS[p.id].join(' · ').toUpperCase()}</div>
+              <div className="mt-2 text-[12px] text-muted">{t('limLine_scans', { n: LIMITS[p.id].scans })} · {KNOWLEDGE_LANGS[p.id].length >= 3 ? 'EN · HI · GU' : KNOWLEDGE_LANGS[p.id].join(' · ').toUpperCase()}</div>
               {current && p.id !== 'free' && s.membership.until && <div className="mt-1 text-[11.5px] text-muted">{t('validUntil', { d: fmtDate(s.membership.until, s.lang) })}</div>}
               {p.id !== 'free' && !lower && chosen && (
                 <Button className="mt-auto w-full !mt-3" size="sm" variant={p.id === 'platinum' ? 'outline' : 'primary'} disabled={!!busy || !isLive} onClick={() => void choose(chosen.id)} data-testid={`buy-${chosen.id}`}>
@@ -372,7 +389,7 @@ export function Membership() {
         ))}
         </div>
       </div>
-      <p className="mt-2 text-[11px] leading-snug text-dim">{t('aiNoteLimits', { f: PLAN_BY_ID.free.analyses, p: PLAN_BY_ID.pro.analyses, g: PLAN_BY_ID.gold.analyses, x: PLAN_BY_ID.platinum.analyses })}</p>
+      <p className="mt-2 text-[11px] leading-snug text-dim">{t('aiNoteLimits')}</p>
       </>}
 
       {plan !== 'free' && s.membership.until && <p className="mt-3 text-center text-[12px] text-muted">{t('validUntil', { d: fmtDate(s.membership.until, s.lang) })}{s.membership.source === 'demo' ? ` · ${t('demo')}` : ''}</p>}

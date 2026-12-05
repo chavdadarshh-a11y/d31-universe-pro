@@ -1,6 +1,6 @@
 /** v4.2 strings: on-device form check, muscle drawing, overlay modes. Merged into strings.ts. */
 export const en44 = {
-  odTitle: 'Photo form check', odUnlimited: 'Photo form checks: unlimited', aiLeft: 'AI coach: {n} left',
+  odTitle: 'Photo form check', odUnlimited: 'Form scans today: {n} left', aiLeft: 'AI coach: {n} left',
   modeAngles: 'Angles', modeMuscles: 'Muscles', modeTechnique: 'Technique',
   subAngles: 'Kinematic check', subMuscles: 'Muscle map', subTechnique: 'Technique lines',
   detectedAs: 'Detected: {x}', changeQ: 'Not right? Change:', pickExQ: "Couldn't tell the exercise for sure — which one is it?", otherEx: 'Other…',
@@ -18,7 +18,7 @@ export const en44 = {
   keyPoints: 'Key points', musclesWorked: 'Muscles worked', checkForm: 'Check my form', pickExercise: 'Pick the exercise',
 }
 export const hi44: Record<keyof typeof en44, string> = {
-  odTitle: 'फ़ोटो फ़ॉर्म चेक', odUnlimited: 'फ़ोटो फ़ॉर्म चेक: अनलिमिटेड', aiLeft: 'AI कोच: {n} बाकी',
+  odTitle: 'फ़ोटो फ़ॉर्म चेक', odUnlimited: 'आज के फ़ॉर्म स्कैन: {n} बाकी', aiLeft: 'AI कोच: {n} बाकी',
   modeAngles: 'कोण', modeMuscles: 'मसल्स', modeTechnique: 'टेक्नीक',
   subAngles: 'कोण जाँच', subMuscles: 'मसल मैप', subTechnique: 'टेक्नीक लाइन्स',
   detectedAs: 'पहचाना: {x}', changeQ: 'सही नहीं? बदलें:', pickExQ: 'एक्सरसाइज़ पक्का पता नहीं चली — कौन-सी है?', otherEx: 'दूसरी…',
@@ -36,7 +36,7 @@ export const hi44: Record<keyof typeof en44, string> = {
   keyPoints: 'मुख्य बातें', musclesWorked: 'काम करने वाली मसल्स', checkForm: 'मेरा फ़ॉर्म चेक करें', pickExercise: 'एक्सरसाइज़ चुनें',
 }
 export const gu44: Record<keyof typeof en44, string> = {
-  odTitle: 'ફોટો ફોર્મ ચેક', odUnlimited: 'ફોટો ફોર્મ ચેક: અનલિમિટેડ', aiLeft: 'AI કોચ: {n} બાકી',
+  odTitle: 'ફોટો ફોર્મ ચેક', odUnlimited: 'આજના ફોર્મ સ્કેન: {n} બાકી', aiLeft: 'AI કોચ: {n} બાકી',
   modeAngles: 'ખૂણા', modeMuscles: 'મસલ્સ', modeTechnique: 'ટેકનિક',
   subAngles: 'ખૂણા તપાસ', subMuscles: 'મસલ મેપ', subTechnique: 'ટેકનિક લાઇન્સ',
   detectedAs: 'ઓળખ્યું: {x}', changeQ: 'સાચું નથી? બદલો:', pickExQ: 'એક્સરસાઇઝ પાકી ખબર ન પડી — કઈ છે?', otherEx: 'બીજી…',

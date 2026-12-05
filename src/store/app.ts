@@ -68,7 +68,7 @@ export type AppState = {
 }
 
 const defaultProfile: Profile = {
-  name: '', goal: 'muscle', level: 'beginner', equipment: ['none'], sex: 'male', age: 25, heightCm: 172, weightKg: 70, activity: 1.375,
+  name: '', goal: 'muscle', level: 'beginner', equipment: ['none'], sex: 'male', age: 25, heightCm: 172, weightKg: 70, bodyUnset: ['age', 'heightCm', 'weightKg'], activity: 1.375,
 }
 
 export const STORE_VERSION = 6
@@ -117,7 +117,11 @@ export const useApp = create<AppState>()(
         document.documentElement.lang = lang
         set({ lang })
       },
-      setProfile: (p) => set({ profile: { ...get().profile, ...p } }),
+      setProfile: (p) => {
+        const cur = get().profile
+        const un = (p.bodyUnset ?? cur.bodyUnset)?.filter((k) => !(k in p)) // typing a value marks it as entered
+        set({ profile: { ...cur, ...p, bodyUnset: un ?? [] } })
+      },
       completeOnboarding: () => set({ onboarded: true }),
       addSession: (s) => { set({ sessions: [s, ...get().sessions] }); void import('../lib/analytics').then((m) => m.track('first_workout', {}, { once: true })) },
       deleteSession: (id) => set({ sessions: get().sessions.filter((s) => s.id !== id) }),
@@ -192,7 +196,7 @@ export const useApp = create<AppState>()(
       // a saved profile missing fields (older builds, partial imports) must never leave height/weight undefined
       merge: (persisted, current) => {
         const st = (persisted ?? {}) as Partial<AppState>
-        return { ...current, ...st, doneDays: Array.isArray(st.doneDays) ? st.doneDays : [], profile: repairBody({ ...defaultProfile, ...(st.profile ?? {}) }, defaultProfile, false) }
+        return { ...current, ...st, doneDays: Array.isArray(st.doneDays) ? st.doneDays : [], profile: repairBody(st.profile ? { ...defaultProfile, bodyUnset: [], ...st.profile } : { ...defaultProfile }, defaultProfile, false) }
       },
       partialize: (s) => {
         const { toast: _t, set: _s, ...rest } = s

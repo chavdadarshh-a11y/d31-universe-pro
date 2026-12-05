@@ -81,7 +81,7 @@ export async function signUpLocal(name: string, email: string, password: string)
   await switchTo(acc.id, { carryGuest })
   useApp.setState({ user: publicUser(acc), profile: { ...(carryGuest ? useApp.getState().profile : prof), name: name.trim() } })
   const { startTrialIfNew } = await import('./trial')
-  await startTrialIfNew() // new account → 7-day Platinum trial, once
+  await startTrialIfNew() // new account → 14-day full-access trial, once
   return { ok: true }
 }
 

@@ -40,6 +40,8 @@ export const en57 = {
   cmp_logging: 'Workout logging',
   odUnlimited: 'Form scans today: {n} left',
   f_analysisU: 'Highest AI form-check limit',
+  cmp_day: 'day',
+  aiNoteLimits: 'Daily limits reset at midnight. Every tier has a limit; higher tiers have higher limits. Free trial members get full access for 14 days.',
   agePh: 'e.g. 25', heightPh: 'e.g. 170', weightPh: 'e.g. 70',
 }
 
@@ -84,6 +86,8 @@ export const hi57: Record<keyof typeof en57, string> = {
   cmp_logging: 'वर्कआउट लॉगिंग',
   odUnlimited: 'आज के फ़ॉर्म स्कैन: {n} बाकी',
   f_analysisU: 'सबसे ऊँची AI फ़ॉर्म-चेक लिमिट',
+  cmp_day: 'दिन',
+  aiNoteLimits: 'रोज़ की लिमिट आधी रात को रीसेट होती है. हर टियर की लिमिट है; ऊँचे टियर की लिमिट ज़्यादा है. फ़्री ट्रायल में 14 दिन फ़ुल एक्सेस मिलता है.',
   agePh: 'जैसे 25', heightPh: 'जैसे 170', weightPh: 'जैसे 70',
 }
 
@@ -128,5 +132,7 @@ export const gu57: Record<keyof typeof en57, string> = {
   cmp_logging: 'વર્કઆઉટ લૉગિંગ',
   odUnlimited: 'આજના ફોર્મ સ્કેન: {n} બાકી',
   f_analysisU: 'સૌથી ઊંચી AI ફોર્મ-ચેક લિમિટ',
+  cmp_day: 'દિવસ',
+  aiNoteLimits: 'રોજની લિમિટ મધરાતે રીસેટ થાય છે. દરેક ટિયરની લિમિટ છે; ઊંચા ટિયરની લિમિટ વધારે છે. ફ્રી ટ્રાયલમાં 14 દિવસ ફુલ એક્સેસ મળે છે.',
   agePh: 'દા.ત. 25', heightPh: 'દા.ત. 170', weightPh: 'દા.ત. 70',
 }

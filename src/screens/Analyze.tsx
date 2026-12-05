@@ -8,6 +8,8 @@ import { BodyMap } from '../components/BodyMap'
 import { hashQuery, navigate } from '../lib/router'
 import { runAnalysis, HEADER_KEYS, D31_ANALYSIS_HEADERS } from '../lib/analyze'
 import { isLive } from '../lib/env'
+import { tryUse, useLimit } from '../lib/limits'
+import { LimitHit } from '../components/LimitHit'
 import { COACH_CTX_KEY } from '../lib/ai/coach'
 import { fmtDate, speak, uid } from '../lib/util'
 import { detectPhoto, drawPose, getLandmarker, maskToPng, pngToMask, RepCounter, type RawMask, type RepKind } from '../lib/pose'
@@ -491,6 +493,8 @@ function FormCheck({ initialEx }: { initialEx: string }) {
   const [err, setErr] = useState<string | null>(null)
   const [aiNote, setAiNote] = useState<string | null>(null)
   const [remaining, setRemaining] = useState<number | null>(null)
+  const scanLim = useLimit('scans')
+  const [scanHit, setScanHit] = useState(false)
   const [current, setCurrent] = useState<{ id: string; base: HTMLCanvasElement; guesses: Guess[]; mask: RawMask | null } | null>(null)
   const [view, setView] = useState<AnalysisRecord | null>(null)
   const [previewUrl, setPreviewUrl] = useState('')
@@ -550,6 +554,8 @@ function FormCheck({ initialEx }: { initialEx: string }) {
     const typed = exText.trim()
     const want = typed ? resolveExercise(typed) : null
     if (typed && !want) { setErr(t('exNotFound', { x: typed })); return }
+    if (!tryUse('scans')) { setScanHit(true); return } // daily form-scan limit (config/limits.ts)
+    setScanHit(false)
     const exId = want?.id ?? ''
     const grip = want?.grip
     setBusy('model')
@@ -627,7 +633,7 @@ function FormCheck({ initialEx }: { initialEx: string }) {
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <Label>{t('uploadTitle')}</Label>
           <div className="flex flex-wrap gap-1.5">
-            <Badge tone="cyan">{t('odUnlimited')}</Badge>
+            {scanLim.left !== null && <Badge tone={scanLim.left > 0 ? 'cyan' : 'bad'}>{t('odUnlimited', { n: scanLim.left })}</Badge>}
             {remaining !== null && <Badge tone={remaining > 0 ? 'violet' : 'bad'}>{t('aiLeft', { n: remaining })}</Badge>}
           </div>
         </div>
@@ -674,6 +680,7 @@ function FormCheck({ initialEx }: { initialEx: string }) {
 
         {err && <p className="mt-3 rounded-xl border border-bad/30 bg-bad/[0.08] px-3 py-2 text-[13px] text-bad">{err}</p>}
 
+        {scanHit && scanLim.cap !== null && <LimitHit kind="scans" cap={scanLim.cap} className="mt-3" />}
         <Button className="mt-4 w-full" size="lg" data-testid="run-check" disabled={!media || !!busy} onClick={run}>
           {busy === 'model' ? <><span className="h-4 w-4 animate-spin rounded-full border-2 border-black/30 border-t-black" /> {t('poseLoading')}</> : <>{t('checkForm')} <ArrowRight size={17} /></>}
         </Button>

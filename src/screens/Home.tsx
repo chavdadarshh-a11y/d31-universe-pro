@@ -6,6 +6,7 @@ import { useT } from '../i18n'
 import { Button, Badge } from '../components/ui'
 import { LogoMark, Wordmark } from '../components/Brand'
 import { HudTitle, Photo, mediaUrl, openClip } from '../components/hud'
+import { programWeekLocked } from '../lib/limits'
 import { navigate } from '../lib/router'
 import { PROGRAM_BY_ID } from '../data/programs'
 import { exOf, exName } from '../data/exercises'
@@ -48,6 +49,7 @@ export function Home() {
   const start = () => {
     if (!program || !day) return
     if (locked) return navigate('/membership') // waitlist while buying is off
+    if (!s.active && programWeekLocked(program, s.sessions, plan)) return navigate(`/train/program/${program.id}`) // week limit → the program page explains
     if (!s.active) startWorkout(`${program.name} · ${day.name}`, day.items, program.id, dayIdx)
     navigate('/player')
   }

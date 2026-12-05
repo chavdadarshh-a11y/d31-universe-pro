@@ -2,6 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowLeft, Gauge, Lock, LockOpen, Maximize, Minimize, Minus, Pause, Play, Plus, Repeat, RotateCcw, RotateCw, SkipBack, SkipForward } from 'lucide-react'
 import { useT } from '../i18n'
+import { tryOpenItem, capOf, nextTier } from '../lib/limits'
+import { navigate } from '../lib/router'
+import { LimitHit } from './LimitHit'
 
 /**
  * One in-app player for Darshan's exercise clips and Knowledge videos.
@@ -9,7 +12,8 @@ import { useT } from '../i18n'
  * with our own controls; falls back to Drive's embedded player — still inside our frame — if a file can't stream.
  */
 export type PlayerItem = { title: string; sub?: string; sources: { src: string; type?: string }[]; poster?: string; embed?: string; link?: { href: string; label: string } }
-type Req = { items: PlayerItem[]; index?: number; loop?: boolean }
+/** previewSec: Free tier plays only the first N seconds (config/limits.ts). */
+type Req = { items: PlayerItem[]; index?: number; loop?: boolean; previewSec?: number | null }
 
 export const openPlayer = (r: Req) => window.dispatchEvent(new CustomEvent<Req>('d31-player', { detail: r }))
 
@@ -26,11 +30,13 @@ const fmt = (s: number) => {
 
 export function VideoPlayer() {
   const [req, setReq] = useState<Req | null>(null)
+  const [hit, setHit] = useState(false)
   useEffect(() => {
     const on = (e: Event) => setReq((e as CustomEvent<Req>).detail)
     // Darshan's exercise clips use the same player (looping by default)
     const clip = (e: Event) => {
       const c = (e as CustomEvent<{ name: string; title: string; exId?: string }>).detail
+      if (!tryOpenItem('clips', c.name)) { setHit(true); return } // daily full-clip limit (config/limits.ts)
       const B = import.meta.env.BASE_URL || '/'
       setReq({
         loop: true,
@@ -46,8 +52,22 @@ export function VideoPlayer() {
     window.addEventListener('d31-clip', clip)
     return () => { window.removeEventListener('d31-player', on); window.removeEventListener('d31-clip', clip) }
   }, [])
+  if (hit) return createPortal(<ClipLimit onClose={() => setHit(false)} />, document.body)
   if (!req) return null
   return createPortal(<Player req={req} onClose={() => setReq(null)} />, document.body)
+}
+
+/** Shown only when today's full-clip limit is reached (tap outside or ✕ to close). */
+function ClipLimit({ onClose }: { onClose: () => void }) {
+  const t = useT()
+  return (
+    <div className="fixed inset-0 z-[85] flex items-end justify-center bg-black/30 p-3 pb-[calc(env(safe-area-inset-bottom)+84px)]" onClick={onClose} data-testid="clip-limit">
+      <div className="relative w-full max-w-[420px]" onClick={(e) => { e.stopPropagation(); if ((e.target as HTMLElement).closest('button')) onClose() }}>
+        <LimitHit kind="clips" cap={capOf('clips') ?? 0} className="bg-[#0b1220] shadow-2xl" />
+        <button aria-label={t('pClose')} className="absolute right-1 top-1 grid h-9 w-9 place-items-center rounded-full text-muted">✕</button>
+      </div>
+    </div>
+  )
 }
 
 function Player({ req, onClose }: { req: Req; onClose: () => void }) {
@@ -69,6 +89,8 @@ function Player({ req, onClose }: { req: Req; onClose: () => void }) {
   const [ripple, setRipple] = useState<{ side: 'l' | 'r'; n: number } | null>(null)
   const item = req.items[idx]
   const many = req.items.length > 1
+  const cap = req.previewSec ?? null
+  const [capped, setCapped] = useState(false)
 
   const setSpeed = useCallback((x: number) => {
     const s = clampSpeed(x)
@@ -87,7 +109,7 @@ function Player({ req, onClose }: { req: Req; onClose: () => void }) {
     if (el.paused) el.play().catch(() => {}); else el.pause()
   }, [])
   const go = useCallback((d: number) => {
-    setFailed(!req.items[(idx + d + req.items.length) % req.items.length]?.sources.length); setCur(0); setDur(0); setBuf(0)
+    setFailed(!req.items[(idx + d + req.items.length) % req.items.length]?.sources.length); setCur(0); setDur(0); setBuf(0); setCapped(false)
     setIdx((i) => (i + d + req.items.length) % req.items.length)
   }, [req.items, idx])
   const close = useCallback(async () => {
@@ -106,6 +128,13 @@ function Player({ req, onClose }: { req: Req; onClose: () => void }) {
       await document.exitFullscreen().catch(() => {})
     }
   }
+
+  // Drive's embedded player can't be time-limited — close it after the free preview length
+  useEffect(() => {
+    if (!cap || !failed || capped) return
+    const id = setTimeout(() => setCapped(true), cap * 1000)
+    return () => clearTimeout(id)
+  }, [cap, failed, capped, idx])
 
   // keep rate/loop on source change
   useEffect(() => { const el = v.current; if (el) { el.playbackRate = speed; el.loop = loop } }, [idx, speed, loop])
@@ -171,7 +200,7 @@ function Player({ req, onClose }: { req: Req; onClose: () => void }) {
       {failed && item.embed ? (
         <div className="absolute inset-0 flex flex-col pt-[calc(env(safe-area-inset-top)+64px)]">
           {item.sources.length > 0 && <p className="mx-4 mb-2 rounded-xl border border-gold/30 bg-gold/10 px-3 py-2 text-[12px] text-gold">{t('pStreamFail')}</p>}
-          <iframe key={item.embed} src={item.embed} title={item.title} allow="autoplay; fullscreen" allowFullScreen className="w-full flex-1 border-0" data-testid="player-embed" />
+          {cap && capped ? <div className="flex-1" /> : <iframe key={item.embed} src={item.embed} title={item.title} allow="autoplay; fullscreen" allowFullScreen className="w-full flex-1 border-0" data-testid="player-embed" />}
           {many && (
             <div className="flex items-center justify-center gap-4 px-4 pb-[calc(env(safe-area-inset-bottom)+14px)] pt-3">
               <button aria-label={t('pPrev')} data-testid="p-prev" onClick={() => go(-1)} className={`${btn} h-11 w-11 bg-white/10`}><SkipBack size={20} fill="currentColor" /></button>
@@ -185,8 +214,8 @@ function Player({ req, onClose }: { req: Req; onClose: () => void }) {
           <video
             ref={v} key={`${idx}-${item.sources[0]?.src}`} data-testid="player-video" crossOrigin="anonymous"
             className="absolute inset-0 h-full w-full object-contain" poster={item.poster} autoPlay playsInline preload="metadata"
-            onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
-            onTimeUpdate={(e) => setCur(e.currentTarget.currentTime)}
+            onPlay={(e) => { if (cap && e.currentTarget.currentTime >= cap - 0.3) { e.currentTarget.pause(); setCapped(true); return } setPlaying(true) }} onPause={() => setPlaying(false)}
+            onTimeUpdate={(e) => { const el = e.currentTarget; if (cap && el.currentTime >= cap) { el.pause(); el.currentTime = cap; setCapped(true) } setCur(el.currentTime) }}
             onLoadedMetadata={(e) => { setDur(e.currentTarget.duration); e.currentTarget.playbackRate = speed; e.currentTarget.loop = loop }}
             onDurationChange={(e) => setDur(e.currentTarget.duration)}
             onProgress={(e) => { const b = e.currentTarget.buffered; if (b.length) setBuf(b.end(b.length - 1)) }}
@@ -239,6 +268,17 @@ function Player({ req, onClose }: { req: Req; onClose: () => void }) {
             <button aria-label={`${t('pSpeed')} +`} onClick={() => setSpeed(speed + SPEED_STEP)} className={`${btn} h-9 w-9 bg-white/10`}><Plus size={16} /></button>
             {item.link && <a href={item.link.href} onClick={() => void close()} className="ml-1 truncate rounded-full border border-gold/40 px-3 py-1.5 text-[12px] font-semibold text-gold">{item.link.label}</a>}
             <button aria-label={t('pFullscreen')} data-testid="p-fs" onClick={() => void toggleFs()} className={`${btn} ml-auto h-9 w-9 bg-white/10`}>{fs ? <Minimize size={17} /> : <Maximize size={17} />}</button>
+          </div>
+        </div>
+      )}
+
+      {/* Free preview reached (config/limits.ts → videoPreviewSec) */}
+      {cap && capped && (
+        <div className="absolute inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+120px)] z-[3] flex justify-center px-4" data-testid="video-limit">
+          <div className="card w-full max-w-[420px] border-gold/30 bg-[#0b1220]/95 p-3 text-[12.5px] leading-snug">
+            <div className="flex items-center gap-1.5 font-semibold text-frost"><Lock size={14} className="text-gold" /> {t('limVideo', { n: cap })}</div>
+            {nextTier() && <div className="mt-0.5 text-muted">{t('limVideoNext', { p: t(`plan_${nextTier()!}`) })}</div>}
+            {nextTier() && <button data-testid="video-limit-plans" onClick={() => { void close(); navigate('/membership') }} className="mt-1.5 min-h-[32px] text-[12px] font-semibold text-gold">{t('limPlans')} →</button>}
           </div>
         </div>
       )}

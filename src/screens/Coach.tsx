@@ -4,6 +4,8 @@ import { useApp } from '../store/app'
 import { useT } from '../i18n'
 import { Badge, Button, Header, Label } from '../components/ui'
 import { isLive } from '../lib/env'
+import { tryUse, useLimit } from '../lib/limits'
+import { LimitHit } from '../components/LimitHit'
 import { exOf, exName } from '../data/exercises'
 import { askCoach, buildLogSummary, COACH_CTX_KEY, NEXT_HEADERS, profileLine, suggestNext, type CoachMsg, type CoachReply } from '../lib/ai/coach'
 
@@ -23,6 +25,8 @@ export default function Coach() {
   const [checkCtx, setCheckCtx] = useState<string>('')
   const end = useRef<HTMLDivElement>(null)
   const canAi = isLive && !!s.user
+  const qLim = useLimit('coach')
+  const [qHit, setQHit] = useState(false)
   const log = buildLogSummary(s.sessions, (id) => exName(exOf(id), 'en'))
 
   useEffect(() => {
@@ -42,6 +46,7 @@ export default function Coach() {
   const send = async () => {
     const q = text.trim()
     if (!q || busy || !canAi) return
+    if (!tryUse('coach')) { setQHit(true); return } // daily Coach-question limit (config/limits.ts)
     const list: CoachMsg[] = [...msgs, { role: 'user', text: q }]
     setMsgs(list); setText(''); setErr(null); setBusy('chat')
     try {
@@ -52,6 +57,7 @@ export default function Coach() {
 
   const plan = async () => {
     if (busy || !canAi || !log) return
+    if (!tryUse('coach')) { setQHit(true); return }
     setErr(null); setBusy('next'); setNext(null)
     try {
       const r = handle(await suggestNext(log, s.lang, profileLine(s.profile), text.trim() || undefined))
@@ -109,6 +115,7 @@ export default function Coach() {
             onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send() } }} />
           <Button aria-label={t('coachSend')} data-testid="coach-send" disabled={!canAi || !text.trim() || !!busy} onClick={() => void send()}><Send size={16} /></Button>
         </div>
+        {qHit && qLim.cap !== null && <LimitHit kind="coach" cap={qLim.cap} className="mt-3" />}
         {err && <p className="mt-2 text-[13px] text-bad" data-testid="coach-err">{err}</p>}
         <p className="mt-3 text-[11.5px] leading-snug text-dim">{t('coachNote')}</p>
       </section>

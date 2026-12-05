@@ -8,6 +8,8 @@ import { Button, Card, Header, Label } from '../components/ui'
 import { GameCam } from '../components/GameCam'
 import { MotionPlay, MotionTiles, isMotion } from './MotionGames'
 import { navigate } from '../lib/router'
+import { tryUse, useLimit } from '../lib/limits'
+import { LimitHit } from '../components/LimitHit'
 import { fmtClock, uid } from '../lib/util'
 import { sfx } from '../lib/sfx'
 import { cloud } from '../lib/cloud'
@@ -126,6 +128,8 @@ function Play1({ c }: { c: Challenge }) {
   const results = useMyGames()
   const add = useGame((x) => x.add)
   const [phase, setPhase] = useState<Phase>('ready')
+  const scanLim = useLimit('scans')
+  const [scanHit, setScanHit] = useState(false)
   const [useCam, setUseCam] = useState(false)
   const [count, setCount] = useState(3)
   const [now, setNow] = useState(Date.now())
@@ -234,6 +238,8 @@ function Play1({ c }: { c: Challenge }) {
   }
 
   const restart = () => {
+    if (useCam && !tryUse('scans')) { setScanHit(true); setPhase('ready'); return } // camera runs count as form scans
+    setScanHit(false)
     ended.current = false; perEx.current = {}
     setReps(0); setRound(0); setRoundReps(0); setCombo(0); setBestCombo(0); setXp(0); setDeep(0); setLastLevel(null); setResult(null); setCount(3); setPhase('count')
   }
@@ -271,6 +277,7 @@ function Play1({ c }: { c: Challenge }) {
           )}
           {useCam && <p className="px-1 text-[12px] leading-snug text-muted">{t('gameCamTip')}</p>}
           {useCam && camKind && <GameCam kind={camKind} active={false} onRep={() => {}} />}
+          {scanHit && useCam && scanLim.cap !== null && <LimitHit kind="scans" cap={scanLim.cap} />}
           <Button size="lg" className="w-full" onClick={() => { sfx.prime(); restart() }} data-testid="game-start"><Play size={18} fill="currentColor" /> {t('gameStart')}</Button>
         </div>
       )}

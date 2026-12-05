@@ -3,6 +3,9 @@ import { Beam } from '../components/Beam'
 import { createPortal } from 'react-dom'
 import { CheckCircle2, HardDriveDownload, BookOpen, ChevronLeft, ChevronRight, FileText, Film, Image as ImageIcon, Languages, Lock, PlayCircle, RefreshCw, X } from 'lucide-react'
 import { useApp, effectivePlan } from '../store/app'
+import { tryOpenItem, capOf } from '../lib/limits'
+import { LIMITS } from '../config/limits'
+import { LimitHit } from '../components/LimitHit'
 import { KNOWLEDGE_LANGS, UNLOCKS, passesFor, unlockPrice } from '../config/plans'
 import { buyUnlock, isUnlocked, kindOf, unlockKey, useUnlocked, useUnlocks, type UnlockKind } from '../lib/unlocks'
 import { isPostOpen, usePostPasses } from '../lib/postPasses'
@@ -362,7 +365,8 @@ export function KnowledgePost({ id }: { id: string }) {
   const { data, loading } = useKnowledge()
   const [tab, setTab] = useState<Tab>('overview')
   const [view, setView] = useState<{ f: KFile; kind: 'video' | 'pdf' } | null>(null)
-  const [pdf, setPdf] = useState<{ blob: Blob; title: string } | null>(null)
+  const [pdf, setPdf] = useState<{ blob: Blob; title: string; maxPages?: number } | null>(null)
+  const [pdfPrev, setPdfPrev] = useState<KFile | null>(null)
   const access = useDownloadAccess()
   const dl = useDownloads()
   const plan = useApp((s) => effectivePlan(s.membership))
@@ -418,7 +422,7 @@ export function KnowledgePost({ id }: { id: string }) {
       const local = canOpenSaved(xk) && dl.present[itemId('video', x.id)] ? await savedUrl(itemId('video', x.id)) : null
       return { title: fileTitle(x.name), sub: `#${p.number} · ${LANG_LABEL[x.lang ?? vids.used]}${local ? ` · ${t('dlOffline')}` : ''}`, sources: (() => { const src = local ?? kStream(x.id); return src ? [{ src, type: 'video/mp4' }] : [] })(), embed: kPreview(x.id) }
     }))
-    openPlayer({ items, index: Math.max(0, open.findIndex((x) => x.id === f.id)) })
+    openPlayer({ items, index: Math.max(0, open.findIndex((x) => x.id === f.id)), previewSec: postOpen ? null : LIMITS[plan].videoPreviewSec })
   }
   const tapVideo = (f: KFile) => { const g = gate('video', f, vids.used); if (g.locked) { if (g.key) setUnlock({ key: g.key, title: fileTitle(f.name), post: p.number }) } else void openVideo(f) }
 
@@ -524,7 +528,12 @@ export function KnowledgePost({ id }: { id: string }) {
             {pdfs.fallback && fallbackNote(pdfs.used)}
             {pdfs.files.map((f) => { const g = gate('pdf', f, pdfs.used); return <FileRow key={f.id} f={f} type="pdf" post={p.number} ukey={g.key} locked={g.locked} onLocked={() => g.key && setUnlock({ key: g.key, title: fileTitle(f.name), post: p.number })} icon={<FileText size={20} />} onOpen={async () => {
               const b = canOpenSaved(g.key) && dl.present[itemId('pdf', f.id)] ? await getBlob(itemId('pdf', f.id)).catch(() => undefined) : undefined
-              if (b) setPdf({ blob: b, title: fileTitle(f.name) }); else setView({ f, kind: 'pdf' })
+              if (b) { setPdf({ blob: b, title: fileTitle(f.name) }); return }
+              if (postOpen || tryOpenItem('pdfs', f.id)) { setView({ f, kind: 'pdf' }); return }
+              // daily full-PDF limit reached → preview only (config/limits.ts)
+              const src = kStream(f.id)
+              const blob = src ? await fetch(src).then((r) => (r.ok ? r.blob() : undefined)).catch(() => undefined) : undefined
+              if (blob) setPdf({ blob, title: fileTitle(f.name), maxPages: LIMITS[plan].pdfPreviewPages }); else setPdfPrev(f)
             }} /> })}
           </>
         ) : <Empty icon={<FileText size={26} />} text={t('kNoPdfs')} />)}
@@ -554,7 +563,18 @@ export function KnowledgePost({ id }: { id: string }) {
       </Sheet>
       <UnlockSheet item={unlock} onClose={() => setUnlock(null)} />
       <PackBar />
-      {pdf && <PdfViewer blob={pdf.blob} title={pdf.title} onClose={() => setPdf(null)} />}
+      {pdf && <PdfViewer blob={pdf.blob} title={pdf.title} maxPages={pdf.maxPages} onClose={() => setPdf(null)} note={pdf.maxPages ? <LimitHit kind="pdfs" cap={capOf('pdfs', plan) ?? 0} /> : undefined} />}
+      <Sheet open={!!pdfPrev} onClose={() => setPdfPrev(null)} title={pdfPrev ? fileTitle(pdfPrev.name) : ''}>
+        {pdfPrev && (
+          <div className="space-y-3" data-testid="pdf-preview">
+            <div className="dark-zone overflow-hidden rounded-xl border border-white/10 bg-white">
+              <img src={kImg(pdfPrev.id, 1000)} alt="" referrerPolicy="no-referrer" className="w-full" />
+            </div>
+            <p className="text-[12px] text-muted">{t('limPdfPrev', { n: 1 })}</p>
+            <LimitHit kind="pdfs" cap={capOf('pdfs', plan) ?? 0} />
+          </div>
+        )}
+      </Sheet>
       {photo !== null && <Lightbox photos={p.photos} index={photo} onClose={() => setPhoto(null)} />}
       <PostNav posts={visiblePosts(data)} number={p.number} lang={appLang} />
       <div className="mt-3"><Button variant="ghost" className="w-full" onClick={() => navigate('/knowledge')}>{t('kAll')}</Button></div>

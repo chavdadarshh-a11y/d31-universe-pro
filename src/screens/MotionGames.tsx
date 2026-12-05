@@ -9,6 +9,8 @@ import type { StringKey } from '../i18n/strings'
 import { Button, Card, Header, Label } from '../components/ui'
 import { MotionCam, type CamState, type FrameFn } from '../components/MotionCam'
 import { navigate } from '../lib/router'
+import { tryUse, useLimit } from '../lib/limits'
+import { LimitHit } from '../components/LimitHit'
 import { sfx } from '../lib/sfx'
 import { cloud } from '../lib/cloud'
 import { uid } from '../lib/util'
@@ -103,7 +105,12 @@ export function MotionPlay({ id }: { id: MotionId }) {
   const [result, setResult] = useState<Result | null>(null)
   const [run, setRun] = useState(0)
   const c = COLOR[id]
-  const start = () => { sfx.prime(); setResult(null); setRun((r) => r + 1); setStage('live') }
+  const lim = useLimit('scans')
+  const [hit, setHit] = useState(false)
+  const start = () => {
+    if (!tryUse('scans')) { setHit(true); setStage('ready'); return } // daily scan limit (config/limits.ts)
+    sfx.prime(); setHit(false); setResult(null); setRun((r) => r + 1); setStage('live')
+  }
 
   if (stage === 'live') {
     const end = (r: Result | null) => { if (r) { setResult(r); setStage('done') } else navigate('/train/game') }
@@ -162,6 +169,7 @@ export function MotionPlay({ id }: { id: MotionId }) {
           <span className="flex items-center gap-2"><FlipHorizontal2 size={15} /> {t('mgMirror')}</span><span className="font-mono text-[11px]">{mirror ? 'ON' : 'OFF'}</span>
         </button>
       </Card>
+      {hit && lim.cap !== null && <LimitHit kind="scans" cap={lim.cap} className="mt-4" />}
       <Button size="lg" className="mt-4 w-full" onClick={start} data-testid="motion-start"><Camera size={18} /> {t('mgStartCam')}</Button>
       <p className="mt-3 px-1 text-center text-[11px] leading-snug text-dim">{t('gameHonest')}</p>
     </div>

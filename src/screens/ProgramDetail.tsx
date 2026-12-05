@@ -14,6 +14,8 @@ import { estimateMinutes } from '../lib/plan'
 import { startWorkout } from '../lib/workout'
 import { DownloadButton } from '../components/DownloadButton'
 import { IN_APP } from '../lib/appMode'
+import { programWeekLocked } from '../lib/limits'
+import { NEXT_TIER } from '../config/limits'
 
 export function ProgramDetail({ id }: { id: string }) {
   const t = useT()
@@ -21,7 +23,8 @@ export function ProgramDetail({ id }: { id: string }) {
   const p = PROGRAM_BY_ID[id]
   if (!p) return <div><Header title="—" back="#/train" /><p className="text-muted">{t('empty')}</p></div>
   const plan = effectivePlan(s.membership)
-  const locked = !canProgram(p.plan, plan)
+  const weekLocked = !canProgram(p.plan, plan) ? false : programWeekLocked(p, s.sessions, plan) // free tier: week 1 only (config/limits.ts)
+  const locked = !canProgram(p.plan, plan) || weekLocked
   const active = s.activeProgramId === p.id
   const next = (s.programDay[p.id] ?? 0) % p.days.length
 
@@ -60,7 +63,9 @@ export function ProgramDetail({ id }: { id: string }) {
         <Button variant="outline" size="sm" className="mt-3" onClick={() => navigate(`/path/${p.ladder}`)}>{t('skillPaths')}: {LADDER_BY_ID[p.ladder].name}</Button>
       )}
 
-      {locked && IN_APP ? (
+      {weekLocked ? (
+        <button type="button" data-testid="limit-week" onClick={() => navigate('/membership')} className="mt-4 flex w-full items-center gap-2 rounded-2xl border border-gold/30 bg-gold/[0.06] px-4 py-3 text-left text-[13px] leading-snug text-gold"><Lock size={16} className="shrink-0" /> {t('limWeek', { p: t(`plan_${NEXT_TIER[plan] ?? 'pro'}`) })}</button>
+      ) : locked && IN_APP ? (
         <button type="button" data-testid="member-only" onClick={() => navigate('/membership')} className="mt-4 flex w-full items-center gap-2 rounded-2xl border border-gold/30 bg-gold/[0.06] px-4 py-3 text-left text-sm text-gold"><Lock size={16} /> {t('memberSoon')}</button>
       ) : locked ? (
         <Button variant="gold" className="mt-4 w-full" onClick={() => navigate('/membership')}><Lock size={16} /> {t('unlockWith', { p: t(`plan_${p.plan}`) })}</Button>

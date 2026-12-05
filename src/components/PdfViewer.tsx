@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowLeft, Loader2 } from 'lucide-react'
 import { useT } from '../i18n'
 
 /** In-app PDF reader for files saved inside the app (pdf.js, loaded only when needed). Nothing is written to the phone. */
-export function PdfViewer({ blob, title, onClose }: { blob: Blob; title: string; onClose: () => void }) {
+/** maxPages: Free preview shows only the first N pages (config/limits.ts); `note` explains why. */
+export function PdfViewer({ blob, title, onClose, maxPages, note }: { blob: Blob; title: string; onClose: () => void; maxPages?: number; note?: ReactNode }) {
   const t = useT()
   const host = useRef<HTMLDivElement>(null)
   const [pages, setPages] = useState(0)
@@ -23,7 +24,7 @@ export function PdfViewer({ blob, title, onClose }: { blob: Blob; title: string;
         const el = host.current!
         const width = el.clientWidth - 16
         const dpr = Math.min(2, window.devicePixelRatio || 1)
-        for (let i = 1; i <= doc.numPages && !dead; i++) {
+        for (let i = 1; i <= Math.min(doc.numPages, maxPages ?? doc.numPages) && !dead; i++) {
           const page = await doc.getPage(i)
           const vp0 = page.getViewport({ scale: 1 })
           const vp = page.getViewport({ scale: (width / vp0.width) * dpr })
@@ -41,7 +42,7 @@ export function PdfViewer({ blob, title, onClose }: { blob: Blob; title: string;
       }
     })()
     return () => { dead = true; document.body.style.overflow = '' }
-  }, [blob])
+  }, [blob, maxPages])
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', k)
@@ -58,6 +59,7 @@ export function PdfViewer({ blob, title, onClose }: { blob: Blob; title: string;
         {!pages && !err && <div className="mt-20 grid place-items-center text-white/60"><Loader2 className="animate-spin" /></div>}
         {err && <p className="m-4 rounded-xl border border-bad/30 bg-bad/10 p-3 text-[13px] text-bad">PDF could not be opened.</p>}
       </div>
+      {note && pages > 0 && <div className="border-t border-white/10 p-3 pb-[calc(env(safe-area-inset-bottom)+12px)]" data-testid="pdf-limit">{note}</div>}
     </div>,
     document.body,
   )

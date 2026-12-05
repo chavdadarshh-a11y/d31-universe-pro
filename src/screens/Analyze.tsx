@@ -8,7 +8,7 @@ import { BodyMap } from '../components/BodyMap'
 import { hashQuery, navigate } from '../lib/router'
 import { runAnalysis, HEADER_KEYS, D31_ANALYSIS_HEADERS } from '../lib/analyze'
 import { isLive } from '../lib/env'
-import { tryUse, useLimit } from '../lib/limits'
+import { spend, useLimit } from '../lib/limits'
 import { LimitHit } from '../components/LimitHit'
 import { COACH_CTX_KEY } from '../lib/ai/coach'
 import { fmtDate, speak, uid } from '../lib/util'
@@ -554,7 +554,7 @@ function FormCheck({ initialEx }: { initialEx: string }) {
     const typed = exText.trim()
     const want = typed ? resolveExercise(typed) : null
     if (typed && !want) { setErr(t('exNotFound', { x: typed })); return }
-    if (!tryUse('scans')) { setScanHit(true); return } // daily form-scan limit (config/limits.ts)
+    if (!(await spend('scans'))) { setScanHit(true); return } // daily form-scan limit (config/limits.ts)
     setScanHit(false)
     const exId = want?.id ?? ''
     const grip = want?.grip

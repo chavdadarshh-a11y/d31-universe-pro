@@ -9,7 +9,7 @@ import { TRIAL } from '../config/plans'
 import type { LimitKey } from '../config/limits'
 import type { StringKey } from '../i18n/strings'
 
-const MSG: Record<LimitKey, StringKey> = { scans: 'limScans', coach: 'limCoach', clips: 'limClips', pdfs: 'limPdfs' }
+const MSG: Record<LimitKey, StringKey> = { scans: 'limScans', coach: 'limCoach', clips: 'limClips', pdfs: 'limPdfs', photos: 'limPhotos' }
 
 /** Small, honest card shown ONLY when a daily limit is reached. No timers, no counters, no popups. */
 export function LimitHit({ kind, cap, className = '' }: { kind: LimitKey; cap: number; className?: string }) {

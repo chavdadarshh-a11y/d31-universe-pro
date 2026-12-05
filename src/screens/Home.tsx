@@ -1,11 +1,11 @@
-import { Lock, Play, Plus } from 'lucide-react'
+import { BookOpen, Lock, Play, Plus, ScanLine } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useApp, effectivePlan } from '../store/app'
 import { HERO_ROTATION } from '../data/gallery'
 import { useT } from '../i18n'
 import { Button, Badge } from '../components/ui'
 import { LogoMark, Wordmark } from '../components/Brand'
-import { HudTitle, Photo, mediaUrl, openClip } from '../components/hud'
+import { Photo, mediaUrl, openClip } from '../components/hud'
 import { programWeekLocked } from '../lib/limits'
 import { navigate } from '../lib/router'
 import { PROGRAM_BY_ID } from '../data/programs'
@@ -13,26 +13,30 @@ import { exOf, exName } from '../data/exercises'
 import { estimateMinutes } from '../lib/plan'
 import { startEmpty, startWorkout } from '../lib/workout'
 import { canProgram } from '../lib/entitlements'
-import { useKnowledge, visiblePosts } from '../lib/knowledge'
-import { PostPanels } from './Knowledge'
 import { IN_APP } from '../lib/appMode'
 import { OfferBanner } from '../components/OfferBanner'
-import { DailyPlanCard, NewPostCard, SetupCard } from '../components/Habits'
+import { DailyPlanCard, SetupCard } from '../components/Habits'
 import { QuickStartCard } from '../components/QuickStart'
 
-/** Darshan's Knowledge posts (auto-fed from Drive) as expanding panels. */
-function HomeKnowledge() {
+/** Two compact entry points (Home declutter, t207u): Darshan's posts and the form-check tools. */
+function HomeEntries() {
   const t = useT()
-  const { data, loading } = useKnowledge()
-  const posts = visiblePosts(data)
-  if (loading && !posts.length) return <div className="mt-6 h-[380px] animate-pulse rounded-[22px] border border-white/5 bg-white/[0.03]" />
-  if (!posts.length) return null
+  const tiles = [
+    { id: 'home-entry-knowledge', to: '/knowledge', icon: <BookOpen size={18} />, title: t('homeKBtn'), sub: t('homeKSub'), tone: 'text-gold border-gold/40 bg-gold/10' },
+    { id: 'home-entry-tools', to: '/analyze', icon: <ScanLine size={18} />, title: t('homeToolsBtn'), sub: t('homeToolsSub'), tone: 'text-cyan border-cyan/40 bg-cyan/10' },
+  ]
   return (
-    <section data-testid="home-knowledge">
-      <HudTitle action={<button className="text-[11px] font-semibold text-cyan" onClick={() => navigate('/knowledge')}>{t('seeAll')}</button>}>{t('knowledge')}</HudTitle>
-      <PostPanels posts={posts} />
-      <p className="mt-2 text-center text-[11px] text-dim">{t('ksHint')}</p>
-    </section>
+    <div className="mt-4 grid grid-cols-2 gap-2" data-testid="home-entries">
+      {tiles.map((x) => (
+        <button key={x.id} data-testid={x.id} onClick={() => navigate(x.to)} className="card flex min-h-[64px] items-center gap-2.5 p-3 text-left">
+          <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl border ${x.tone}`}>{x.icon}</span>
+          <span className="min-w-0">
+            <span className="block text-[13.5px] font-semibold leading-tight">{x.title}</span>
+            <span className="mt-0.5 block text-[11px] leading-snug text-muted">{x.sub}</span>
+          </span>
+        </button>
+      ))}
+    </div>
   )
 }
 
@@ -71,7 +75,6 @@ export function Home() {
         </div>
         <button onClick={() => navigate('/membership')}><Badge tone={plan === 'free' ? 'muted' : 'gold'}>{t(`plan_${plan}`)}</Badge></button>
       </div>
-      {!IN_APP && <p className="mt-3 text-center font-mono text-[10px] uppercase tracking-[0.2em] text-cyan/75">{t('taglinePosts')} {t('taglineLinks')} {t('taglineDrive')}</p>}
       <QuickStartCard />
       <OfferBanner />
 
@@ -125,11 +128,8 @@ export function Home() {
 
       {/* Daily plan sits below the marketing hero (compact; habits still work as a guest). */}
       <DailyPlanCard />
-      <NewPostCard />
       <SetupCard />
-
-      {/* Darshan's posts — the main content of Today */}
-      <HomeKnowledge />
+      <HomeEntries />
 
       <footer className="mt-8 flex items-center justify-center gap-2 pb-2 font-mono text-[9.5px] uppercase tracking-[0.3em] text-dim">
         <span className="h-px w-8 bg-gradient-to-r from-transparent to-gold/50" />D31.UNIVERSE · {t('byDarshan')}<span className="h-px w-8 bg-gradient-to-l from-transparent to-gold/50" />

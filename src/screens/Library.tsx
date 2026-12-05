@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { SlidersHorizontal, X, Plus, Lock } from 'lucide-react'
-import { useApp } from '../store/app'
+import { useApp, effectivePlan } from '../store/app'
 import { useT } from '../i18n'
 import { Badge, Button, Card, Chip, CHIP_COLORS, Empty, Header, Label, Sheet, Tabs } from '../components/ui'
 import { BodyThumb, BACK_IDS, FRONT_IDS } from '../components/BodyMap'
@@ -8,6 +8,7 @@ import { allExercises, exName, exOf } from '../data/exercises'
 import { LADDERS } from '../data/ladders'
 import { ClipThumb, Photo } from '../components/hud'
 import { ShootGallery } from '../components/Gallery'
+import { LIMITS } from '../config/limits'
 import { CustomExerciseSheet } from '../components/ExercisePicker'
 import { ladderStatus } from '../lib/training'
 import { hashQuery } from '../lib/router'
@@ -51,6 +52,7 @@ export function Library() {
   const lang = useApp((s) => s.lang)
   const customs = useApp((s) => s.customExercises)
   const sessions = useApp((s) => s.sessions)
+  const plan = useApp((st) => effectivePlan(st.membership))
   const [tab, setTab] = useState<'ex' | 'paths' | 'shoot' | 'kn'>(() => (hashQuery().get('tab') as 'paths') || 'ex')
   const [create, setCreate] = useState(false)
   const [q, setQ] = useState('')
@@ -82,7 +84,16 @@ export function Library() {
     <div>
       <Header title={t('navLibrary')} sub={t('librarySub')} />
       <Tabs value={tab} onChange={setTab} items={[{ id: 'ex', label: t('exercises') }, { id: 'paths', label: t('skillPaths') }, { id: 'shoot', label: t('galleryTab') }, { id: 'kn', label: t('learnTab') }]} />
-      {tab === 'shoot' && <ShootGallery />}
+      {tab === 'shoot' && (LIMITS[plan].shoot ? <ShootGallery /> : (
+        <div data-testid="shoot-locked" className="card mt-3 flex items-start gap-3 border-gold/30 p-4">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-gold/40 bg-gold/10 text-gold"><Lock size={17} /></span>
+          <div className="min-w-0 flex-1">
+            <div className="text-[14px] font-semibold leading-snug">{t('shootLocked')}</div>
+            <p className="mt-1 text-[12.5px] leading-snug text-muted">{t('shootLockedSub')}</p>
+            <button data-testid="shoot-plans" onClick={() => navigate('/membership')} className="mt-2 min-h-[36px] text-[13px] font-semibold text-gold">{t('limPlans')} →</button>
+          </div>
+        </div>
+      ))}
       {tab === 'paths' && (
         <div className="mt-3 space-y-3">
           <p className="text-[13px] leading-snug text-muted">{t('skillPathsSub')}</p>

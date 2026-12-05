@@ -36,6 +36,8 @@ function limLines(plan: PlanId, t: Tr): string[] {
     L.pdfs === null ? t('limLine_pdfsAll') : t('limLine_pdfs', { n: L.pdfs }),
     L.programWeeks === null ? t('limLine_weeksAll') : L.programWeeks === 1 ? t('limLine_week1') : t('limLine_weeks', { n: L.programWeeks }),
     L.videoPreviewSec === null ? t('limLine_videoAll') : t('limLine_video', { n: L.videoPreviewSec }),
+    t('limLine_photos', { n: L.photos }),
+    ...(L.shoot ? [t('limLine_shoot')] : []),
   ]
 }
 
@@ -55,6 +57,8 @@ function rows(t: (k: StringKey, v?: Record<string, string | number>) => string):
     { label: t('cmp_scans'), cells: PLAN_IDS.map((p) => String(LIMITS[p].scans)) as [Cell, Cell, Cell, Cell] },
     { label: t('cmp_coachQ'), cells: PLAN_IDS.map((p) => String(LIMITS[p].coach)) as [Cell, Cell, Cell, Cell] },
     { label: t('cmp_clips'), cells: PLAN_IDS.map((p) => String(LIMITS[p].clips)) as [Cell, Cell, Cell, Cell] },
+    { label: t('cmp_photosDay'), cells: PLAN_IDS.map((p) => String(LIMITS[p].photos)) as [Cell, Cell, Cell, Cell] },
+    { label: t('cmp_shoot'), cells: PLAN_IDS.map((p) => LIMITS[p].shoot) as [Cell, Cell, Cell, Cell] },
     { label: t('cmp_video'), cells: PLAN_IDS.map((p) => (LIMITS[p].videoPreviewSec === null ? t('cmp_full') : t('cmp_firstSec', { n: LIMITS[p].videoPreviewSec! }))) as [Cell, Cell, Cell, Cell] },
     { label: t('cmp_progWeeks'), cells: PLAN_IDS.map((p) => (LIMITS[p].programWeeks === null ? t('cmp_full') : LIMITS[p].programWeeks === 1 ? t('cmp_weekN') : t('cmp_weeksN', { n: LIMITS[p].programWeeks! }))) as [Cell, Cell, Cell, Cell] },
     { label: t('cmp_photos'), cells: by('photos.compare') },

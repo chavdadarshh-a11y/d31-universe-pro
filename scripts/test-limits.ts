@@ -11,7 +11,7 @@ const mem = new Map<string, string>()
 
 // --- config: Free values are exactly what Darshan approved
 const F = LIMITS.free
-ok(F.scans === 3 && F.coach === 3 && F.clips === 2 && F.pdfs === 1 && F.pdfPreviewPages === 2 && F.videoPreviewSec === 20 && F.programWeeks === 1, 'Free: 3 scans, 3 Coach, 2 clips, 1 full PDF (+2 preview pages), 20 s video, week 1')
+ok(F.scans === 3 && F.coach === 3 && F.clips === 2 && F.pdfs === 3 && F.photos === 6 && !F.shoot && F.videoPreviewSec === 30 && F.programWeeks === 1, 'Free: 3 scans, 3 Coach, 2 clips, 3 full PDFs, 6 full photos, 30 s video preview, week 1 only, no shoot photos')
 ok(LIMITS.pro.scans === 10 && LIMITS.pro.coach === 15, 'Pro: 10 scans/day, 15 Coach questions/day')
 const order = ['free', 'pro', 'gold', 'platinum'] as const
 for (const k of ['scans', 'coach', 'clips'] as const) ok(order.every((p, i) => i === 0 || LIMITS[p][k] > LIMITS[order[i - 1]][k]), `${k}: every higher tier has a higher cap`)
@@ -26,7 +26,7 @@ ok([1, 2, 3].every(() => useOne(g, 'scans', 'free')) && !useOne(g, 'scans', 'fre
 ok(useOne(g, 'scans', 'pro') && leftOn(g, 'scans', 'pro') === 6, 'after upgrading to Pro the same day: cap is 10 (4 used after this, 6 left)')
 ok(useOne(g, 'coach', 'free') && useOne(g, 'coach', 'free') && useOne(g, 'coach', 'free') && !useOne(g, 'coach', 'free'), 'Free: 3 Coach questions, the 4th is blocked')
 ok(openItem(g, 'clips', 'a', 'free') && openItem(g, 'clips', 'b', 'free') && openItem(g, 'clips', 'a', 'free') && !openItem(g, 'clips', 'c', 'free') && !canOpen(g, 'clips', 'c', 'free'), 'Free: 2 different full clips; reopening the same clip is free; a 3rd is blocked')
-ok(openItem(g, 'pdfs', 'p1', 'free') && openItem(g, 'pdfs', 'p1', 'free') && !openItem(g, 'pdfs', 'p2', 'free'), 'Free: 1 full PDF per day (same PDF reopens), the next is preview only')
+ok(openItem(g, 'pdfs', 'p1', 'free') && openItem(g, 'pdfs', 'p1', 'free') && openItem(g, 'pdfs', 'p2', 'free') && openItem(g, 'pdfs', 'p3', 'free') && !openItem(g, 'pdfs', 'p4', 'free'), 'Free: 3 full PDFs per day (same PDF reopens free), the 4th is a locked preview')
 ok(openItem(g, 'pdfs', 'p2', 'gold') && canOpen(g, 'pdfs', 'p9', 'gold'), 'Golden: PDFs have no daily cap')
 ok(useOne('user-1', 'scans', 'free') && leftOn('user-1', 'scans', 'free') === 2, 'counters are per account (another account starts fresh)')
 const tomorrow = new Date(Date.now() + 86400000)
@@ -66,5 +66,24 @@ ok(/bodyUnset: \['age', 'heightCm', 'weightKg'\]/.test(st), 'new profile marks a
 const ob = rd('src/screens/Onboarding.tsx')
 ok(/bodyUnset\?\.includes\('age'\) \? NaN/.test(ob) && /agePh/.test(ob) && /heightPh/.test(ob) && /weightPh/.test(ob), 'onboarding shows empty age / height / weight with placeholders')
 
+
+// shoot photos are Platinum-only (trial = Platinum); photo caps grow by tier
+ok(!LIMITS.pro.shoot && !LIMITS.gold.shoot && LIMITS.platinum.shoot, 'Darshan’s shoot photos: Platinum (and trial) only')
+ok(LIMITS.free.photos < LIMITS.pro.photos && LIMITS.pro.photos < LIMITS.gold.photos && LIMITS.gold.photos < LIMITS.platinum.photos, 'photo caps grow with each tier')
+// the server (migration 0016 tier_limit) must use exactly the same caps as the app
+{
+  const sql = rd('supabase/migrations/0016_usage_daily.sql')
+  let same = true
+  for (const key of ['scans', 'coach', 'clips', 'pdfs', 'photos'] as const) {
+    const m = sql.match(new RegExp(`when '${key}'\\s+then case p_plan (.*?) end\\n`))
+    if (!m) { same = false; continue }
+    for (const plan of ['free', 'pro', 'gold', 'platinum'] as const) {
+      const v = m[1].match(new RegExp(`when '${plan}' then (\\d+)`))
+      const server = v ? Number(v[1]) : null
+      if (server !== LIMITS[plan][key]) { same = false; console.log(`  mismatch ${key}/${plan}: server ${server} app ${LIMITS[plan][key]}`) }
+    }
+  }
+  ok(same, 'server caps (0016 tier_limit) match src/config/limits.ts')
+}
 console.log(failed ? `\n${failed} limit check(s) failed` : '\nAll limit checks passed')
 process.exit(failed ? 1 : 0)

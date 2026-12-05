@@ -202,7 +202,7 @@ function Cascade({ posts, lang, jump, sub, labels }: Props) {
         <button type="button" className="pc-arrow" aria-label={labels.prev} onClick={() => goTo(Math.round(target.current) - 1)}><ChevronUp size={18} /></button>
         <button type="button" className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 text-left" onClick={() => open(p0)} data-testid="kpost-open" aria-label={`${labels.open} #${p0.number}`}>
           <span className="sr-only" data-testid="ks-current">#{p0.number} {postTitle(p0, lang)}</span>
-          <div className="flex min-w-0 flex-1 items-center gap-2 font-mono text-[10.5px] text-muted"><span className="truncate">{sub(p0)}</span><span className="ml-auto shrink-0 text-dim">{mod(centre, n) + 1} / {n}</span></div>
+          <div className="flex min-w-0 flex-1 items-center gap-2 font-mono text-[10.5px] text-muted"><span className="line-clamp-2 leading-snug">{sub(p0)}</span><span className="ml-auto shrink-0 text-dim">{mod(centre, n) + 1} / {n}</span></div>
           <span className="pc-go" aria-hidden><ArrowUpRight size={18} /></span>
         </button>
         <button type="button" className="pc-arrow" aria-label={labels.next} onClick={() => goTo(Math.round(target.current) + 1)}><ChevronDown size={18} /></button>
@@ -243,7 +243,7 @@ function PostSwipe({ posts, lang, jump, sub, labels }: Props) {
       <div className="pc-cap">
         <button type="button" className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 text-left" onClick={() => open(p0)} data-testid="kpost-open" aria-label={`${labels.open} #${p0.number}`}>
           <span className="sr-only" data-testid="ks-current">#{p0.number} {postTitle(p0, lang)}</span>
-          <div className="flex min-w-0 flex-1 gap-2 font-mono text-[10.5px] text-muted"><span className="truncate">{sub(p0)}</span><span className="ml-auto text-dim">{cur + 1} / {posts.length}</span></div>
+          <div className="flex min-w-0 flex-1 gap-2 font-mono text-[10.5px] text-muted"><span className="line-clamp-2 leading-snug">{sub(p0)}</span><span className="ml-auto text-dim">{cur + 1} / {posts.length}</span></div>
           <span className="pc-go" aria-hidden><ArrowUpRight size={18} /></span>
         </button>
       </div>

@@ -180,7 +180,7 @@ ok('posts: Drive 511 and 599 are merged into #507 / #508 (shown once); clashing 
 {
   const { ctx, p } = await newPage({ fn: seed(), arg: { profile: { ...PROFILE_BAD, age: 30, heightCm: 175, weightKg: 80 }, unit: 'kg', len: 'cm', lang: 'en' } })
   await p.emulateMedia({ reducedMotion: 'no-preference' })
-  await p.goto(BASE + '#/home', { waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => {})
+  await p.goto(BASE + '#/knowledge', { waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => {}) // the posts cascade lives on Knowledge (Home decluttered, t207u)
   await tid(p, 'ks-current').waitFor({ state: 'attached', timeout: 20000 }).catch(() => {})
   const first = await p.evaluate(() => { const s = document.querySelector('[data-testid="ks-current"]'); return s ? +(s.textContent.match(/#(\d+)/) || [])[1] : null })
   await p.waitForTimeout(1200)
@@ -286,17 +286,9 @@ ok('posts: Drive 511 and 599 are merged into #507 / #508 (shown once); clashing 
   const m = +(mins.match(/~(\d+)/) || [])[1]
   ok('daily plan: 4–5 exercises, 10–15 min', items >= 4 && items <= 5 && m >= 10 && m <= 15, `${items} items, ${mins}`)
   ok('streak starts at 0 for a new visitor (no fake number)', (await tid(p, 'streak-n').innerText()) === '0')
-  // newest post card
-  const newest = await tid(p, 'new-post').getAttribute('data-post').catch(() => null)
-  const igNums = shown.filter((x) => x.ig && !x.locked).map((x) => x.number)
-  const nFiles = (mp) => Object.values(mp || {}).reduce((a, xs) => a + xs.length, 0)
-  const withFiles = feed.posts.filter((x) => !x.empty && (x.cover || x.photos?.length || nFiles(x.pdfs) || nFiles(x.videos))).map((x) => x.number)
-  // untitled Drive folders ("599. ...") are skipped so Today never shows "#599 · #599"
-  const titled = feed.posts.filter((x) => withFiles.includes(x.number) && ((x.title || '').trim() || x.meta?.title?.en)).map((x) => x.number)
-  // Instagram block leads: the newest Instagram post (#509) is the Latest card; without one, the newest titled Drive post
-  const want = igNums.length ? Math.max(...igNums) : titled.length ? Math.max(...titled) : Math.max(...withFiles)
-  ok('newest titled D31 post (newest Instagram post #509) is highlighted on Today', newest !== null && +newest === want, `card #${newest}, expected #${want}`)
-  ok('Today latest-post card never repeats the number as a title', !/#(\d+) · #\1\b/.test(await tid(p, 'new-post').innerText().catch(() => '')))
+  // decluttered Today (t207u): hero, daily plan + streak, quick start, First 131 banner and two entry points only
+  ok('Today is decluttered: no posts cascade / latest-post card, two entry points', (await tid(p, 'home-knowledge').count()) === 0 && (await tid(p, 'new-post').count()) === 0 && (await tid(p, 'home-entries').locator('button').count()) === 2)
+  ok('Today keeps hero, daily plan and streak', (await tid(p, 'today-hero').count()) === 1 && (await tid(p, 'daily-plan').count()) === 1 && (await tid(p, 'streak-chip').count()) === 1)
   // Mark done → asks first (no instant streak) → Yes → streak 1; no login sheet on the first tap
   await tid(p, 'dp-done').click(); await p.waitForTimeout(600)
   ok('"Mark done" asks to confirm first (no instant streak)', (await tid(p, 'dp-confirm').count()) === 1 && (await tid(p, 'streak-n').innerText()) === '0')
@@ -459,7 +451,7 @@ ok('posts: Drive 511 and 599 are merged into #507 / #508 (shown once); clashing 
 // ── daily limits & 14-day wording: tested with the REAL caps (no bypass) ──
 {
   const { ctx, p } = await newPage({ fn: seed(), arg: { profile: { ...PROFILE_BAD, age: 30, heightCm: 175, weightKg: 80 }, unit: 'kg', len: 'cm', lang: 'en' } }, { real: true })
-  await ctx.addInitScript(() => { const d = new Date(), k = `d31-use:guest:${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; if (!sessionStorage.getItem('qa-lim')) { sessionStorage.setItem('qa-lim', '1'); localStorage.setItem(k, JSON.stringify({ scans: 3 })) } })
+  await ctx.addInitScript(() => { const d = new Date(), k = `d31-use:guest:${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; if (!sessionStorage.getItem('qa-lim')) { sessionStorage.setItem('qa-lim', '1'); localStorage.setItem(k, JSON.stringify({ scans: 3, pdfs: 3, photos: 6, ids: { pdfs: ['qa1', 'qa2', 'qa3'], photos: ['q1', 'q2', 'q3', 'q4', 'q5', 'q6'] } })) } })
   p.errs.length = 0
   await p.goto(BASE + '#/train/game/squatcheck', { waitUntil: 'domcontentloaded' }).catch(() => {}); await p.waitForTimeout(2000)
   await tid(p, 'motion-start').click().catch(() => {}); await p.waitForTimeout(700)
@@ -467,6 +459,21 @@ ok('posts: Drive 511 and 599 are merged into #507 / #508 (shown once); clashing 
   const lt = await tid(p, 'limit-scans').innerText().catch(() => '')
   ok('limits: prompt names the next tier (Pro) and says it resets', /3 scans used/i.test(lt) && /Pro/.test(lt) && /midnight/i.test(lt), lt.replace(/\n/g, ' | '))
   await p.screenshot({ path: `${OUT}/12-limit-scans.png` })
+  // PDFs: 3 opened today → the 4th shows the locked first-page preview (never a blank sheet)
+  await p.goto(BASE + '#/knowledge/501', { waitUntil: 'domcontentloaded' }).catch(() => {}); await p.waitForTimeout(2500)
+  await tid(p, 'tab-pdfs').click().catch(() => {}); await p.waitForTimeout(800)
+  await p.locator('[data-testid="k-file"] button').first().click().catch(() => {}); await p.waitForTimeout(1500)
+  ok('limits: 4th PDF of the day → locked preview with the limit prompt', (await tid(p, 'pdf-preview').count()) === 1 && (await tid(p, 'limit-pdfs').count()) === 1)
+  await p.screenshot({ path: `${OUT}/12-limit-pdfs.png` })
+  // photos: 6 opened today → the 7th shows the limit prompt instead of the photo
+  await p.goto(BASE + '#/knowledge/501', { waitUntil: 'domcontentloaded' }).catch(() => {}); await p.reload({ waitUntil: 'domcontentloaded' }).catch(() => {}); await p.waitForTimeout(2500)
+  await tid(p, 'tab-photos').click().catch(() => {}); await p.waitForTimeout(800)
+  await tid(p, 'k-photos').locator('button').first().click().catch(() => {}); await p.waitForTimeout(1200)
+  ok('limits: 7th full photo of the day → limit prompt in the viewer', (await tid(p, 'k-lightbox').count()) === 1 && (await tid(p, 'limit-photos').count()) === 1)
+  await p.screenshot({ path: `${OUT}/12-limit-photos.png` })
+  // Darshan's shoot photos: Platinum (and trial) only → a Free guest sees the locked card
+  await p.goto(BASE + '#/library?tab=shoot', { waitUntil: 'domcontentloaded' }).catch(() => {}); await p.reload({ waitUntil: 'domcontentloaded' }).catch(() => {}); await p.waitForTimeout(1500)
+  ok('shoot photos: Free sees the locked Platinum card', (await tid(p, 'shoot-locked').count()) === 1)
   await p.goto(BASE + '#/membership', { waitUntil: 'domcontentloaded' }).catch(() => {}); await p.waitForTimeout(1500)
   const body = await p.evaluate(() => document.body.innerText)
   ok('membership: no "unlimited" wording anywhere', !/unlimited/i.test(body))

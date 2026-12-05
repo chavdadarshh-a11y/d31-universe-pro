@@ -278,5 +278,56 @@ ok(blocked, 'reminder_time must be HH:MM')
   ok(bad.rows[0].r.ok === false, 'grant length must be at least 1 day')
 }
 
+
+// v4.6.1 (0016): daily limits counted on the server (usage_daily + use_limit)
+{
+  const D = '44444444-4444-4444-4444-444444444444', E = '55555555-5555-5555-5555-555555555555'
+  await db.exec(`insert into auth.users (id, email) values ('${D}', 'd@x.in'), ('${E}', 'e@x.in')`)
+  const use = (u, k, item) => as(u, () => db.query(`select public.use_limit('${k}', ${item ? `'${item}'` : 'null'}) r`)).then((x) => x.rows[0].r)
+  // D is on the signup trial (Platinum caps)
+  ok((await use(D, 'scans')).cap === 50 && (await use(D, 'scans')).used === 2, 'trial account: Platinum scan cap (50), counter increments')
+  ok((await use(D, 'pdfs', 'p1')).cap === null, 'trial account: PDFs have no daily cap')
+  // E is a Free account (trial removed)
+  await db.exec(`delete from public.user_trials where user_id = '${E}'; delete from public.subscriptions where user_id = '${E}'`)
+  const r = []
+  for (const id of ['a', 'b', 'c', 'd']) r.push(await use(E, 'pdfs', id))
+  ok(r[0].ok && r[1].ok && r[2].ok && r[2].used === 3, 'Free: 3 PDFs open per day')
+  ok(!r[3].ok && r[3].reason === 'limit' && r[3].cap === 3, 'Free: the 4th PDF is refused by the server')
+  const again = await use(E, 'pdfs', 'b')
+  ok(again.ok && again.again && again.used === 3, 'reopening a PDF already opened today is free')
+  for (let i = 0; i < 3; i++) await use(E, 'scans')
+  ok(!(await use(E, 'scans')).ok, 'Free: 4th scan refused (3/day)')
+  for (const id of ['1', '2']) await use(E, 'clips', id)
+  ok(!(await use(E, 'clips', '3')).ok, 'Free: 3rd full clip refused (2/day)')
+  for (let i = 0; i < 6; i++) await use(E, 'photos', `ph${i}`)
+  ok(!(await use(E, 'photos', 'ph9')).ok, 'Free: 7th full photo refused (6/day)')
+  ok((await use(E, 'nope')).reason === 'bad_key', 'unknown counter rejected')
+  // RLS + no direct writes
+  const own = await as(E, () => db.query('select count(*)::int c from public.usage_daily'))
+  ok(own.rows[0].c === 4, 'RLS: a user sees their own counters')
+  ok((await as(D, () => db.query(`select count(*)::int c from public.usage_daily where user_id = '${E}'`))).rows[0].c === 0, 'RLS: a user cannot see another user’s counters')
+  let w = false
+  try { await as(E, () => db.exec(`update public.usage_daily set used = 0 where user_id = '${E}'`)); w = (await db.query(`select max(used)::int m from public.usage_daily where user_id = '${E}'`)).rows[0].m > 0 } catch { w = true }
+  ok(w, 'a user cannot reset their own counters')
+  w = false
+  try { await as(E, () => db.exec(`insert into public.usage_daily (user_id, day, key, used) values ('${E}', current_date + 1, 'scans', 0)`)) } catch { w = true }
+  ok(w, 'a user cannot insert counter rows directly')
+  w = false
+  try { await as(E, () => db.exec(`delete from public.usage_daily where user_id = '${E}'`)); w = (await db.query(`select count(*)::int c from public.usage_daily where user_id = '${E}'`)).rows[0].c === 4 } catch { w = true }
+  ok(w, 'a user cannot delete their counters')
+  w = false
+  try { await asAnon(() => db.query(`select public.use_limit('scans')`)) } catch { w = true }
+  ok(w, 'anon cannot call use_limit')
+  w = false
+  try { const x = await asAnon(() => db.query('select count(*)::int c from public.usage_daily')); w = x.rows[0].c === 0 } catch { w = true }
+  ok(w, 'anon cannot read counters')
+  const today = await as(E, () => db.query('select public.usage_today() r'))
+  ok(today.rows[0].r.pdfs.used === 3 && today.rows[0].r.pdfs.items.length === 3, 'usage_today returns the user’s counts')
+  // upgrade mid-day: the same counter now has the higher cap
+  await db.exec(`insert into public.subscriptions (user_id, plan, status, source, current_period_end) values ('${E}', 'pro', 'active', 'razorpay', now() + interval '10 days')`)
+  const up = await use(E, 'pdfs', 'e')
+  ok(up.ok && up.cap === 5 && up.used === 4, 'after upgrading to Pro the PDF cap becomes 5 the same day')
+}
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll database checks passed')
 process.exit(failures ? 1 : 0)

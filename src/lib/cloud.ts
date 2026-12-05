@@ -83,9 +83,11 @@ export const cloud = {
     const st = useApp.getState()
     if (!supabase || !st.user) return
     const p = st.profile
+    const unset = new Set<string>(p.bodyUnset ?? [])
     const { error } = await supabase.from('profiles').upsert({
-      id: st.user.id, name: p.name, goal: p.goal, level: p.level, equipment: p.equipment, sex: p.sex, age: p.age,
-      height_cm: p.heightCm, weight_kg: p.weightKg, activity: p.activity, lang: st.lang,
+      id: st.user.id, name: p.name, goal: p.goal, level: p.level, equipment: p.equipment, sex: p.sex,
+      // fields the user never entered stay empty in the cloud (no 25 / 172 / 70 placeholders)
+      age: unset.has('age') ? null : p.age, height_cm: unset.has('heightCm') ? null : p.heightCm, weight_kg: unset.has('weightKg') ? null : p.weightKg, activity: p.activity, lang: st.lang,
     })
     if (error) warn('profile', error.message)
   },

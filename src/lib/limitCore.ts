@@ -6,7 +6,8 @@
 import { LIMITS, type LimitKey } from '../config/limits.ts'
 import type { PlanId } from '../types.ts'
 
-export type Day = Partial<Record<LimitKey, number>> & { ids?: Partial<Record<'clips' | 'pdfs', string[]>> }
+export type ItemKey = 'clips' | 'pdfs' | 'photos'
+export type Day = Partial<Record<LimitKey, number>> & { ids?: Partial<Record<ItemKey, string[]>> }
 
 export const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 export const storeKey = (scope: string, d = new Date()) => `d31-use:${scope}:${dayKey(d)}`
@@ -34,7 +35,7 @@ export function useOne(scope: string, key: LimitKey, plan: PlanId, d = new Date(
   return true
 }
 /** Clips / PDFs: reopening the same item the same day doesn't use another slot. */
-export function openItem(scope: string, key: 'clips' | 'pdfs', id: string, plan: PlanId, d = new Date()): boolean {
+export function openItem(scope: string, key: ItemKey, id: string, plan: PlanId, d = new Date()): boolean {
   const v = readDay(scope, d)
   const ids = v.ids?.[key] ?? []
   if (ids.includes(id)) return true
@@ -43,7 +44,7 @@ export function openItem(scope: string, key: 'clips' | 'pdfs', id: string, plan:
   writeDay(scope, { ...v, [key]: ids.length + 1, ids: { ...v.ids, [key]: [...ids, id] } }, d)
   return true
 }
-export function canOpen(scope: string, key: 'clips' | 'pdfs', id: string, plan: PlanId, d = new Date()): boolean {
+export function canOpen(scope: string, key: ItemKey, id: string, plan: PlanId, d = new Date()): boolean {
   const ids = readDay(scope, d).ids?.[key] ?? []
   const cap = capFor(key, plan)
   return ids.includes(id) || cap === null || ids.length < cap
@@ -56,4 +57,12 @@ export function programWeek(p: { id: string; daysPerWeek: number }, sessions: { 
 export function programWeekLocked(p: { id: string; daysPerWeek: number }, sessions: { programId?: string }[], plan: PlanId): boolean {
   const cap = LIMITS[plan].programWeeks
   return cap !== null && programWeek(p, sessions) > cap
+}
+
+/** Mirror a server answer (use_limit / usage_today) into the device cache so "N left" labels match the server. */
+export function setUsed(scope: string, key: LimitKey, used: number, items?: string[], d = new Date()) {
+  const v = { ...readDay(scope, d) }
+  v[key] = used
+  if (items && key !== 'scans' && key !== 'coach') v.ids = { ...v.ids, [key]: items }
+  writeDay(scope, v, d)
 }

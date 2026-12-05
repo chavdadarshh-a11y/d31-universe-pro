@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowLeft, Gauge, Lock, LockOpen, Maximize, Minimize, Minus, Pause, Play, Plus, Repeat, RotateCcw, RotateCw, SkipBack, SkipForward } from 'lucide-react'
 import { useT } from '../i18n'
-import { tryOpenItem, capOf, nextTier } from '../lib/limits'
+import { spendItem, capOf, nextTier } from '../lib/limits'
 import { navigate } from '../lib/router'
 import { LimitHit } from './LimitHit'
 
@@ -34,9 +34,9 @@ export function VideoPlayer() {
   useEffect(() => {
     const on = (e: Event) => setReq((e as CustomEvent<Req>).detail)
     // Darshan's exercise clips use the same player (looping by default)
-    const clip = (e: Event) => {
+    const clip = async (e: Event) => {
       const c = (e as CustomEvent<{ name: string; title: string; exId?: string }>).detail
-      if (!tryOpenItem('clips', c.name)) { setHit(true); return } // daily full-clip limit (config/limits.ts)
+      if (!(await spendItem('clips', c.name))) { setHit(true); return } // daily full-clip limit (server for accounts)
       const B = import.meta.env.BASE_URL || '/'
       setReq({
         loop: true,
@@ -49,8 +49,8 @@ export function VideoPlayer() {
       })
     }
     window.addEventListener('d31-player', on)
-    window.addEventListener('d31-clip', clip)
-    return () => { window.removeEventListener('d31-player', on); window.removeEventListener('d31-clip', clip) }
+    window.addEventListener('d31-clip', clip as EventListener)
+    return () => { window.removeEventListener('d31-player', on); window.removeEventListener('d31-clip', clip as EventListener) }
   }, [])
   if (hit) return createPortal(<ClipLimit onClose={() => setHit(false)} />, document.body)
   if (!req) return null

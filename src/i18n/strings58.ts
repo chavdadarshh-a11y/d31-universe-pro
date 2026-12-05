@@ -1,0 +1,47 @@
+/** v4.6.1 (t207u): photo limits, Platinum-only shoot photos, PDF lock card, decluttered Home entry points. Merged LAST. */
+export const en58 = {
+  limPhotos: 'Today’s {n} full photos used.',
+  limLine_photos: '{n} full post photos / day',
+  limLine_shoot: 'Darshan’s shoot photos',
+  cmp_photosDay: 'Full post photos / day',
+  cmp_shoot: 'Darshan’s shoot photos',
+  shootLocked: 'Darshan’s shoot photos are for Platinum members.',
+  shootLockedSub: 'Free-trial members see them too. Platinum also includes Darshan’s personal form review.',
+  pdfLockedTitle: 'Locked PDF',
+  limPdfCover: 'Preview: first page only.',
+  homeKBtn: 'Darshan’s posts',
+  homeKSub: 'Videos, PDFs & guides',
+  homeToolsBtn: 'Form check',
+  homeToolsSub: 'Smart tools & AI coach',
+}
+type K = keyof typeof en58
+export const hi58: Record<K, string> = {
+  limPhotos: 'आज की {n} फ़ुल फ़ोटो हो गईं.',
+  limLine_photos: 'हर दिन {n} पोस्ट फ़ोटो (फ़ुल)',
+  limLine_shoot: 'दर्शन की शूट फ़ोटो',
+  cmp_photosDay: 'पोस्ट फ़ोटो (फ़ुल) / दिन',
+  cmp_shoot: 'दर्शन की शूट फ़ोटो',
+  shootLocked: 'दर्शन की शूट फ़ोटो Platinum मेंबर्स के लिए हैं.',
+  shootLockedSub: 'फ़्री ट्रायल वाले भी देख सकते हैं. Platinum में दर्शन का पर्सनल फ़ॉर्म रिव्यू भी है.',
+  pdfLockedTitle: 'लॉक PDF',
+  limPdfCover: 'प्रीव्यू: सिर्फ़ पहला पेज.',
+  homeKBtn: 'दर्शन की पोस्ट',
+  homeKSub: 'वीडियो, PDF और गाइड',
+  homeToolsBtn: 'फ़ॉर्म चेक',
+  homeToolsSub: 'स्मार्ट टूल्स और AI कोच',
+}
+export const gu58: Record<K, string> = {
+  limPhotos: 'આજની {n} ફુલ ફોટો થઈ ગઈ.',
+  limLine_photos: 'દરરોજ {n} પોસ્ટ ફોટો (ફુલ)',
+  limLine_shoot: 'દર્શનની શૂટ ફોટો',
+  cmp_photosDay: 'પોસ્ટ ફોટો (ફુલ) / દિવસ',
+  cmp_shoot: 'દર્શનની શૂટ ફોટો',
+  shootLocked: 'દર્શનની શૂટ ફોટો Platinum મેમ્બર્સ માટે છે.',
+  shootLockedSub: 'ફ્રી ટ્રાયલવાળા પણ જોઈ શકે છે. Platinumમાં દર્શનનો પર્સનલ ફોર્મ રિવ્યૂ પણ છે.',
+  pdfLockedTitle: 'લૉક PDF',
+  limPdfCover: 'પ્રીવ્યૂ: ફક્ત પહેલું પેજ.',
+  homeKBtn: 'દર્શનની પોસ્ટ',
+  homeKSub: 'વીડિયો, PDF અને ગાઇડ',
+  homeToolsBtn: 'ફોર્મ ચેક',
+  homeToolsSub: 'સ્માર્ટ ટૂલ્સ અને AI કોચ',
+}

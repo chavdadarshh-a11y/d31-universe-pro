@@ -3,7 +3,7 @@ import { Beam } from '../components/Beam'
 import { createPortal } from 'react-dom'
 import { CheckCircle2, HardDriveDownload, BookOpen, ChevronLeft, ChevronRight, FileText, Film, Image as ImageIcon, Languages, Lock, PlayCircle, RefreshCw, X } from 'lucide-react'
 import { useApp, effectivePlan } from '../store/app'
-import { tryOpenItem, capOf } from '../lib/limits'
+import { spendItem, capOf } from '../lib/limits'
 import { LIMITS } from '../config/limits'
 import { LimitHit } from '../components/LimitHit'
 import { KNOWLEDGE_LANGS, UNLOCKS, passesFor, unlockPrice } from '../config/plans'
@@ -306,10 +306,35 @@ export function PackBar() {
   )
 }
 
+/** First page of a locked PDF, blurred at the bottom with a lock badge. If the cover can't load, a plain lock card shows instead. */
+function PdfCoverPreview({ id }: { id: string }) {
+  const t = useT()
+  const [bad, setBad] = useState(false)
+  return (
+    <div className="space-y-2">
+      <div className="dark-zone relative overflow-hidden rounded-xl border border-white/10 bg-white">
+        {bad ? (
+          <div className="grid h-40 place-items-center bg-[#0b1220] text-white/80"><div className="flex flex-col items-center gap-2"><Lock size={22} className="text-gold" /><span className="text-[13px] font-semibold">{t('pdfLockedTitle')}</span></div></div>
+        ) : (
+          <>
+            <img src={kImg(id, 1000)} alt="" referrerPolicy="no-referrer" onError={() => setBad(true)} className="max-h-[52vh] w-full object-cover object-top" />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#0b1220] to-transparent" />
+            <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full border border-gold/50 bg-black/70 px-2.5 py-1 text-[11.5px] font-semibold text-gold"><Lock size={12} /> {t('pdfLockedTitle')}</span>
+          </>
+        )}
+      </div>
+      {!bad && <p className="text-[12px] text-muted">{t('limPdfCover')}</p>}
+    </div>
+  )
+}
+
 function Lightbox({ photos, index, onClose }: { photos: KFile[]; index: number; onClose: () => void }) {
   const t = useT()
   const seenAi = useSeesBlurredPhotos()
   const [i, setI] = useState(index)
+  // daily full-photo limit (config/limits.ts → photos; counted on the server for accounts). Reopening a photo is free.
+  const [ok, setOk] = useState<boolean | null>(null)
+  useEffect(() => { let live = true; setOk(null); void spendItem('photos', photos[i].id).then((v) => live && setOk(v)); return () => { live = false } }, [i, photos])
   useEffect(() => {
     const on = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); if (e.key === 'ArrowRight') setI((x) => (x + 1) % photos.length); if (e.key === 'ArrowLeft') setI((x) => (x - 1 + photos.length) % photos.length) }
     window.addEventListener('keydown', on)
@@ -322,7 +347,7 @@ function Lightbox({ photos, index, onClose }: { photos: KFile[]; index: number; 
         <button onClick={onClose} aria-label={t('closeLbl')} className="grid h-10 w-10 place-items-center rounded-xl bg-white/10"><X size={20} /></button>
       </div>
       <div className="relative flex flex-1 items-center justify-center overflow-hidden px-2">
-        <PostImg key={photos[i].id} fileId={photos[i].id} seen={seenAi} src={kImg(photos[i].id, 1600)} alt={fileTitle(photos[i].name)} referrerPolicy="no-referrer" className="max-h-full max-w-full rounded-lg object-contain" />
+        {ok === false ? <div className="w-full max-w-[420px] px-2"><LimitHit kind="photos" cap={capOf('photos') ?? 0} className="bg-[#0b1220]" /></div> : ok && <PostImg key={photos[i].id} fileId={photos[i].id} seen={seenAi} src={kImg(photos[i].id, 1600)} alt={fileTitle(photos[i].name)} referrerPolicy="no-referrer" className="max-h-full max-w-full rounded-lg object-contain" />}
         {photos.length > 1 && <>
           <button aria-label={t('prevLbl')} onClick={() => setI((i - 1 + photos.length) % photos.length)} className="absolute left-2 grid h-11 w-11 place-items-center rounded-full bg-black/60 text-white"><ChevronLeft size={22} /></button>
           <button aria-label={t('nextLbl')} onClick={() => setI((i + 1) % photos.length)} className="absolute right-2 grid h-11 w-11 place-items-center rounded-full bg-black/60 text-white"><ChevronRight size={22} /></button>
@@ -330,7 +355,7 @@ function Lightbox({ photos, index, onClose }: { photos: KFile[]; index: number; 
       </div>
       <div className="flex items-center justify-between gap-2 p-3 pb-[calc(env(safe-area-inset-bottom)+14px)]">
         <span className="min-w-0 truncate text-[12.5px] text-white/70">{fileTitle(photos[i].name)}</span>
-        {(seenAi || !postPhotoBlurred(photos[i].id)) && <SaveBtn f={photos[i]} type="photo" />}
+        {ok && (seenAi || !postPhotoBlurred(photos[i].id)) && <SaveBtn f={photos[i]} type="photo" />}
       </div>
     </div>,
     document.body,
@@ -529,11 +554,10 @@ export function KnowledgePost({ id }: { id: string }) {
             {pdfs.files.map((f) => { const g = gate('pdf', f, pdfs.used); return <FileRow key={f.id} f={f} type="pdf" post={p.number} ukey={g.key} locked={g.locked} onLocked={() => g.key && setUnlock({ key: g.key, title: fileTitle(f.name), post: p.number })} icon={<FileText size={20} />} onOpen={async () => {
               const b = canOpenSaved(g.key) && dl.present[itemId('pdf', f.id)] ? await getBlob(itemId('pdf', f.id)).catch(() => undefined) : undefined
               if (b) { setPdf({ blob: b, title: fileTitle(f.name) }); return }
-              if (postOpen || tryOpenItem('pdfs', f.id)) { setView({ f, kind: 'pdf' }); return }
-              // daily full-PDF limit reached → preview only (config/limits.ts)
-              const src = kStream(f.id)
-              const blob = src ? await fetch(src).then((r) => (r.ok ? r.blob() : undefined)).catch(() => undefined) : undefined
-              if (blob) setPdf({ blob, title: fileTitle(f.name), maxPages: LIMITS[plan].pdfPreviewPages }); else setPdfPrev(f)
+              if (postOpen || (await spendItem('pdfs', f.id))) { setView({ f, kind: 'pdf' }); return }
+              // daily full-PDF limit reached → locked card with a first-page preview (config/limits.ts).
+              // Always the lightweight cover image (no PDF download), so the preview opens instantly and reliably.
+              setPdfPrev(f)
             }} /> })}
           </>
         ) : <Empty icon={<FileText size={26} />} text={t('kNoPdfs')} />)}
@@ -567,10 +591,7 @@ export function KnowledgePost({ id }: { id: string }) {
       <Sheet open={!!pdfPrev} onClose={() => setPdfPrev(null)} title={pdfPrev ? fileTitle(pdfPrev.name) : ''}>
         {pdfPrev && (
           <div className="space-y-3" data-testid="pdf-preview">
-            <div className="dark-zone overflow-hidden rounded-xl border border-white/10 bg-white">
-              <img src={kImg(pdfPrev.id, 1000)} alt="" referrerPolicy="no-referrer" className="w-full" />
-            </div>
-            <p className="text-[12px] text-muted">{t('limPdfPrev', { n: 1 })}</p>
+            <PdfCoverPreview id={pdfPrev.id} />
             <LimitHit kind="pdfs" cap={capOf('pdfs', plan) ?? 0} />
           </div>
         )}

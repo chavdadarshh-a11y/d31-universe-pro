@@ -9,7 +9,7 @@ import type { StringKey } from '../i18n/strings'
 import { Button, Card, Header, Label } from '../components/ui'
 import { MotionCam, type CamState, type FrameFn } from '../components/MotionCam'
 import { navigate } from '../lib/router'
-import { tryUse, useLimit } from '../lib/limits'
+import { spend, useLimit } from '../lib/limits'
 import { LimitHit } from '../components/LimitHit'
 import { sfx } from '../lib/sfx'
 import { cloud } from '../lib/cloud'
@@ -107,8 +107,9 @@ export function MotionPlay({ id }: { id: MotionId }) {
   const c = COLOR[id]
   const lim = useLimit('scans')
   const [hit, setHit] = useState(false)
-  const start = () => {
-    if (!tryUse('scans')) { setHit(true); setStage('ready'); return } // daily scan limit (config/limits.ts)
+  const start = async () => {
+    sfx.prime()
+    if (!(await spend('scans'))) { setHit(true); setStage('ready'); return } // daily scan limit (server for accounts)
     sfx.prime(); setHit(false); setResult(null); setRun((r) => r + 1); setStage('live')
   }
 

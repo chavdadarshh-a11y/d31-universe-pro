@@ -4,7 +4,7 @@ import { useApp } from '../store/app'
 import { useT } from '../i18n'
 import { Badge, Button, Header, Label } from '../components/ui'
 import { isLive } from '../lib/env'
-import { tryUse, useLimit } from '../lib/limits'
+import { spend, useLimit } from '../lib/limits'
 import { LimitHit } from '../components/LimitHit'
 import { exOf, exName } from '../data/exercises'
 import { askCoach, buildLogSummary, COACH_CTX_KEY, NEXT_HEADERS, profileLine, suggestNext, type CoachMsg, type CoachReply } from '../lib/ai/coach'
@@ -46,7 +46,7 @@ export default function Coach() {
   const send = async () => {
     const q = text.trim()
     if (!q || busy || !canAi) return
-    if (!tryUse('coach')) { setQHit(true); return } // daily Coach-question limit (config/limits.ts)
+    if (!(await spend('coach'))) { setQHit(true); return } // daily Coach-question limit (config/limits.ts)
     const list: CoachMsg[] = [...msgs, { role: 'user', text: q }]
     setMsgs(list); setText(''); setErr(null); setBusy('chat')
     try {
@@ -57,7 +57,7 @@ export default function Coach() {
 
   const plan = async () => {
     if (busy || !canAi || !log) return
-    if (!tryUse('coach')) { setQHit(true); return }
+    if (!(await spend('coach'))) { setQHit(true); return }
     setErr(null); setBusy('next'); setNext(null)
     try {
       const r = handle(await suggestNext(log, s.lang, profileLine(s.profile), text.trim() || undefined))

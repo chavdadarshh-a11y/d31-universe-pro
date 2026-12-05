@@ -34,6 +34,26 @@ await db.exec(`grant select, insert, update, delete on all tables in schema publ
 const A = '11111111-1111-1111-1111-111111111111'
 const B = '22222222-2222-2222-2222-222222222222'
 await db.exec(`insert into auth.users (id, email) values ('${A}', 'a@x.in'), ('${B}', 'b@x.in')`)
+// v4.6 (0015): every NEW account gets a 14-day full-access (Platinum-tier) trial AT SIGNUP, server-side
+{
+  const t0 = await db.query(`select plan, round(extract(epoch from ends_at - started_at) / 86400)::int d, (ends_at > now()) active from public.user_trials where user_id = '${A}'`)
+  ok(t0.rows.length === 1 && t0.rows[0].d === 14 && t0.rows[0].plan === 'platinum' && t0.rows[0].active, 'signup creates a 14-day Platinum-tier trial row for the new account')
+  ok((await db.query(`select public.current_plan('${A}') p`)).rows[0].p === 'platinum', 'a brand-new account is on full access (current_plan = platinum)')
+  ok((await db.query(`select source from public.subscriptions where user_id = '${A}'`)).rows[0].source === 'trial', 'the trial is recorded as source = trial')
+  const again = await as(A, () => db.query('select public.start_trial() r'))
+  ok(again.rows[0].r.ok === false && again.rows[0].r.reason === 'already_used', 'start_trial cannot restart the trial (once per account)')
+  let tb = false
+  try { await as(A, () => db.exec(`delete from public.user_trials where user_id = '${A}'`)); tb = (await db.query(`select count(*)::int c from public.user_trials where user_id = '${A}'`)).rows[0].c === 1 } catch { tb = true }
+  ok(tb, 'a user cannot delete their own trial to reset it')
+  tb = false
+  try { await as(A, () => db.exec(`insert into public.user_trials (user_id, plan, ends_at) values ('${A}', 'platinum', now() + interval '99 days') on conflict (user_id) do update set ends_at = excluded.ends_at`)) } catch { tb = true }
+  ok(tb, 'a user cannot write or extend their own trial')
+  // after 14 days the trial stops counting by itself
+  await db.exec(`update public.user_trials set started_at = now() - interval '15 days', ends_at = now() - interval '1 day' where user_id = '${A}'; update public.subscriptions set current_period_end = now() - interval '1 day' where user_id = '${A}'`)
+  ok((await db.query(`select public.current_plan('${A}') p`)).rows[0].p === 'free', 'day 15+: the account falls back to Free')
+  // keep the older flows below testing from a "no trial yet" state (accounts that existed before 0015)
+  await db.exec(`delete from public.user_trials where user_id in ('${A}', '${B}'); delete from public.subscriptions where user_id in ('${A}', '${B}')`)
+}
 ok((await db.query('select count(*)::int c from public.profiles')).rows[0].c === 2, 'profile auto-created on sign-up')
 ok((await db.query('select count(*)::int c from public.exercises')).rows[0].c >= 30, 'exercise seed loaded')
 
@@ -71,7 +91,7 @@ const r2 = await as(A, () => db.query('select public.start_trial() r'))
 ok(r2.rows[0].r.ok === false, 'user A cannot also take the trial')
 ok((await db.query('select public.launch_spots_left() n')).rows[0].n === 130, 'launch spots decrement to 130')
 const r3 = await as(B, () => db.query('select public.start_trial() r'))
-ok(r3.rows[0].r.ok === true, 'user B starts a 7-day trial')
+ok(r3.rows[0].r.ok === true, 'user B starts a 14-day trial')
 
 const fts = await db.query(`select count(*)::int c from public.search_d31_posts('handstand')`)
 ok(fts.rows[0].c >= 0, 'search_d31_posts RPC runs')
@@ -220,6 +240,7 @@ ok(blocked, 'reminder_time must be HH:MM')
   await db.exec(`insert into public.owner_emails (email) values ('a@x.in') on conflict do nothing`)
   const C = '33333333-3333-3333-3333-333333333333'
   await db.exec(`insert into auth.users (id, email) values ('${C}', 'c@x.in')`)
+  await db.exec(`delete from public.user_trials where user_id = '${C}'; delete from public.subscriptions where user_id = '${C}'`)
   const denied = await as(B, () => db.query(`select public.owner_grant_tier('${C}', 'platinum', 30) r`))
   ok(denied.rows[0].r.ok === false, 'non-owner cannot grant a tier')
   blocked = false

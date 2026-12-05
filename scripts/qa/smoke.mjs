@@ -48,9 +48,12 @@ const seed = (profile = PROFILE_BAD, unit = 'kg', len = 'cm', lang = 'en') => {
   }
 }
 const browser = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox', '--disable-dev-shm-usage'] })
-const newPage = async (init) => {
+const newPage = async (init, opts = {}) => {
   const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block',
     userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36' })
+  // Daily limits (config/limits.ts) are lifted ONLY for automated browsers that set this flag, so QA flows that open many
+  // clips / scans don't hit Free caps. The "daily limits" block below passes { real: true } and tests the real caps.
+  if (!opts.real) await ctx.addInitScript(() => { try { localStorage.setItem('d31-limits-bypass', '1') } catch { /* ignore */ } })
   if (init) await ctx.addInitScript(init.fn, init.arg)
   const p = await ctx.newPage()
   p.errs = []
@@ -450,6 +453,25 @@ ok('posts: Drive 511 and 599 are merged into #507 / #508 (shown once); clashing 
   }
   ok('email-link errors: page errors 0', p.errs.length === 0, p.errs.slice(0, 3).join(' | '))
   await p.screenshot({ path: `${OUT}/11-auth-link-expired.png` })
+  await ctx.close()
+}
+
+// ── daily limits & 14-day wording: tested with the REAL caps (no bypass) ──
+{
+  const { ctx, p } = await newPage({ fn: seed(), arg: { profile: { ...PROFILE_BAD, age: 30, heightCm: 175, weightKg: 80 }, unit: 'kg', len: 'cm', lang: 'en' } }, { real: true })
+  await ctx.addInitScript(() => { const d = new Date(), k = `d31-use:guest:${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; if (!sessionStorage.getItem('qa-lim')) { sessionStorage.setItem('qa-lim', '1'); localStorage.setItem(k, JSON.stringify({ scans: 3 })) } })
+  p.errs.length = 0
+  await p.goto(BASE + '#/train/game/squatcheck', { waitUntil: 'domcontentloaded' }).catch(() => {}); await p.waitForTimeout(2000)
+  await tid(p, 'motion-start').click().catch(() => {}); await p.waitForTimeout(700)
+  ok('limits: guest with 3 scans used → Squat Check start shows the limit prompt, camera does not open', (await tid(p, 'limit-scans').count()) === 1 && (await tid(p, 'motion-live').count()) === 0)
+  const lt = await tid(p, 'limit-scans').innerText().catch(() => '')
+  ok('limits: prompt names the next tier (Pro) and says it resets', /3 scans used/i.test(lt) && /Pro/.test(lt) && /midnight/i.test(lt), lt.replace(/\n/g, ' | '))
+  await p.screenshot({ path: `${OUT}/12-limit-scans.png` })
+  await p.goto(BASE + '#/membership', { waitUntil: 'domcontentloaded' }).catch(() => {}); await p.waitForTimeout(1500)
+  const body = await p.evaluate(() => document.body.innerText)
+  ok('membership: no "unlimited" wording anywhere', !/unlimited/i.test(body))
+  ok('membership: no "7-day" trial wording', !/7[- ]day/i.test(body))
+  ok('limits: page errors 0', p.errs.length === 0, p.errs.slice(0, 3).join(' | '))
   await ctx.close()
 }
 

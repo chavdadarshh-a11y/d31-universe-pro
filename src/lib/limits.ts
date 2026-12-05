@@ -47,8 +47,8 @@ export async function spend(key: LimitKey, plan: PlanId = currentPlan()): Promis
 /** Open a clip / PDF / photo. Reopening the same item the same day is free. */
 export async function spendItem(key: core.ItemKey, id: string, plan: PlanId = currentPlan()): Promise<boolean> {
   if (bypass()) return true
-  if (core.readDay(scope()).ids?.[key]?.includes(id)) return true
-  const r = await askServer(key, id)
+  const r = await askServer(key, id) // signed-in: the server decides (its list of today's items is the truth, not the device cache)
+  if (!r && core.readDay(scope()).ids?.[key]?.includes(id)) return true
   if (r) { const v = core.readDay(scope()); core.setUsed(scope(), key, r.used, r.ok ? [...new Set([...(v.ids?.[key] ?? []), id])] : v.ids?.[key]); bump(); return r.ok }
   const ok = core.openItem(scope(), key, id, plan); bump(); return ok
 }

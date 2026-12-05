@@ -1,0 +1,1 @@
+export{g as adoptSupabaseUser}from"./boot-hWdV8L42.js";

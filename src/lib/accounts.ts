@@ -153,7 +153,7 @@ export async function deleteAccount(): Promise<{ ok: boolean; error?: string }> 
   if (cur.provider === 'supabase' && supabase) {
     const { error } = await supabase.functions.invoke('delete-account', { body: {} })
     if (error) return { ok: false, error: error.message }
-    await supabase.auth.signOut().catch(() => undefined)
+    await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined)
   }
   localStorage.removeItem(dataKeyFor(cur.id))
   await wipeAccountDownloads(cur.id)

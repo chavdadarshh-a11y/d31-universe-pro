@@ -6,9 +6,11 @@
  *  3. Any other Drive post that would still share a number with an Instagram post is moved after the highest number.
  * Idempotent, and keyed by Drive folder id, so the 30-min Drive sync (which rewrites knowledge/posts.json) can never
  * undo it, reorder it or duplicate a post. Drive folders are never edited.
+ *  4. Darshan's coaching videos (config/coachPosts.ts) are added as posts after the highest Drive number.
  */
 import type { KPost } from './knowledge.ts'
 import { IG_POSTS, IG_RENUMBER, igPostUrl } from '../config/igPosts.ts'
+import { COACH_POSTS } from '../config/coachPosts.ts'
 
 const emptyMap = () => ({ en: [], hi: [], gu: [], all: [] })
 
@@ -33,8 +35,15 @@ export function applyIgOverlay(posts: KPost[]): KPost[] {
       out.push({ id: `ig-${g.number}`, number: g.number, title: g.title ?? '', rawName: `${g.number}. ${g.title ?? ''}`, cover: null, photos: [], pdfs: emptyMap(), videos: emptyMap(), meta, warnings: [], empty: false, ig })
     }
   }
+  // Darshan's coaching videos (pad boxing, client ladder / hurdle drills) from the "1Plus 10R Video" Drive folder,
+  // added as their own posts from the web copies in public/media/ig/ (config/coachPosts.ts). id 'ig-coach-…' → skipped above on a re-run.
+  for (const c of COACH_POSTS) {
+    const ig = { kind: c.kind, url: '', loop: true, video: true }
+    const meta = { title: { en: c.title }, description: { en: `${c.caption}\n\n${c.tags.map((t) => '#' + t).join(' ')}` } }
+    out.push({ id: `ig-coach-${c.number}`, number: c.number, title: c.title, rawName: `${c.number}. ${c.title}`, cover: null, photos: [], pdfs: emptyMap(), videos: emptyMap(), meta, warnings: [], empty: false, ig, coach: true })
+  }
   // any other Drive post still sharing a number (e.g. a new folder named 506): move it after the highest number
-  const seen = new Set<number>(), taken = new Set(IG_POSTS.map((g) => g.number))
+  const seen = new Set<number>(), taken = new Set([...IG_POSTS.map((g) => g.number), ...COACH_POSTS.map((c) => c.number)])
   let max = Math.max(0, ...out.map((p) => p.number).filter((n) => Number.isFinite(n)))
   return out.map((p) => {
     if (p.ig) { seen.add(p.number); return p }

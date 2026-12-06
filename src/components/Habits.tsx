@@ -32,7 +32,7 @@ export function NewPostCard() {
   const post = useMemo(() => {
     const list = visiblePosts(data).filter((p) => !p.locked).sort((a, b) => b.number - a.number)
     // Darshan's newest Instagram post (#501–#509 block, e.g. #509) leads; Drive-only numbers above it (#544+) are older posts renumbered for display
-    const ig = list.find((p) => p.ig && realTitle(p, lang))
+    const ig = list.find((p) => p.ig && !p.coach && realTitle(p, lang))
     if (ig) return ig
     // newest post that already has a title; an untitled Drive folder ("599. ...") never shows as "#599 · #599"
     return list.find((p) => realTitle(p, lang)) ?? list[0]

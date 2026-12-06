@@ -42,7 +42,7 @@ export function Home() {
   const dayIdx = program ? (s.programDay[program.id] ?? 0) % program.days.length : 0
   const day = program?.days[dayIdx]
   const locked = program ? !canProgram(program.plan, plan) : false
-  const name = s.profile.name || t('athleteLbl')
+  const name = s.profile.name || s.user?.name?.trim().split(/\s+/)[0] || t('athleteLbl') // the name typed at sign-up greets a new user too
 
   const start = () => {
     if (!program || !day) return

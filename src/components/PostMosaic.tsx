@@ -18,10 +18,10 @@ import { useT } from '../i18n'
  *    posts, or a justified row; thin black gaps, small radius
  *  • the grid keeps gliding upward on its own in slow motion and loops seamlessly; a touch / drag pauses it, it eases
  *    back in a moment after the finger lifts (OS "reduce motion" → no auto-scroll)
- *  • pinch (or − / +) zooms closer / further
+ *  • pinch (or − / +) scales the tiles smoothly (two fingers apart → bigger, together → smaller, clamped; the drift keeps running)
  *  • 1st tap: the post grows out of its tile to fill the screen (others fade), bottom gradient with name, number, tags;
  *    swipe ← → glides to the next post in slow motion
- *  • 2nd tap: open — the post's own video fullscreen (landscape when the video is horizontal), else the post page
+ *  • 2nd tap / double tap: open — the post's own video fullscreen (landscape when the video is horizontal), else the post page
  */
 
 // timings measured from the reference video (30 fps, optical flow): tile → fullscreen ≈ 0.55 s, details fade in staggered
@@ -111,7 +111,9 @@ function pack(ars: number[], W: number, target: number, gap: number) {
   return { boxes: out, height: Math.max(0, y - gap) }
 }
 
-const ZOOM = [86, 118, 168] // target COLUMN width (px): far · default (≈ 3 columns in view, like the reference) · close
+const COL_MIN = 64 // smallest column width (px) a pinch / − can reach
+const COL_MAX = 260 // biggest
+const COL_DEFAULT = 118 // default (≈ 3 columns in view, like the reference)
 const GAP = 3
 
 /** Sideways masonry: the vertical puzzle packer run on the transposed shapes, then turned back — so the posts stack in
@@ -121,17 +123,22 @@ function packSideways(ars: number[], H: number, target: number, gap: number) {
   return { boxes: t.boxes.map((b) => ({ x: b.y, y: b.x, w: b.h, h: b.w })), width: t.height }
 }
 
-type Props = { posts: KPost[]; lang: KLang; sub: (p: KPost) => string }
+/** embed = inside a scrolling page (Today / Library Learn): a fixed-height window instead of filling the screen down to the bottom bar. */
+type Props = { posts: KPost[]; lang: KLang; sub: (p: KPost) => string; embed?: boolean }
 
-export function PostMosaic({ posts: raw, lang, sub }: Props) {
+export function PostMosaic({ posts: raw, lang, sub, embed = false }: Props) {
   const t = useT()
   const seen = useSeesBlurredPhotos()
   const frame = useRef<HTMLDivElement>(null)
   const [frameH, setFrameH] = useState(560)
-  const [zoom, setZoom] = useState(1)
+  const [colW, setColW] = useState(COL_DEFAULT) // smooth tile size: pinch / − / + move it continuously between COL_MIN and COL_MAX
+  const colRef = useRef(COL_DEFAULT)
+  const [pinching, setPinching] = useState(false)
+  const wrap = useRef<HTMLDivElement>(null)
   const [tag, setTag] = useState('all')
   const [, bump] = useState(0)
-  const [focus, setFocus] = useState<{ i: number; from: DOMRect | null } | null>(null)
+  const [focus, setFocus] = useState<{ id: number; i: number; from: DOMRect | null } | null>(null)
+  const focusSeq = useRef(0)
   const [active, setActive] = useState<number | null>(null) // post whose tile is lifted into the overlay
   const onAr = useCallback((key: string, w: number, h: number) => { if (rememberAr(key, w, h)) bump((x) => x + 1) }, [])
 
@@ -145,24 +152,56 @@ export function PostMosaic({ posts: raw, lang, sub }: Props) {
     const el = frame.current
     if (!el) return
     const set = () => {
-      const top = el.getBoundingClientRect().top + window.scrollY
       const nav = document.querySelector('nav.nav-bar')?.getBoundingClientRect().height ?? 72
+      if (embed) { setFrameH(Math.max(380, Math.min(560, Math.round(window.innerHeight - nav - 150)))); return }
+      const top = el.getBoundingClientRect().top + window.scrollY
       setFrameH(Math.max(380, Math.round(window.innerHeight - top - nav - 10)))
     }
     set()
     window.addEventListener('resize', set)
     return () => window.removeEventListener('resize', set)
-  }, [])
+  }, [embed])
 
   const media = posts.map((p) => mediaOf(p, lang)!)
-  // a filtered tab with only a few posts would leave the frame mostly empty — give those tiles bigger columns
+  // Smooth tile size: the puzzle packer can only make whole numbers of tiles per column, so it is run for a few nearby
+  // targets and the layout whose real column width is closest to colW is scaled by the small remainder → every pinch
+  // step changes the tile size a little (never a jump), and the posts only regroup when a column count changes.
   const frameW = Math.max(300, (typeof window !== 'undefined' ? window.innerWidth : 412) - 24)
-  let packed = packSideways(media.map(arOf), frameH, ZOOM[zoom], GAP)
-  for (let t = ZOOM[zoom] * 1.5; packed.width < frameW && t < frameH * 2; t *= 1.5) packed = packSideways(media.map(arOf), frameH, t, GAP)
-  const { boxes, width } = packed
+  const ars = media.map(arOf)
+  let best: { boxes: { x: number; y: number; w: number; h: number }[]; width: number; r: number } | null = null
+  let bestScore = Infinity
+  for (const f of [0.62, 0.72, 0.82, 0.92, 1, 1.1, 1.22, 1.38, 1.56, 1.8]) {
+    const pk = packSideways(ars, frameH, colW * f, GAP)
+    if (!pk.boxes.length) continue
+    const cw = pk.boxes.reduce((a, b) => a + b.w, 0) / pk.boxes.length
+    const r = Math.max(0.7, Math.min(1.6, colW / cw))
+    const short = Math.max(0, frameW - pk.width * r) // a filtered tab with only a few posts must still fill the frame
+    const score = Math.abs(Math.log(r)) + short / 100
+    if (score < bestScore) { bestScore = score; best = { ...pk, r } }
+  }
+  const lay = best ?? { ...packSideways(ars, frameH, colW, GAP), r: 1 }
+  const gridH = Math.max(frameH, Math.round(frameH * lay.r))
+  const oy = lay.r < 1 ? (frameH - frameH * lay.r) / 2 : 0
+  const boxes = lay.boxes.map((b) => ({ x: b.x * lay.r, y: b.y * lay.r + oy, w: b.w * lay.r, h: b.h * lay.r }))
+  const width = lay.width * lay.r
   const loopW = width + GAP // one full copy; the second copy to the right makes the loop seamless
   const loopRef = useRef(0)
   loopRef.current = loopW
+  const gridHRef = useRef(frameH)
+  gridHRef.current = gridH
+  const loops = loopW > (frame.current?.clientWidth ?? 380) + 20
+  const loopsRef = useRef(false)
+  loopsRef.current = loops
+  // keep the spot under the fingers where it is while the tiles grow / shrink
+  const anchor = useRef<{ fx: number; fy: number; cx: number; cy: number } | null>(null)
+  useLayoutEffect(() => {
+    const a = anchor.current, el = frame.current
+    if (!a || !el) return
+    let sl = a.fx * loopW - a.cx
+    if (loopsRef.current) sl = ((sl % loopW) + loopW) % loopW
+    el.scrollLeft = Math.max(0, sl)
+    el.scrollTop = Math.max(0, a.fy * gridH - a.cy)
+  }, [colW, loopW, gridH])
   useEffect(() => { if (frame.current) frame.current.scrollLeft = 2 }, [tag]) // 2, not 0: 0 would trip the seam-wrap and jump a whole loop
 
   // ---- slow-motion sideways drift, right → left like a swipe (pauses while touched / while a post is open; OS reduce-motion → off) ----
@@ -218,19 +257,67 @@ export function PostMosaic({ posts: raw, lang, sub }: Props) {
     }
   }, [])
 
-  // pinch to zoom the grid
-  const pinch = useRef<{ d0: number; d: number } | null>(null)
-  const dist = (e: React.TouchEvent) => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY)
-  const onTouchStart = (e: React.TouchEvent) => { if (e.touches.length === 2) { const d = dist(e); pinch.current = { d0: d, d } } }
-  const onTouchMove = (e: React.TouchEvent) => { if (e.touches.length === 2 && pinch.current) pinch.current.d = dist(e) }
-  const onTouchEnd = () => {
-    const p = pinch.current
-    if (!p) return
-    pinch.current = null
-    const r = p.d / p.d0
-    if (r > 1.15) setZoom((z) => Math.min(ZOOM.length - 1, z + 1))
-    else if (r < 0.87) setZoom((z) => Math.max(0, z - 1))
+  // pinch to zoom: two fingers apart → bigger posts, together → smaller; continuous, clamped, never the browser's page zoom
+  const lastPinch = useRef(0)
+  const zoomTo = useCallback((next: number, cx: number, cy: number) => {
+    const el = frame.current
+    const n = Math.max(COL_MIN, Math.min(COL_MAX, next))
+    if (!el || Math.abs(n - colRef.current) < 0.05) return
+    const L = loopRef.current || 1
+    const sl = el.scrollLeft + cx
+    anchor.current = { fx: (loopsRef.current ? ((sl % L) + L) % L : sl) / L, fy: (el.scrollTop + cy) / (gridHRef.current || 1), cx, cy }
+    colRef.current = n
+    setColW(n)
+  }, [])
+  const tween = useRef(0)
+  const zoomStep = (k: number) => { // − / + buttons: the same smooth scaling, eased over ¼ s
+    cancelAnimationFrame(tween.current)
+    const a = colRef.current, b = Math.max(COL_MIN, Math.min(COL_MAX, a * k)), t0 = performance.now()
+    const el = frame.current
+    const cx = (el?.clientWidth ?? 380) / 2, cy = (el?.clientHeight ?? 500) / 2
+    setPinching(true)
+    const run = (now: number) => {
+      const u = Math.min(1, (now - t0) / 260), e = 1 - Math.pow(1 - u, 3)
+      zoomTo(a + (b - a) * e, cx, cy)
+      if (u < 1) tween.current = requestAnimationFrame(run); else setPinching(false)
+    }
+    tween.current = requestAnimationFrame(run)
   }
+  useEffect(() => {
+    const w = wrap.current
+    if (!w) return
+    let g: { d0: number; c0: number; cx: number; cy: number } | null = null
+    let raf = 0, want = 0
+    const dist = (t: TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY)
+    const end = () => { if (g) { g = null; lastPinch.current = Date.now(); setPinching(false) } }
+    const start = (e: TouchEvent) => {
+      if (e.touches.length === 2) {
+        cancelAnimationFrame(tween.current)
+        const r = frame.current?.getBoundingClientRect()
+        g = { d0: Math.max(10, dist(e.touches)), c0: colRef.current, cx: (e.touches[0].clientX + e.touches[1].clientX) / 2 - (r?.left ?? 0), cy: (e.touches[0].clientY + e.touches[1].clientY) / 2 - (r?.top ?? 0) }
+        lastPinch.current = Date.now()
+        setPinching(true)
+      } else if (g) end()
+    }
+    const move = (e: TouchEvent) => {
+      if (!g || e.touches.length !== 2) return
+      if (e.cancelable) e.preventDefault() // no browser page zoom
+      want = g.c0 * (dist(e.touches) / g.d0)
+      lastPinch.current = Date.now()
+      if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (g) zoomTo(want, g.cx, g.cy) })
+    }
+    const noGesture = (e: Event) => e.preventDefault() // iOS Safari pinch gestures
+    w.addEventListener('touchstart', start, { passive: true })
+    w.addEventListener('touchmove', move, { passive: false })
+    w.addEventListener('touchend', end, { passive: true })
+    w.addEventListener('touchcancel', end, { passive: true })
+    for (const n of ['gesturestart', 'gesturechange', 'gestureend']) w.addEventListener(n, noGesture)
+    return () => {
+      cancelAnimationFrame(raf)
+      w.removeEventListener('touchstart', start); w.removeEventListener('touchmove', move); w.removeEventListener('touchend', end); w.removeEventListener('touchcancel', end)
+      for (const n of ['gesturestart', 'gesturechange', 'gestureend']) w.removeEventListener(n, noGesture)
+    }
+  }, [zoomTo])
 
   const tile = (p: KPost, i: number, copy: 0 | 1) => {
     const m = media[i], b = boxes[i], ar = arOf(m), known = m.key in arMem
@@ -243,19 +330,18 @@ export function PostMosaic({ posts: raw, lang, sub }: Props) {
         data-orient={known ? orient(ar) : 'unknown'} data-ar={ar.toFixed(3)} data-src={m.still ?? ''} data-active={active === p.number ? '1' : undefined}
         aria-hidden={copy ? true : undefined} tabIndex={copy ? -1 : undefined} aria-label={copy ? undefined : `#${p.number} ${realTitle(p, lang)}`}
         style={{ transform: `translate3d(${b.x + copy * loopW}px,${b.y}px,0)`, width: b.w, height: b.h }}
-        onClick={(e) => { setActive(p.number); setFocus({ i, from: e.currentTarget.getBoundingClientRect() }) }}>
+        onClick={(e) => { if (Date.now() - lastPinch.current < 350) return; setActive(p.number); setFocus({ id: ++focusSeq.current, i, from: e.currentTarget.getBoundingClientRect() }) }}>
         {m.fileId ? <PostImg fileId={m.fileId} seen={seen} tag={false} src={m.still!} {...img} /> : <img src={m.still!} {...img} />}
         {hasVideo && !p.locked && <span className="pm-badge" aria-hidden><Play size={9} fill="currentColor" /></span>}
         {p.locked && <span className="pm-lock" aria-hidden><Lock size={13} /></span>}
       </button>
     )
   }
-  const loops = loopW > (frame.current?.clientWidth ?? 380) + 20
 
   return (
-    <div data-testid="post-mosaic" className="relative">
-      <div ref={frame} className="pm-frame dark-zone" data-testid="pm-frame" style={{ height: frameH }} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd}>
-        <div className="pm-grid" data-zoom={zoom} data-dim={focus ? '1' : undefined} style={{ height: frameH, width: loops ? loopW * 2 : width }}>
+    <div ref={wrap} data-testid="post-mosaic" data-embed={embed ? '1' : undefined} className="pm-wrap relative">
+      <div ref={frame} className="pm-frame dark-zone" data-testid="pm-frame" style={{ height: frameH, overflowY: gridH > frameH + 2 ? 'auto' : 'hidden' }}>
+        <div className="pm-grid" data-col={Math.round(colW)} data-dim={focus ? '1' : undefined} data-pinch={pinching ? '1' : undefined} style={{ height: gridH, width: loops ? loopW * 2 : width }}>
           {posts.map((p, i) => tile(p, i, 0))}
           {loops && posts.map((p, i) => tile(p, i, 1))}
         </div>
@@ -263,14 +349,15 @@ export function PostMosaic({ posts: raw, lang, sub }: Props) {
       {/* transparent top bar over the posts, like the reference: search + his hashtag tabs (+ zoom) */}
       <div className="pm-topbar" data-testid="pm-topbar">
         <button type="button" aria-label={t('kSearchPh')} data-testid="pm-search" className="pm-tb-icon"
-          onClick={() => { const i = document.querySelector<HTMLInputElement>('[data-testid="k-search"] input, input[data-testid="k-search"]'); i?.focus(); i?.scrollIntoView({ block: 'center', behavior: 'smooth' }) }}><Search size={17} /></button>
+          onClick={() => { const i = document.querySelector<HTMLInputElement>('[data-testid="k-search"] input, input[data-testid="k-search"]'); if (i) { i.focus(); i.scrollIntoView({ block: 'center', behavior: 'smooth' }) } else navigate('/knowledge') }}><Search size={17} /></button>
         <div className="pm-tabs" data-testid="pm-tabs">
           {tags.map((x) => <button key={x} type="button" data-testid={`pm-tag-${x}`} data-on={tag === x ? '1' : undefined} className="pm-tab" onClick={() => setTag(x)}>#{x}</button>)}
         </div>
-        <button type="button" aria-label="Zoom out" data-testid="pm-zoom-out" disabled={zoom === 0} onClick={() => setZoom((z) => Math.max(0, z - 1))} className="pm-tb-icon disabled:opacity-35"><Minus size={15} /></button>
-        <button type="button" aria-label="Zoom in" data-testid="pm-zoom-in" disabled={zoom === ZOOM.length - 1} onClick={() => setZoom((z) => Math.min(ZOOM.length - 1, z + 1))} className="pm-tb-icon disabled:opacity-35"><Plus size={15} /></button>
+        <button type="button" aria-label="Zoom out" data-testid="pm-zoom-out" data-col={Math.round(colW)} disabled={colW <= COL_MIN + 0.5} onClick={() => zoomStep(0.8)} className="pm-tb-icon disabled:opacity-35"><Minus size={15} /></button>
+        <button type="button" aria-label="Zoom in" data-testid="pm-zoom-in" disabled={colW >= COL_MAX - 0.5} onClick={() => zoomStep(1.25)} className="pm-tb-icon disabled:opacity-35"><Plus size={15} /></button>
       </div>
-      {focus && <Focus posts={posts} start={focus.i} from={focus.from} lang={lang} sub={sub} onAr={onAr} onIndex={(n) => setActive(n)} onClose={() => { setFocus(null); setActive(null) }} />}
+      {/* keyed per opening: a tap on a tile while the previous overlay is still closing opens the NEW post, and the old one's close timer can no longer shut it */}
+      {focus && <Focus key={focus.id} posts={posts} start={focus.i} from={focus.from} lang={lang} sub={sub} onAr={onAr} onIndex={(n) => setActive(n)} onClose={() => { setFocus((f) => (f && f.id === focus.id ? null : f)); setActive((a) => (focusSeq.current === focus.id ? null : a)) }} />}
     </div>
   )
 }
@@ -301,6 +388,7 @@ function Focus({ posts, start, from, lang, sub, onAr, onIndex, onClose }: FocusP
   const pushed = useRef(false)
   const closing = useRef(false)
   const dragEnd = useRef(0)
+  const mountAt = useRef(Date.now())
   const p = posts[i]
   const m = mediaOf(p, lang)!
 
@@ -441,7 +529,8 @@ function Focus({ posts, start, from, lang, sub, onAr, onIndex, onClose }: FocusP
   const st = (k: number): React.CSSProperties => ({ opacity: infoIn ? 1 : 0, transform: `translate3d(0,${infoIn ? 0 : 12}px,0)`, transition: `opacity 420ms ease ${infoIn ? 260 + k * 90 : 0}ms, transform 520ms ${OPEN_EASE} ${infoIn ? 260 + k * 90 : 0}ms` })
 
   return createPortal(
-    <div className="pm-focus dark-zone" role="dialog" aria-modal="true" aria-label={`#${p.number} ${title}`} data-testid="pm-focus" data-post={p.number} data-orient={orient(arOf(m))} data-glide={glide ? '1' : undefined} data-player={player ? '1' : undefined}>
+    <div className="pm-focus dark-zone" role="dialog" aria-modal="true" aria-label={`#${p.number} ${title}`} data-testid="pm-focus" data-post={p.number} data-orient={orient(arOf(m))} data-glide={glide ? '1' : undefined} data-player={player ? '1' : undefined} style={phase === 'leave' ? { pointerEvents: 'none' } : undefined}
+      onClick={(e) => { if (Date.now() - mountAt.current < 500 && !(e.target as HTMLElement).closest('button')) open() /* a quick second tap that misses the media layer still counts as a double tap */ }}>
       <div className="pm-focus-bg" style={{ opacity: shown ? 1 : 0, transition: `opacity ${phase === 'leave' ? CLOSE_MS : OPEN_MS}ms ease` }} />
       {prevPost && mediaOf(prevPost, lang)?.still && <img key={`bg${prevPost.id}`} src={mediaOf(prevPost, lang)!.still!} alt="" aria-hidden className="pm-focus-blur" style={{ opacity: glide?.run ? 0 : 0.6, transition: `opacity ${GLIDE_MS}ms ease` }} referrerPolicy="no-referrer" />}
       {m.still && <img key={`bg${p.id}`} src={m.still} alt="" aria-hidden className="pm-focus-blur" style={{ opacity: shown && !player && (!glide || glide.run) ? 0.6 : 0, transition: `opacity ${glide ? GLIDE_MS : OPEN_MS}ms ease` }} referrerPolicy="no-referrer" />}

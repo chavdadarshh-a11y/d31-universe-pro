@@ -181,22 +181,15 @@ ok('posts: Drive 511 and 599 are merged into #507 / #508 (shown once); clashing 
   const { ctx, p } = await newPage({ fn: seed(), arg: { profile: { ...PROFILE_BAD, age: 30, heightCm: 175, weightKg: 80 }, unit: 'kg', len: 'cm', lang: 'en' } })
   await p.emulateMedia({ reducedMotion: 'no-preference' })
   await p.goto(BASE + '#/home', { waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => {})
-  await tid(p, 'ks-current').waitFor({ state: 'attached', timeout: 20000 }).catch(() => {})
-  const first = await p.evaluate(() => { const s = document.querySelector('[data-testid="ks-current"]'); return s ? +(s.textContent.match(/#(\d+)/) || [])[1] : null })
-  await p.waitForTimeout(1200)
-  const cur = async () => p.evaluate(() => { const s = document.querySelector('[data-testid="ks-current"]'); return s ? +(s.textContent.match(/#(\d+)/) || [])[1] : null })
-  const seen = []
-  if (await tid(p, 'ks-current').count()) {
-    // pause autoplay by interacting, then walk with the ▼ (next) arrow
-    await p.locator('.pc-arrow').first().click(); await p.waitForTimeout(1700) // ▲ once: pauses autoplay
-    await p.locator('.pc-arrow').last().click(); await p.waitForTimeout(1700)
-    seen.push(await cur())
-    for (let i = 1; i < Math.min(vis.length, 12); i++) { await p.locator('.pc-arrow').last().click(); await p.waitForTimeout(1700); seen.push(await cur()) }
-  }
-  const asc = seen.every((n, i) => i === 0 || vis.indexOf(n) === vis.indexOf(seen[i - 1]) + 1)
-  ok('Today cascade: first card on open = lowest post number', first === vis[0], `first #${first}, expected #${vis[0]}`)
-  ok('Today cascade: ▼ goes to the very next number each time', asc && seen.length > 1, seen.join(' → '))
-  await p.screenshot({ path: `${OUT}/today-cascade.png` })
+  await tid(p, 'post-mosaic').waitFor({ state: 'attached', timeout: 20000 }).catch(() => {})
+  await p.waitForTimeout(1500)
+  // Today shows the same sideways mosaic as Knowledge (the old upward one-by-one cascade is gone)
+  const tilesHome = await p.$$eval('.pm-tile:not([data-copy])', (els) => els.map((e) => +e.dataset.tile))
+  const aiOut = [507, 510, 512, 513, 514, 516, 517, 518, 519, 520, 521, 522, 523, 525, 526, 528, 536, 538, 546]
+  ok('Today: posts mosaic (sideways, real media), no old cascade', tilesHome.length >= 30 && (await tid(p, 'ks-current').count()) === 0 && (await p.locator('.pc-arrow').count()) === 0, `${tilesHome.length} tiles`)
+  ok('Today mosaic: starts at the lowest post, no AI-poster posts', tilesHome[0] === vis[0] && !tilesHome.some((n) => aiOut.includes(n)), tilesHome.slice(0, 6).join(','))
+  ok('Today: latest-post card still there', /LATEST FROM DARSHAN/i.test(await p.evaluate(() => document.body.innerText)))
+  await p.screenshot({ path: `${OUT}/today-mosaic.png` })
   // detail next / prev
   await go(p, `#/knowledge/${vis[0]}`, 2500)
   ok(`#${vis[0]}: no "previous" at the first post`, (await tid(p, 'kpost-prev').count()) === 0)

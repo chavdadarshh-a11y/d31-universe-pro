@@ -37,11 +37,15 @@ const plural = (t: T, n: number, one: StringKey, many: StringKey) => t(n === 1 ?
 
 function counts(t: T, p: KPost, lang: KLang) {
   if (p.locked) return t('libSoon')
-  return [
-    plural(t, pick(p.videos, lang).files.length, 'kVideo1', 'kVideoN'),
-    plural(t, p.photos.length, 'kPhoto1', 'kPhotoN'),
-    plural(t, pick(p.pdfs, lang).files.length, 'kPdf1', 'kPdfN'),
-  ].join(' • ')
+  // a post that plays its own full video in the app (Instagram-style posts, coaching videos) counts it as a video,
+  // and shows only the parts it really has — never "0 Videos • 0 Photos • 0 PDFs"
+  const own = p.ig?.video ? 1 : 0
+  const parts: [number, string][] = [
+    [pick(p.videos, lang).files.length + own, plural(t, pick(p.videos, lang).files.length + own, 'kVideo1', 'kVideoN')],
+    [p.photos.length, plural(t, p.photos.length, 'kPhoto1', 'kPhotoN')],
+    [pick(p.pdfs, lang).files.length, plural(t, pick(p.pdfs, lang).files.length, 'kPdf1', 'kPdfN')],
+  ]
+  return (own ? parts.filter(([n]) => n > 0) : parts).map(([, x]) => x).join(' • ')
 }
 
 /** Post cards — used by the Knowledge screen and the Library "Learn" tab. */

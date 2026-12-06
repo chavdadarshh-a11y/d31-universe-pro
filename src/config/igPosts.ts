@@ -50,3 +50,8 @@ export const IG_RENUMBER: Record<string, number> = {
 export const IG_LEGACY_ALIAS: Record<string, number> = { '511': 507, '599': 508 }
 
 export const igPostUrl = (p: Pick<IgPost, 'kind' | 'shortcode'>) => (p.shortcode ? `https://www.instagram.com/${p.kind}/${p.shortcode}/` : '')
+
+/** Posts whose public/media/ig/<n>-t.jpg + <n>-t.mp4 exist: a still and a 3 s muted loop cut from the ORIGINAL Instagram
+ *  media at its true aspect ratio (reels 9:16 vertical, #504 / #507 horizontal). The Posts mosaic reads each item's real
+ *  orientation from these files (naturalWidth/Height, videoWidth/Height); the 16:9 <n>.jpg/.mp4 cascade loops stay as they are. */
+export const IG_TRUE_ASPECT: number[] = [503, 504, 505, 506, 507, 508, 509]

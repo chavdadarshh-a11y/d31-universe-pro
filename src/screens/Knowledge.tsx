@@ -22,6 +22,7 @@ import { Cover, CoverCard, useReveal } from '../components/PostCover'
 import { IgVideo } from '../components/IgLoop'
 import { IG_LEGACY_ALIAS } from '../config/igPosts'
 import { PostCascade } from '../components/PostCascade'
+import { PostMosaic } from '../components/PostMosaic'
 import { PostImg } from '../components/PostPhoto'
 import { postPhotoBlurred } from '../config/postBlur'
 import { useSeesBlurredPhotos } from '../lib/postBlur'
@@ -57,8 +58,8 @@ export function KnowledgeGrid({ query = '' }: { query?: string }) {
   if (!posts.length) return <Empty icon={<BookOpen size={28} />} text={q ? t('kNoMatch') : t('kNoPosts')} />
   return (
     <div data-testid="knowledge-grid">
-      {/* One place per post: empty query → the cascade only; while searching → the matching cards (title inside). */}
-      {!q && !asList ? <PostPanels posts={posts} jump /> : !q ? <PostList posts={posts} /> : (
+      {/* One place per post: empty query → the true-shape mosaic (Home keeps the cascade); while searching → the matching cards (title inside). */}
+      {!q && !asList ? <PostMosaic posts={posts} lang={lang} sub={(p) => counts(t, p, lang)} /> : !q ? <PostList posts={posts} /> : (
         <>
           <div className="label mb-2 mt-1" data-testid="k-results">{t('kResults')} · {posts.length}</div>
           <PostList posts={posts} />

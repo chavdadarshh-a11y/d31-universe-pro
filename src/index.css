@@ -797,3 +797,27 @@ html.light .sbx-glow { opacity: .7; }
 .ai-blur { filter: blur(14px) saturate(.85) !important; transform: scale(1.08); pointer-events: none; user-select: none; -webkit-user-drag: none; }
 .ai-blur-tag { position: absolute; top: 8px; right: 8px; z-index: 3; display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px; pointer-events: none;
   border: 1px solid rgba(247, 197, 72, .55); background: rgba(8, 12, 22, .82); color: #f7c548; font: 700 9.5px/1 var(--font-mono, ui-monospace, monospace); letter-spacing: .06em; text-transform: uppercase; }
+
+/* ---- Posts mosaic (src/components/PostMosaic.tsx): true-shape tiles, 2 px gaps, tap → zoom, tap again → open ---- */
+.pm-grid { position: relative; width: 100%; touch-action: pan-y; }
+.pm-tile { position: absolute; left: 0; top: 0; overflow: hidden; border-radius: 3px; background: #070a12; transition: transform .35s cubic-bezier(.2,.8,.2,1), width .35s cubic-bezier(.2,.8,.2,1), height .35s cubic-bezier(.2,.8,.2,1); -webkit-tap-highlight-color: transparent; }
+.pm-tile:active { filter: brightness(1.15); }
+.pm-img { width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; }
+.pm-soon { filter: blur(3px) brightness(.6); }
+.pm-none { display: grid; place-items: center; width: 100%; height: 100%; font-size: 26px; font-weight: 800; background: radial-gradient(circle at 30% 20%, rgba(34,211,238,.25), transparent 60%), radial-gradient(circle at 80% 90%, rgba(247,197,72,.2), transparent 55%), #070b14; }
+.pm-badge { position: absolute; top: 5px; right: 5px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 999px; color: #fff; background: rgba(4,6,12,.55); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.pm-lock { position: absolute; inset: 0; display: grid; place-items: center; color: #f7c548; }
+.pm-focus { position: fixed; inset: 0; z-index: 120; overflow: hidden; }
+.pm-focus-bg { position: absolute; inset: 0; background: #000; transition: opacity .3s ease; }
+.pm-focus-blur { position: absolute; inset: -40px; width: calc(100% + 80px); height: calc(100% + 80px); object-fit: cover; filter: blur(28px) brightness(.6) saturate(1.2); transition: opacity .35s ease; pointer-events: none; }
+.pm-focus-stage { position: absolute; inset: 0; touch-action: none; }
+.pm-focus-media { position: absolute; overflow: hidden; transform-origin: 0 0; border-radius: 0; background: #000; will-change: transform; -webkit-tap-highlight-color: transparent; }
+.pm-focus-info { position: absolute; left: 0; right: 0; bottom: 0; padding: 64px 18px calc(env(safe-area-inset-bottom) + 18px); background: linear-gradient(to top, rgba(0,0,0,.92) 0%, rgba(0,0,0,.7) 55%, transparent 100%); transition: opacity .3s ease .08s, transform .3s ease .08s; pointer-events: none; }
+.pm-focus-info button { pointer-events: auto; }
+.pm-num { font-family: var(--font-mono); font-weight: 800; font-size: 12px; letter-spacing: .12em; color: #f7c548; background: rgba(4,6,12,.8); border: 1px solid rgba(247,197,72,.5); border-radius: 999px; padding: 2px 9px; }
+.pm-chip { font-family: var(--font-mono); font-weight: 700; font-size: 10px; letter-spacing: .1em; color: #22d3ee; border: 1px solid rgba(34,211,238,.4); border-radius: 999px; padding: 1px 7px; background: rgba(4,6,12,.55); }
+.pm-focus-top { position: absolute; top: calc(env(safe-area-inset-top) + 12px); left: 12px; right: 12px; display: flex; justify-content: space-between; gap: 8px; transition: opacity .25s ease; z-index: 2; }
+.pm-round { display: inline-flex; align-items: center; justify-content: center; height: 38px; width: 38px; border-radius: 999px; color: #fff; background: rgba(4,6,12,.6); border: 1px solid rgba(255,255,255,.18); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.pm-side { position: absolute; top: 50%; margin-top: -19px; z-index: 2; }
+.pm-player { position: absolute; inset: 0; z-index: 3; background: #000; }
+@media (prefers-reduced-motion: reduce) { .pm-tile, .pm-focus-info, .pm-focus-bg, .pm-focus-blur { transition: none; } }

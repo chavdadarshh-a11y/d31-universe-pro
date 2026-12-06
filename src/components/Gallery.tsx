@@ -5,7 +5,7 @@ import { useApp } from '../store/app'
 import { useT } from '../i18n'
 import { Chip } from './ui'
 import { mediaUrl } from './hud'
-import { SHOOT as SHOOT_ALL, SHOOT_CATS, SHOOT_GALLERY_HIDE, shootName, type ShootCat, type ShootPhoto } from '../data/gallery'
+import { SHOOT as SHOOT_ALL, SHOOT_CATS, SHOOT_GALLERY_HIDE, shootName, shootTeaser, type ShootCat, type ShootPhoto } from '../data/gallery'
 import { exOf, exName } from '../data/exercises'
 import { navigate } from '../lib/router'
 import { libLocked } from '../config/library'
@@ -16,9 +16,32 @@ type GItem = ShootPhoto & { src?: string; video?: boolean; remote?: ShootRemote;
 const thumbSrc = (p: GItem) => p.src ?? mediaUrl(shootName(p.id), true)
 const fullSrc = (p: GItem) => p.src ?? mediaUrl(shootName(p.id))
 
-function Tile({ p, onOpen, onOwner, ownerLabel }: { p: GItem; onOpen: () => void; onOwner?: () => void; ownerLabel?: string }) {
+/** t249: a not-yet-released shoot photo — blurred thumb behind a gold/cyan "Launching soon" glass label (no full-size view). */
+export function ShootTeaser({ src, onTap, compact = false }: { src: string; onTap: () => void; compact?: boolean }) {
+  const t = useT()
   const [loaded, setLoaded] = useState(false)
-  const tile = (
+  return (
+    <span role="button" tabIndex={0} onClick={onTap} onKeyDown={(e) => { if (e.key === 'Enter') onTap() }} className="shoot-teaser" data-testid="shoot-teaser" aria-label={t('shootSoon')}>
+      <img src={src} alt="" aria-hidden loading="lazy" decoding="async" draggable={false} onLoad={() => setLoaded(true)} className={`shoot-teaser-img ${loaded ? 'opacity-100' : 'opacity-0'}`} />
+      <span className="shoot-teaser-veil" aria-hidden />
+      <span className="shoot-teaser-label">
+        <span className="shoot-teaser-kicker">{t('shootSoon')}</span>
+        {!compact && <span className="shoot-teaser-sub">D31 · {t('shootSoonSub')}</span>}
+      </span>
+    </span>
+  )
+}
+
+function Tile({ p, onOpen, onOwner, ownerLabel }: { p: GItem; onOpen: () => void; onOwner?: () => void; ownerLabel?: string }) {
+  const t = useT()
+  const showToast = useApp((s) => s.showToast)
+  const [loaded, setLoaded] = useState(false)
+  const teaser = shootTeaser(p.id) && !p.video
+  const tile = teaser ? (
+    <div className={`shoot-tile relative mb-2 block w-full overflow-hidden rounded-xl border border-gold/25 ${p.hidden ? 'opacity-40' : ''}`} style={{ aspectRatio: `${p.w} / ${p.h}` }} data-shoot-id={p.id} data-teaser="1">
+      <ShootTeaser src={thumbSrc(p)} onTap={() => showToast(t('shootSoonToast'))} />
+    </div>
+  ) : (
     <button onClick={onOpen} className={`shoot-tile group relative mb-2 block w-full overflow-hidden rounded-xl border border-white/[0.08] bg-white/[0.03] ${p.hidden ? 'opacity-40' : ''}`} style={{ aspectRatio: `${p.w} / ${p.h}` }} aria-label={p.title} data-shoot-id={p.id}>
       {p.video ? (
         <video src={p.src} muted loop playsInline autoPlay preload="metadata" onLoadedData={() => setLoaded(true)}
@@ -116,7 +139,9 @@ export function ShootGallery() {
     return owner ? merged : merged.filter((p) => !p.hidden) // the owner still sees hidden ones (dimmed) so they can be restored
   }, [remote, owner])
   const shown = useMemo(() => all.filter((p) => !p.hidden), [all])
-  const list = useMemo(() => (cat ? all.filter((p) => p.cat === cat) : all), [cat, all])
+  // t249: the visible "aura" photos lead, the "launching soon" teasers follow; only visible ones open full screen
+  const list = useMemo(() => { const l = cat ? all.filter((p) => p.cat === cat) : all; return [...l.filter((p) => !shootTeaser(p.id)), ...l.filter((p) => shootTeaser(p.id))] }, [cat, all])
+  const viewable = useMemo(() => list.filter((p) => !shootTeaser(p.id) || p.video), [list])
   const cols = useMemo(() => { // balanced 2-column masonry by height
     const c: { p: GItem; i: number }[][] = [[], []]; const h = [0, 0]
     list.forEach((p, i) => { const k = h[0] <= h[1] ? 0 : 1; c[k].push({ p, i }); h[k] += p.h / p.w })
@@ -168,10 +193,10 @@ export function ShootGallery() {
         {SHOOT_CATS.map((c) => <Chip key={c} active={cat === c} onClick={() => setCat(cat === c ? null : c)}>{t(`gcat_${c}`)} · {shown.filter((p) => p.cat === c).length}</Chip>)}
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2">
-        {cols.map((col, k) => <div key={k}>{col.map(({ p, i }) => <Tile key={p.id} p={p} onOpen={() => setOpen(i)}
+        {cols.map((col, k) => <div key={k}>{col.map(({ p }) => <Tile key={p.id} p={p} onOpen={() => setOpen(Math.max(0, viewable.indexOf(p)))}
           onOwner={owner ? () => ownerAct(p) : undefined} ownerLabel={p.hidden ? t('shootRestore') : t('shootDel')} />)}</div>)}
       </div>
-      {open !== null && <Viewer list={list} index={open} onIndex={setOpen} onClose={() => setOpen(null)} />}
+      {open !== null && viewable.length > 0 && <Viewer list={viewable} index={open} onIndex={setOpen} onClose={() => setOpen(null)} />}
     </div>
   )
 }

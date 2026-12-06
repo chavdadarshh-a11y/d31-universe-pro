@@ -181,22 +181,19 @@ ok('posts: Drive 511 and 599 are merged into #507 / #508 (shown once); clashing 
   const { ctx, p } = await newPage({ fn: seed(), arg: { profile: { ...PROFILE_BAD, age: 30, heightCm: 175, weightKg: 80 }, unit: 'kg', len: 'cm', lang: 'en' } })
   await p.emulateMedia({ reducedMotion: 'no-preference' })
   await p.goto(BASE + '#/home', { waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => {})
-  await tid(p, 'ks-current').waitFor({ state: 'attached', timeout: 20000 }).catch(() => {})
-  const first = await p.evaluate(() => { const s = document.querySelector('[data-testid="ks-current"]'); return s ? +(s.textContent.match(/#(\d+)/) || [])[1] : null })
-  await p.waitForTimeout(1200)
-  const cur = async () => p.evaluate(() => { const s = document.querySelector('[data-testid="ks-current"]'); return s ? +(s.textContent.match(/#(\d+)/) || [])[1] : null })
-  const seen = []
-  if (await tid(p, 'ks-current').count()) {
-    // pause autoplay by interacting, then walk with the ▼ (next) arrow
-    await p.locator('.pc-arrow').first().click(); await p.waitForTimeout(1700) // ▲ once: pauses autoplay
-    await p.locator('.pc-arrow').last().click(); await p.waitForTimeout(1700)
-    seen.push(await cur())
-    for (let i = 1; i < Math.min(vis.length, 12); i++) { await p.locator('.pc-arrow').last().click(); await p.waitForTimeout(1700); seen.push(await cur()) }
-  }
-  const asc = seen.every((n, i) => i === 0 || vis.indexOf(n) === vis.indexOf(seen[i - 1]) + 1)
-  ok('Today cascade: first card on open = lowest post number', first === vis[0], `first #${first}, expected #${vis[0]}`)
-  ok('Today cascade: ▼ goes to the very next number each time', asc && seen.length > 1, seen.join(' → '))
-  await p.screenshot({ path: `${OUT}/today-cascade.png` })
+  await tid(p, 'post-mosaic').waitFor({ state: 'attached', timeout: 20000 }).catch(() => {})
+  await p.waitForTimeout(1500)
+  // Today shows the same sideways mosaic as Knowledge (the old upward one-by-one cascade is gone)
+  const tilesHome = await p.$$eval('.pm-tile:not([data-copy])', (els) => els.map((e) => +e.dataset.tile))
+  const aiOut = [507, 510, 512, 513, 514, 516, 517, 518, 519, 520, 521, 522, 523, 525, 526, 528, 536, 538, 546]
+  ok('Today: posts mosaic (sideways, real media), no old cascade', tilesHome.length >= 30 && (await tid(p, 'ks-current').count()) === 0 && (await p.locator('.pc-arrow').count()) === 0, `${tilesHome.length} tiles`)
+  ok('Today mosaic: starts at the lowest post, no AI-poster posts', tilesHome[0] === vis[0] && !tilesHome.some((n) => aiOut.includes(n)), tilesHome.slice(0, 6).join(','))
+  await p.screenshot({ path: `${OUT}/today-mosaic.png` })
+  // t249: no − / + zoom buttons; a classy pinch hint appears once the posts are on screen (pinch / tap still work — see the touch test)
+  await tid(p, 'post-mosaic').scrollIntoViewIfNeeded().catch(() => {}); await p.waitForTimeout(900)
+  const hint = await p.evaluate(() => { const h = document.querySelector('[data-testid="post-mosaic"] [data-testid="pm-hint"]'); return h ? { wait: h.hasAttribute('data-wait'), text: h.textContent } : null })
+  ok('Today mosaic: no zoom buttons; "Pinch to zoom • Tap to view" hint shows on first view', (await p.locator('[data-testid="pm-zoom-in"],[data-testid="pm-zoom-out"]').count()) === 0 && !!hint && !hint.wait && /Pinch to zoom/.test(hint.text) && /Tap to view/.test(hint.text), JSON.stringify(hint))
+  ok('Today mosaic: hashtag filters + search kept', (await tid(p, 'pm-search').count()) === 1 && (await p.locator('[data-testid^="pm-tag-"]').count()) >= 2)
   // detail next / prev
   await go(p, `#/knowledge/${vis[0]}`, 2500)
   ok(`#${vis[0]}: no "previous" at the first post`, (await tid(p, 'kpost-prev').count()) === 0)
@@ -260,16 +257,17 @@ ok('posts: Drive 511 and 599 are merged into #507 / #508 (shown once); clashing 
   const { ctx, p } = await newPage() // brand-new visitor: no seed at all
   await p.goto(BASE, { waitUntil: 'networkidle', timeout: 45000 }).catch(() => {})
   await p.waitForTimeout(2000)
-  const land = await p.evaluate(() => ({ hash: location.hash, auth: !!document.querySelector('[data-testid="auth-form"]'), ob: !!document.querySelector('[data-testid="ob-create"],[data-testid="ob-guest"]'), plan: !!document.querySelector('[data-testid="daily-plan"]'), nav: !!document.querySelector('nav[aria-label="Main"]') }))
-  ok('new visitor lands on Today (#/home) with no login or setup wall', land.hash === '#/home' && !land.auth && !land.ob && land.plan && land.nav, JSON.stringify(land))
+  const land = await p.evaluate(() => ({ hash: location.hash, auth: !!document.querySelector('[data-testid="auth-form"]'), ob: !!document.querySelector('[data-testid="ob-create"],[data-testid="ob-guest"]'), hero: !!document.querySelector('[data-testid="today-hero"]'), nav: !!document.querySelector('nav[aria-label="Main"]') }))
+  ok('new visitor lands on Today (#/home) with no login or setup wall', land.hash === '#/home' && !land.auth && !land.ob && land.hero && land.nav, JSON.stringify(land))
   const first = await p.evaluate(() => {
     const hero = document.querySelector('[data-testid="today-hero"]')
-    const plan = document.querySelector('[data-testid="daily-plan"]')
-    if (!hero || !plan) return { ok: false }
-    const h = hero.getBoundingClientRect(), r = plan.getBoundingClientRect()
-    return { ok: true, heroTop: Math.round(h.top), planTop: Math.round(r.top), heroInView: h.top >= 0 && h.top < window.innerHeight * 0.5 && h.bottom > 80 }
+    if (!hero) return { ok: false }
+    const h = hero.getBoundingClientRect()
+    return { ok: true, heroTop: Math.round(h.top), heroInView: h.top >= 0 && h.top < window.innerHeight * 0.5 && h.bottom > 80, glass: hero.classList.contains('hero-tape') }
   })
-  ok('Today first screen: HI ATHLETE hero is visible at the top, above the daily plan', first.ok && first.heroInView && first.heroTop < first.planTop, JSON.stringify(first))
+  ok('Today first screen: HI ATHLETE hero (glass "tape" look) is visible at the top', first.ok && first.heroInView && first.glass, JSON.stringify(first))
+  // t249: Darshan crossed out "Start in one tap" and the daily Mobility plan card — both gone from Today; Train / Library still open from the tab bar
+  ok('Today: no "Start in one tap" card and no daily plan card (t249)', (await tid(p, 'quick-start').count()) === 0 && (await tid(p, 'daily-plan').count()) === 0)
   await p.screenshot({ path: `${SHOTS}/01-guest-today.png` })
   ok('setup card offers optional personalisation', (await tid(p, 'setup-card').count()) === 1)
   for (const r of ['#/train', '#/library', '#/analyze', '#/progress', '#/knowledge']) {
@@ -279,33 +277,11 @@ ok('posts: Drive 511 and 599 are merged into #507 / #508 (shown once); clashing 
     ok(`guest can open ${r} (no wall, no errors)`, !wall && p.errs.length === 0, p.errs.join(' | '))
   }
   await go(p, '#/home', 1500)
-  // daily plan (compact: expand to count exercises and see the reminder)
-  if (await tid(p, 'dp-toggle').count()) { await tid(p, 'dp-toggle').click(); await p.waitForTimeout(300) }
-  const items = await tid(p, 'daily-plan').locator('li').count()
-  const mins = await tid(p, 'daily-plan').locator('h2').innerText()
-  const m = +(mins.match(/~(\d+)/) || [])[1]
-  ok('daily plan: 4–5 exercises, 10–15 min', items >= 4 && items <= 5 && m >= 10 && m <= 15, `${items} items, ${mins}`)
-  ok('streak starts at 0 for a new visitor (no fake number)', (await tid(p, 'streak-n').innerText()) === '0')
-  // newest post card
-  const newest = await tid(p, 'new-post').getAttribute('data-post').catch(() => null)
-  const igNums = shown.filter((x) => x.ig && !x.coach && !x.locked).map((x) => x.number)
-  const nFiles = (mp) => Object.values(mp || {}).reduce((a, xs) => a + xs.length, 0)
-  const withFiles = feed.posts.filter((x) => !x.empty && (x.cover || x.photos?.length || nFiles(x.pdfs) || nFiles(x.videos))).map((x) => x.number)
-  // untitled Drive folders ("599. ...") are skipped so Today never shows "#599 · #599"
-  const titled = feed.posts.filter((x) => withFiles.includes(x.number) && ((x.title || '').trim() || x.meta?.title?.en)).map((x) => x.number)
-  // Instagram block leads: the newest Instagram post (#509) is the Latest card; without one, the newest titled Drive post
-  const want = igNums.length ? Math.max(...igNums) : titled.length ? Math.max(...titled) : Math.max(...withFiles)
-  ok('newest titled D31 post (newest Instagram post #509) is highlighted on Today', newest !== null && +newest === want, `card #${newest}, expected #${want}`)
-  ok('Today latest-post card never repeats the number as a title', !/#(\d+) · #\1\b/.test(await tid(p, 'new-post').innerText().catch(() => '')))
-  // Mark done → asks first (no instant streak) → Yes → streak 1; no login sheet on the first tap
-  await tid(p, 'dp-done').click(); await p.waitForTimeout(600)
-  ok('"Mark done" asks to confirm first (no instant streak)', (await tid(p, 'dp-confirm').count()) === 1 && (await tid(p, 'streak-n').innerText()) === '0')
-  await tid(p, 'dp-confirm-no').click(); await p.waitForTimeout(400)
-  ok('"Not yet" closes the question without counting', (await tid(p, 'dp-confirm').count()) === 0 && (await tid(p, 'streak-n').innerText()) === '0')
-  await tid(p, 'dp-done').click(); await p.waitForTimeout(400)
-  await tid(p, 'dp-confirm-yes').click(); await p.waitForTimeout(1600)
-  ok('confirmed "Mark done" → streak 1 and Done today', (await tid(p, 'streak-n').innerText()) === '1' && (await tid(p, 'done-today').count()) === 1)
-  ok('no login sheet on the first streak day (asks only from a 3-day streak)', (await tid(p, 'login-sheet').count()) === 0)
+  ok('Today: setup tile is tidy at full width on its own', await p.evaluate(() => { const b = document.querySelector('[data-testid="setup-card"]')?.getBoundingClientRect(); return !!b && b.width > 300 && !document.querySelector('[data-testid="setup-card"][data-compact]') }))
+  // the standalone "latest post" card is gone from Today (t243u): the posts live in the highlighted mosaic, newest post #509 included
+  ok('Today: no standalone "latest from Darshan" card', (await tid(p, 'new-post').count()) === 0 && !/LATEST FROM DARSHAN/i.test(await p.evaluate(() => document.body.innerText)))
+  const homeNums = await p.$$eval('[data-testid="home-knowledge"] .pm-tile:not([data-copy])', (els) => els.map((e) => +e.dataset.tile))
+  ok('Today: Darshan\'s posts (incl. #509) are in the posts mosaic', homeNums.includes(509) && homeNums.includes(501), `${homeNums.length} tiles`)
   // the login sheet itself: opened on purpose from the guest Coach card
   await go(p, '#/analyze/coach', 1500)
   ok('Coach (guest): clear sign-in card, no usable-looking text box', (await tid(p, 'coach-gate').count()) === 1 && (await tid(p, 'coach-input').count()) === 0)
@@ -323,31 +299,10 @@ ok('posts: Drive 511 and 599 are merged into #507 / #508 (shown once); clashing 
     // no Supabase in this build: the coach card says the coach is not on yet (no sign-in button, no dead text box)
     ok('Coach (no Supabase build): honest "not on yet" card, no sign-in button', (await tid(p, 'coach-gate').innerText()).length > 10, 'Supabase not configured')
   }
-  await go(p, '#/home', 1500)
-  if (!(await tid(p, 'dp-details').count()) && await tid(p, 'dp-toggle').count()) { await tid(p, 'dp-toggle').click(); await p.waitForTimeout(300) }
-  await p.screenshot({ path: `${SHOTS}/03-done-streak.png` })
-  // share card
-  await tid(p, 'share-open').click(); await p.waitForTimeout(2500)
-  const cv = await p.evaluate(() => { const c = document.querySelector('[data-testid="share-canvas"]'); if (!c) return null; const x = c.getContext('2d').getImageData(540, 1200, 1, 1).data; return { w: c.width, h: c.height, lit: x[0] + x[1] + x[2] > 60 } })
-  ok('share card renders 1080×1920 with real streak', cv && cv.w === 1080 && cv.h === 1920 && cv.lit, JSON.stringify(cv))
-  await p.screenshot({ path: `${SHOTS}/04-share-card.png` })
-  const png = await p.evaluate(() => document.querySelector('[data-testid="share-canvas"]')?.toDataURL('image/png'))
-  if (png) fs.writeFileSync(`${SHOTS}/share-card-full.png`, Buffer.from(png.split(',')[1], 'base64'))
-  await p.keyboard.press('Escape'); await p.waitForTimeout(400)
-  // reminder row
-  const note = await tid(p, 'reminder-note').innerText().catch(() => '')
-  ok('reminder row shows an honest note and a time picker', note.length > 20 && (await tid(p, 'reminder-time').count()) === 1, note.slice(0, 80))
-  // reload keeps streak; Progress counts it
-  await p.reload({ waitUntil: 'networkidle' }).catch(() => {}); await p.waitForTimeout(1500)
-  ok('streak survives reload (saved on the phone as guest)', (await tid(p, 'streak-n').innerText().catch(() => '')) === '1')
   await go(p, '#/progress', 1500)
-  const tile = await p.evaluate(() => { const c = document.querySelectorAll('main .grid.grid-cols-3 > .card')[2]; return c ? c.innerText.replace(/\n/g, ' ') : '' })
-  ok('Progress streak tile counts the Workout done day', /^1\b/.test(tile), tile)
+  ok('Progress opens for a guest with a 0 streak (no fake number)', /^0\b/.test(await p.evaluate(() => { const c = document.querySelectorAll('main .grid.grid-cols-3 > .card')[2]; return c ? c.innerText.replace(/\n/g, ' ') : '' })))
   await p.screenshot({ path: `${SHOTS}/05-progress.png` })
-  // undo
   await go(p, '#/home', 1200)
-  await tid(p, 'dp-undo').click(); await p.waitForTimeout(500)
-  ok('Undo removes today’s tap (streak back to 0)', (await tid(p, 'streak-n').innerText()) === '0')
   // setup flow (optional) → back on Today
   await tid(p, 'setup-open').click(); await p.waitForTimeout(800)
   for (let i = 0; i < 4; i++) { await tid(p, 'ob-next').last().click().catch(() => {}); await p.waitForTimeout(400) }
@@ -358,8 +313,8 @@ ok('posts: Drive 511 and 599 are merged into #507 / #508 (shown once); clashing 
   for (const l of ['hi', 'gu']) {
     await p.evaluate((l) => { const k = 'd31-pro-v1'; const st = JSON.parse(localStorage.getItem(k)); st.state.lang = l; localStorage.setItem(k, JSON.stringify(st)) }, l)
     await p.reload({ waitUntil: 'networkidle' }).catch(() => {}); await p.waitForTimeout(1500)
-    const raw = await p.evaluate(() => (document.querySelector('[data-testid="daily-plan"]')?.innerText || '').match(/\b(dp[A-Z]\w+|focus_\w+|rem[A-Z]\w+|streak[A-Z]\w+|ls[A-Z]\w+|sc[A-Z]\w+|in[A-Z][a-z]\w*)\b/g) || [])
-    ok(`Today ${l.toUpperCase()}: habit card fully translated`, raw.length === 0, raw.join(','))
+    const raw = await p.evaluate(() => (document.querySelector('[data-testid="today-hero"]')?.innerText || '').match(/\b(dp[A-Z]\w+|focus_\w+|rem[A-Z]\w+|streak[A-Z]\w+|ls[A-Z]\w+|sc[A-Z]\w+|in[A-Z][a-z]\w*)\b/g) || [])
+    ok(`Today ${l.toUpperCase()}: hero fully translated`, raw.length === 0, raw.join(','))
     await p.screenshot({ path: `${SHOTS}/06-today-${l}.png` })
   }
   ok('guest flow: page errors 0', p.errs.length === 0, p.errs.slice(0, 4).join(' | '))
@@ -399,9 +354,6 @@ ok('posts: Drive 511 and 599 are merged into #507 / #508 (shown once); clashing 
     ok('iPhone: Add to Home Screen steps sheet opens', (await tid(p, 'install-ios-steps').locator('li').count()) === 3)
     await p.screenshot({ path: `${SHOTS}/08-install-iphone.png` })
     await p.keyboard.press('Escape'); await p.waitForTimeout(300)
-    if (await tid(p, 'dp-toggle').count()) { await tid(p, 'dp-toggle').click(); await p.waitForTimeout(300) }
-    const note = await tid(p, 'reminder-note').innerText().catch(() => '')
-    ok('iPhone Safari: reminder explains Home Screen + iOS 16.4 (no broken button)', /16\.4/.test(note) && (await tid(p, 'reminder-btn').count()) === 0, note.slice(0, 90))
     await ctx.close()
   }
 }
@@ -487,6 +439,24 @@ ok('posts: Drive 511 and 599 are merged into #507 / #508 (shown once); clashing 
   ok('membership: no "unlimited" wording anywhere', !/unlimited/i.test(body))
   ok('membership: no "7-day" trial wording', !/7[- ]day/i.test(body))
   ok('limits: page errors 0', p.errs.length === 0, p.errs.slice(0, 3).join(' | '))
+  await ctx.close()
+}
+
+// ── t249: shoot photos for Platinum — ~35% strongest "aura" photos clear, the rest blurred "Launching soon" teasers
+{
+  const { ctx, p } = await newPage({ fn: () => { if (sessionStorage.getItem('qa-seeded')) return; sessionStorage.setItem('qa-seeded', '1'); localStorage.setItem('d31-pro-v1', JSON.stringify({ state: { onboarded: true, lang: 'en', membership: { plan: 'platinum', source: 'demo' } }, version: 5 })) }, arg: null })
+  await p.goto(BASE + '#/library?tab=shoot', { waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => {}); await p.waitForTimeout(2500)
+  const st = await p.evaluate(() => { const t = [...document.querySelectorAll('[data-shoot-id]')]; const soon = t.filter((e) => e.getAttribute('data-teaser') === '1'); const first = t.slice(0, 6).every((e) => e.getAttribute('data-teaser') !== '1'); return { n: t.length, soon: soon.length, first } })
+  const share = st.n ? (st.n - st.soon) / st.n : 0
+  ok('shoot (Platinum): ~35% clear "aura" photos lead, the rest are blurred "Launching soon" teasers', st.n > 50 && share > 0.3 && share < 0.4 && st.first, `${st.n - st.soon}/${st.n} clear`)
+  await p.locator('[data-teaser="1"] [data-testid="shoot-teaser"]').first().scrollIntoViewIfNeeded().catch(() => {})
+  await p.locator('[data-teaser="1"] [data-testid="shoot-teaser"]').first().click().catch(() => {}); await p.waitForTimeout(700)
+  ok('shoot: tapping a teaser shows "launches soon", no full-size photo', (await p.locator('[role="dialog"]').count()) === 0 && /launches soon/i.test(await p.evaluate(() => document.body.innerText)))
+  await p.waitForTimeout(3500)
+  await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(400)
+  await p.locator('[data-shoot-id]:not([data-teaser])').first().click().catch(() => {}); await p.waitForTimeout(900)
+  ok('shoot: a clear photo still opens full screen', (await p.locator('[role="dialog"] img').count()) >= 1)
+  ok('shoot: page errors 0', p.errs.length === 0, p.errs.slice(0, 3).join(' | '))
   await ctx.close()
 }
 

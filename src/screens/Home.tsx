@@ -17,8 +17,7 @@ import { useKnowledge, visiblePosts } from '../lib/knowledge'
 import { PostPanels } from './Knowledge'
 import { IN_APP } from '../lib/appMode'
 import { OfferBanner } from '../components/OfferBanner'
-import { DailyPlanCard, NewPostCard, SetupCard } from '../components/Habits'
-import { QuickStartCard } from '../components/QuickStart'
+import { SetupCard } from '../components/Habits'
 
 /** Darshan's Knowledge posts (auto-fed from Drive) as expanding panels. */
 function HomeKnowledge() {
@@ -31,7 +30,6 @@ function HomeKnowledge() {
     <section data-testid="home-knowledge">
       <HudTitle action={<button className="text-[11px] font-semibold text-cyan" onClick={() => navigate('/knowledge')}>{t('seeAll')}</button>}>{t('knowledge')}</HudTitle>
       <PostPanels posts={posts} />
-      <p className="mt-2 text-center text-[11px] text-dim">{t('ksHint')}</p>
     </section>
   )
 }
@@ -44,7 +42,7 @@ export function Home() {
   const dayIdx = program ? (s.programDay[program.id] ?? 0) % program.days.length : 0
   const day = program?.days[dayIdx]
   const locked = program ? !canProgram(program.plan, plan) : false
-  const name = s.profile.name || t('athleteLbl')
+  const name = s.profile.name || s.user?.name?.trim().split(/\s+/)[0] || t('athleteLbl') // the name typed at sign-up greets a new user too
 
   const start = () => {
     if (!program || !day) return
@@ -71,46 +69,46 @@ export function Home() {
         </div>
         <button onClick={() => navigate('/membership')}><Badge tone={plan === 'free' ? 'muted' : 'gold'}>{t(`plan_${plan}`)}</Badge></button>
       </div>
-      <QuickStartCard />
       <OfferBanner />
 
-      {/* HERO — first-screen marketing, same order as pre-9819015 */}
-      <section data-testid="today-hero" className="card hud-full neon-shadow relative mt-4 overflow-hidden !rounded-[24px]">
-        <div className="dark-zone scanlines holo-sweep relative min-h-[320px]">
-          <HeroRotator first={program?.media} alt={t('photoOf', { x: program?.name ?? 'D31' })} />
-          <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(4,6,12,0.55)_0%,rgba(4,6,12,0.05)_32%,rgba(4,6,12,0.35)_58%,rgba(4,6,12,0.97)_100%)]" />
-          <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(4,6,12,0.55),transparent_55%)]" />
+      {/* HERO — first-screen marketing. "Transparent tape" look (t249): frosted see-through glass, gold/cyan edge glow, bold type, one diagonal tape strip. */}
+      <section data-testid="today-hero" className="hero-tape relative mt-4 overflow-hidden rounded-[24px]">
+        <div className="dark-zone relative min-h-[320px] overflow-hidden rounded-[18px] m-[7px] mb-0">
+          <div className="hero-tape-photo absolute inset-0"><HeroRotator first={program?.media} alt={t('photoOf', { x: program?.name ?? 'D31' })} /></div>
+          <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(4,6,12,0.5)_0%,rgba(4,6,12,0)_30%,rgba(4,6,12,0.12)_55%,rgba(4,6,12,0.72)_100%)]" />
+          <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(4,6,12,0.5),transparent_55%)]" />
+          <div aria-hidden className="hero-tape-strip"><span>{'D31 // REAL BIOMECHANICS // NO GUESSWORK // '.repeat(4)}</span></div>
           <div className="absolute left-4 top-4 z-[2]">
-            <div className="font-mono text-[9.5px] uppercase tracking-[0.24em] text-gold/90">{t('scanLabel')} · {t('todayWorkout')}</div>
-            <h1 className="title-hud mt-1.5 text-[24px] leading-[1.05] text-frost drop-shadow-[0_2px_12px_rgba(0,0,0,0.8)]">{t('hello', { n: name })}</h1>
-            <p className="mt-1.5 inline-block max-w-[240px] rounded-md bg-[#04060c]/70 px-2 py-0.5 text-[12px] font-semibold text-cyan backdrop-blur">{t('heroKicker')}</p>
+            <div className="font-mono text-[9.5px] font-bold uppercase tracking-[0.28em] text-gold">{t('scanLabel')} · {t('todayWorkout')}</div>
+            <h1 className="hero-savage mt-1.5 text-[29px] leading-[1.02] text-white">{t('hello', { n: name })}</h1>
+            <p className="hero-glass-chip mt-2 inline-block max-w-[250px] rounded-md px-2 py-0.5 text-[12px] font-bold text-cyan">{t('heroKicker')}</p>
           </div>
           <div className="absolute inset-x-4 bottom-3 z-[2]">
             {program && day ? (
               <>
                 <div className="flex items-center gap-2">
-                  <span className="rounded-md border border-gold/50 bg-gold/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-gold">{dayIdx + 1}/{program.days.length}</span>
-                  <span className="truncate text-[12px] text-muted">{program.name} · ~{estimateMinutes(day.items)} {t('min')}</span>
+                  <span className="rounded-md border border-gold/60 bg-gold/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-gold shadow-[0_0_10px_-2px_rgba(247,197,72,0.7)]">{dayIdx + 1}/{program.days.length}</span>
+                  <span className="truncate text-[12px] font-medium text-frost/85">{program.name} · ~{estimateMinutes(day.items)} {t('min')}</span>
                 </div>
-                <h2 className="mt-1 truncate text-[22px] font-bold leading-tight">{day.name}</h2>
+                <h2 className="hero-savage-sub mt-1 truncate text-[25px] leading-tight text-white">{day.name}</h2>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {day.items.map((it, k) => { const ex = exOf(it.exId); return ex.clip ? (
-                    <button key={k} onClick={() => openClip({ name: ex.clip!, title: exName(ex, s.lang), exId: ex.id })} className="shrink-0 rounded-lg border border-gold/50 bg-[#04060c]/75 px-2 py-1 text-[11.5px] text-frost backdrop-blur shadow-[0_0_12px_-4px_rgba(247,197,72,0.7)]">
-                      <span className="text-gold">▶</span> {exName(ex, s.lang)} <span className="text-cyan/80">{it.sets}×{it.target ?? it.reps ?? `${it.secs}s`}</span>
+                    <button key={k} onClick={() => openClip({ name: ex.clip!, title: exName(ex, s.lang), exId: ex.id })} className="hero-glass-chip shrink-0 rounded-lg !border-gold/55 px-2 py-1 text-[11.5px] font-medium text-frost shadow-[0_0_12px_-4px_rgba(247,197,72,0.75)]">
+                      <span className="text-gold">▶</span> {exName(ex, s.lang)} <span className="text-cyan">{it.sets}×{it.target ?? it.reps ?? `${it.secs}s`}</span>
                     </button>
                   ) : (
-                    <span key={k} className="shrink-0 rounded-lg border border-cyan/20 bg-[#04060c]/70 px-2 py-1 text-[11.5px] text-frost/90 backdrop-blur">
-                      {exName(ex, s.lang)} <span className="text-cyan/80">{it.sets}×{it.target ?? it.reps ?? `${it.secs}s`}</span>
+                    <span key={k} className="hero-glass-chip shrink-0 rounded-lg px-2 py-1 text-[11.5px] font-medium text-frost">
+                      {exName(ex, s.lang)} <span className="text-cyan">{it.sets}×{it.target ?? it.reps ?? `${it.secs}s`}</span>
                     </span>
                   ) })}
                 </div>
               </>
             ) : (
-              <p className="text-[14px] text-frost/90">{t('noProgram')}</p>
+              <p className="text-[14px] font-medium text-frost">{t('noProgram')}</p>
             )}
           </div>
         </div>
-        <div className="flex gap-2 p-3">
+        <div className="relative z-[2] flex gap-2 p-3">
           {program && day ? (
             <Button className="flex-1" onClick={start} variant={locked ? 'gold' : 'primary'}>
               {locked ? <><Lock size={16} /> {IN_APP ? t('memberSoonShort') : t('unlockWith', { p: t(`plan_${program.plan}`) })}</> : <><Play size={16} fill="currentColor" /> {s.active ? t('resume') : t('start')}</>}
@@ -122,9 +120,7 @@ export function Home() {
         </div>
       </section>
 
-      {/* Daily plan sits below the marketing hero (compact; habits still work as a guest). */}
-      <DailyPlanCard />
-      <NewPostCard />
+      {/* optional setup prompt (shown only until set up) — full width on its own */}
       <SetupCard />
 
       {/* Darshan's posts — the main content of Today */}

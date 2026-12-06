@@ -21,7 +21,6 @@ import { KPreview } from '../components/KPreview'
 import { Cover, CoverCard, useReveal } from '../components/PostCover'
 import { IgVideo } from '../components/IgLoop'
 import { IG_LEGACY_ALIAS } from '../config/igPosts'
-import { PostCascade } from '../components/PostCascade'
 import { PostMosaic } from '../components/PostMosaic'
 import { PostImg } from '../components/PostPhoto'
 import { postPhotoBlurred } from '../config/postBlur'
@@ -63,7 +62,7 @@ export function KnowledgeGrid({ query = '', mosaic = false }: { query?: string; 
   return (
     <div data-testid="knowledge-grid">
       {/* One place per post: empty query → the true-shape mosaic on the Knowledge screen only (Library Learn + Home keep the cascade); while searching → the matching cards (title inside). */}
-      {!q && !asList ? (mosaic ? <PostMosaic posts={posts} lang={lang} sub={(p) => counts(t, p, lang)} /> : <PostPanels posts={posts} jump />) : !q ? <PostList posts={posts} /> : (
+      {!q && !asList ? <PostMosaic posts={posts} lang={lang} sub={(p) => counts(t, p, lang)} embed={!mosaic} /> : !q ? <PostList posts={posts} /> : (
         <>
           <div className="label mb-2 mt-1" data-testid="k-results">{t('kResults')} · {posts.length}</div>
           <PostList posts={posts} />
@@ -75,11 +74,11 @@ export function KnowledgeGrid({ query = '', mosaic = false }: { query?: string; 
   )
 }
 
-/** Knowledge posts on Today / Library / Knowledge: the 3D cascade of horizontal cover cards (see PostCascade). */
-export function PostPanels({ posts, jump = false }: { posts: KPost[]; jump?: boolean }) {
+/** Knowledge posts on Today: the same sideways mosaic as Knowledge / Library Learn (the old upward one-by-one cascade is gone). */
+export function PostPanels({ posts }: { posts: KPost[] }) {
   const t = useT()
   const lang = useApp((s) => s.lang) as KLang
-  return <PostCascade posts={posts} lang={lang} jump={jump} sub={(p) => counts(t, p, lang)} labels={{ open: t('kOpenPost'), prev: '‹', next: '›', hint: t('ksHint') }} />
+  return <PostMosaic posts={posts} lang={lang} sub={(p) => counts(t, p, lang)} embed glow />
 }
 
 /** Every post as a clean horizontal 16:9 card, title below, tilting in as it scrolls into view. */

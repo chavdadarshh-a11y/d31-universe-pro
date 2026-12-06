@@ -157,7 +157,7 @@ export function Onboarding({ editing = false, onDone, start }: { editing?: boole
         <Step title={t('obBody')} sub={t('obBodyOptional')}>
           <label className="block">
             <span className="label">{t('obName')}</span>
-            <input className="field mt-1.5" value={profile.name} onChange={(e) => setProfile({ name: e.target.value })} placeholder="Darshan" autoComplete="given-name" />
+            <input className="field mt-1.5" value={profile.name} onChange={(e) => setProfile({ name: e.target.value })} placeholder={user?.name?.trim().split(/\s+/)[0] || 'Aarav'} autoComplete="given-name" />
           </label>
           <div className="grid grid-cols-2 gap-2">
             {(['male', 'female'] as const).map((s) => (

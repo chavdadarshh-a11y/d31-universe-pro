@@ -799,6 +799,9 @@ html.light .sbx-glow { opacity: .7; }
   border: 1px solid rgba(247, 197, 72, .55); background: rgba(8, 12, 22, .82); color: #f7c548; font: 700 9.5px/1 var(--font-mono, ui-monospace, monospace); letter-spacing: .06em; text-transform: uppercase; }
 
 /* ---- Posts mosaic (src/components/PostMosaic.tsx), Knowledge screen only: true-shape tiles, thin black gaps, slow auto-scroll ---- */
+.pm-wrap { touch-action: pan-x pan-y; } /* two fingers never zoom the page: the mosaic handles the pinch itself */
+.pm-wrap[data-glow] { border-radius: 14px; }
+.pm-wrap[data-glow] .pm-frame { box-shadow: 0 0 0 1.5px rgba(247,197,72,.8), -8px 0 26px -10px rgba(34,211,238,.6), 8px 0 26px -10px rgba(247,197,72,.6), 0 0 34px -6px rgba(247,197,72,.35); }
 .pm-frame { position: relative; overflow-x: auto; overflow-y: hidden; background: #000; border-radius: 12px; touch-action: pan-x pan-y; overscroll-behavior: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .pm-frame::-webkit-scrollbar { display: none; }
 .pm-grid { position: relative; }
@@ -810,6 +813,7 @@ html.light .sbx-glow { opacity: .7; }
 .pm-tab { flex: none; font-size: 13px; font-weight: 700; color: rgba(255,255,255,.78); text-shadow: 0 1px 6px rgba(0,0,0,.7); padding: 4px 0; white-space: nowrap; }
 .pm-tab[data-on] { color: #f7c548; }
 .pm-tile { position: absolute; left: 0; top: 0; overflow: hidden; border-radius: 6px; background: #0b0d12; transition: transform .9s cubic-bezier(.45,0,.15,1), width .9s cubic-bezier(.45,0,.15,1), height .9s cubic-bezier(.45,0,.15,1), opacity .56s ease; -webkit-tap-highlight-color: transparent; }
+.pm-grid[data-pinch] .pm-tile { transition: none; }
 .pm-tile:active { filter: brightness(1.12); }
 .pm-grid[data-dim] .pm-tile { opacity: .35; }
 .pm-tile[data-active] { opacity: 0 !important; transition: opacity 0s; }
@@ -833,3 +837,82 @@ html.light .sbx-glow { opacity: .7; }
 .pm-side { position: absolute; top: 50%; margin-top: -19px; z-index: 2; }
 .pm-player { position: absolute; inset: 0; z-index: 3; background: #000; }
 @media (prefers-reduced-motion: reduce) { .pm-tile, .pm-focus-info { transition: none; } }
+
+/* ── Today hero: "transparent tape" glass (t249) ── frosted see-through card, gold→cyan edge glow, bold type, one diagonal tape strip */
+.hero-tape {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.085), rgba(255, 255, 255, 0.02) 38%, rgba(34, 211, 238, 0.05) 100%);
+  backdrop-filter: blur(16px) saturate(165%); -webkit-backdrop-filter: blur(16px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 0 22px -8px rgba(34, 211, 238, 0.35),
+    0 0 26px -10px rgba(247, 197, 72, 0.55), 0 16px 48px -22px rgba(34, 211, 238, 0.7);
+}
+.hero-tape::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none; z-index: 3;
+  background: linear-gradient(125deg, #f7c548 0%, rgba(247, 197, 72, 0.15) 30%, rgba(34, 211, 238, 0.12) 62%, #22d3ee 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  filter: drop-shadow(0 0 6px rgba(247, 197, 72, 0.55)) drop-shadow(0 0 8px rgba(34, 211, 238, 0.45));
+}
+/* the photo dissolves into the glass at the bottom, so the background shows through behind the plan text */
+.hero-tape-photo { -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 52%, rgba(0, 0, 0, 0.42) 82%, rgba(0, 0, 0, 0.22) 100%); mask-image: linear-gradient(180deg, #000 0%, #000 52%, rgba(0, 0, 0, 0.42) 82%, rgba(0, 0, 0, 0.22) 100%); }
+.hero-tape-strip {
+  position: absolute; left: -12%; right: -12%; top: 128px; height: 21px; z-index: 1; pointer-events: none; overflow: hidden;
+  transform: rotate(-6deg); display: flex; align-items: center; white-space: nowrap;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05));
+  backdrop-filter: blur(2.5px) saturate(150%); -webkit-backdrop-filter: blur(2.5px) saturate(150%);
+  border-top: 1px solid rgba(247, 197, 72, 0.7); border-bottom: 1px solid rgba(34, 211, 238, 0.6);
+  box-shadow: 0 0 14px -4px rgba(247, 197, 72, 0.5), 0 0 16px -6px rgba(34, 211, 238, 0.5);
+}
+.hero-tape-strip span { font-family: var(--font-mono, ui-monospace, monospace); font-size: 9px; font-weight: 800; letter-spacing: 0.32em; color: rgba(255, 236, 180, 0.92); text-shadow: 0 0 6px rgba(247, 197, 72, 0.6); padding-left: 8px; animation: tape-run 26s linear infinite; }
+.hero-tape-strip::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.28) 46%, transparent 58%); transform: translateX(-70%); animation: tape-shine 6.5s ease-in-out infinite; }
+@keyframes tape-run { to { transform: translateX(-50%); } }
+@keyframes tape-shine { 0%, 55% { transform: translateX(-70%); } 100% { transform: translateX(70%); } }
+.hero-savage { font-family: var(--font-display); font-weight: 900; text-transform: uppercase; letter-spacing: 0.05em; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.55), 0 0 22px rgba(34, 211, 238, 0.45), 0 0 2px rgba(247, 197, 72, 0.6); }
+.hero-savage-sub { font-weight: 900; letter-spacing: -0.01em; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85), 0 0 18px rgba(247, 197, 72, 0.28); }
+html[lang='hi'] .hero-savage, html[lang='gu'] .hero-savage { font-family: var(--font-ui); letter-spacing: 0; text-transform: none; }
+.hero-glass-chip { background: rgba(6, 10, 18, 0.42); border: 1px solid rgba(34, 211, 238, 0.35); backdrop-filter: blur(8px) saturate(150%); -webkit-backdrop-filter: blur(8px) saturate(150%); }
+html.light .hero-tape { background: linear-gradient(155deg, rgba(8, 12, 22, 0.72), rgba(8, 12, 22, 0.6)); }
+@media (prefers-reduced-motion: reduce) { .hero-tape-strip span, .hero-tape-strip::after { animation: none !important; } }
+
+/* ── Posts mosaic: first-view pinch hint (t249, replaces the − / + buttons) ── */
+.pm-hint { position: absolute; left: 50%; bottom: 12px; z-index: 2; transform: translateX(-50%); pointer-events: none; display: flex; align-items: center; gap: 8px; padding: 5px 13px 5px 7px; border-radius: 999px; white-space: nowrap;
+  background: rgba(6, 9, 16, 0.68); backdrop-filter: blur(10px) saturate(150%); -webkit-backdrop-filter: blur(10px) saturate(150%);
+  border: 1px solid rgba(247, 197, 72, 0.45); box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.12) inset, 0 6px 22px -8px rgba(0, 0, 0, 0.9), 0 0 18px -8px rgba(247, 197, 72, 0.55);
+  color: #eef3fa; font-size: 11.5px; font-weight: 600; letter-spacing: 0.02em; animation: pm-hint-in .6s cubic-bezier(.2,.8,.2,1) both; transition: opacity .7s ease, transform .7s ease; }
+.pm-hint[data-wait] { opacity: 0; animation: none; }
+.pm-hint[data-out] { opacity: 0; transform: translate(-50%, 6px); }
+.pm-hint i { font-style: normal; color: #f7c548; margin: 0 7px; }
+.pm-hint-ico { flex: none; }
+.pm-hint-ring { stroke: rgba(34, 211, 238, 0.35); stroke-width: 1; }
+.pm-hint-f1 circle, .pm-hint-f2 circle { fill: #f7c548; filter: drop-shadow(0 0 3px rgba(247, 197, 72, 0.8)); }
+.pm-hint-f2 circle { fill: #22d3ee; filter: drop-shadow(0 0 3px rgba(34, 211, 238, 0.8)); }
+.pm-hint-arrow { stroke: rgba(238, 243, 250, 0.7); stroke-width: 1.4; stroke-linecap: round; animation: pm-hint-arrow 2s ease-in-out infinite; }
+.pm-hint-f1 { animation: pm-pinch-a 2s ease-in-out infinite; }
+.pm-hint-f2 { animation: pm-pinch-b 2s ease-in-out infinite; }
+@keyframes pm-pinch-a { 0%, 15% { transform: translate(2.5px, 2.5px); } 50%, 65% { transform: translate(-3px, -3px); } 100% { transform: translate(2.5px, 2.5px); } }
+@keyframes pm-pinch-b { 0%, 15% { transform: translate(-2.5px, -2.5px); } 50%, 65% { transform: translate(3px, 3px); } 100% { transform: translate(-2.5px, -2.5px); } }
+@keyframes pm-hint-arrow { 0%, 20% { opacity: 0.15; } 50%, 65% { opacity: 1; } 100% { opacity: 0.15; } }
+@keyframes pm-hint-in { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@media (prefers-reduced-motion: reduce) { .pm-hint, .pm-hint-f1, .pm-hint-f2, .pm-hint-arrow { animation: none !important; } }
+
+/* ── Shoot: "launching soon" teaser tiles (t249) ── */
+.shoot-teaser { position: absolute; inset: 0; display: block; overflow: hidden; cursor: pointer; background: #05070d; -webkit-tap-highlight-color: transparent; }
+.shoot-teaser-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(14px) saturate(115%) brightness(0.72); transform: scale(1.18); transition: opacity .5s ease; user-select: none; pointer-events: none; }
+.shoot-teaser-veil { position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(120% 80% at 50% 50%, rgba(4,6,12,0.08), rgba(4,6,12,0.55)), linear-gradient(135deg, rgba(247,197,72,0.10), transparent 45%, rgba(34,211,238,0.12)); }
+.shoot-teaser-veil::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 35%, rgba(255,255,255,0.10) 48%, transparent 60%); transform: translateX(-80%); animation: tape-shine 7s ease-in-out infinite; }
+.shoot-teaser-label { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 3px; pointer-events: none; white-space: nowrap;
+  padding: 6px 11px; border-radius: 10px; background: rgba(6, 9, 16, 0.5); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(247, 197, 72, 0.55); box-shadow: 0 0 16px -6px rgba(247, 197, 72, 0.7), inset 0 0 0 1px rgba(34, 211, 238, 0.12); }
+.shoot-teaser-kicker { font-family: var(--font-display); font-size: 10.5px; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; color: #f7c548; text-shadow: 0 0 10px rgba(247, 197, 72, 0.6); }
+.shoot-teaser-sub { font-family: var(--font-mono); font-size: 8.5px; letter-spacing: 0.24em; text-transform: uppercase; color: #22d3ee; }
+html[lang='hi'] .shoot-teaser-kicker, html[lang='gu'] .shoot-teaser-kicker { font-family: var(--font-ui); letter-spacing: 0.04em; }
+@media (prefers-reduced-motion: reduce) { .shoot-teaser-veil::after { animation: none !important; } }
+
+/* t249: the build keeps only the -webkit- form of backdrop-filter in the rules above (Chrome ignores it), so the standard property is set here explicitly */
+@supports (backdrop-filter: blur(1px)) {
+  .hero-tape { backdrop-filter: blur(16px) saturate(165%); }
+  .hero-tape-strip { backdrop-filter: blur(2.5px) saturate(150%); }
+  .hero-glass-chip { backdrop-filter: blur(8px) saturate(150%); }
+  .pm-hint { backdrop-filter: blur(10px) saturate(150%); }
+  .shoot-teaser-label { backdrop-filter: blur(6px); }
+}

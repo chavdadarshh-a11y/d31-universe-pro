@@ -1,0 +1,1 @@
+export{f as adoptSupabaseUser}from"./boot-DU4ownf6.js";

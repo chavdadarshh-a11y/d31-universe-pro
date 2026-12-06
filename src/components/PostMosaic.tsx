@@ -7,7 +7,7 @@ import { PostImg } from './PostPhoto'
 import { igMedia } from './IgLoop'
 import { useSeesBlurredPhotos } from '../lib/postBlur'
 import { IG_TRUE_ASPECT } from '../config/igPosts'
-import { AI_NAME, CAMERA_NAME, MOSAIC_MEDIA, MOSAIC_TAGS } from '../config/mosaicMedia'
+import { AI_NAME, AR_SEED, CAMERA_NAME, MOSAIC_MEDIA, MOSAIC_TAGS } from '../config/mosaicMedia'
 import { postPhotoBlurred } from '../config/postBlur'
 import { useT } from '../i18n'
 
@@ -68,65 +68,77 @@ function rememberAr(key: string, w: number, h: number): boolean {
   return true
 }
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x))
-const arOf = (m: Media) => clamp(arMem[m.key] ?? 1, 0.45, 2.4)
+const seedAr = (key: string) => AR_SEED[key] ?? (/^(ig|m)\d/.test(key) ? 0.562 : undefined)
+const arOf = (m: Media) => clamp(arMem[m.key] ?? seedAr(m.key) ?? 1, 0.45, 2.4)
 const orient = (ar: number) => (ar > 1.05 ? 'h' : ar < 0.95 ? 'v' : 's')
 const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /**
- * Puzzle packing at true ratios: where the next three posts include a vertical one, it stands beside the other two
- * stacked (sides alternate), like the reference; otherwise a justified row. Every shape is kept exactly.
+ * Varied-size packing at TRUE ratios. The strip is cut into blocks along x; every block is a small tree of rows and
+ * columns that fills the strip height exactly, with each post keeping its real shape. A block is a "spiral": the first
+ * post is big, the next ones get smaller and smaller (a big one beside two stacked, beside a row of …) — so big and small
+ * posts always alternate, and the number of posts per block keeps changing so neighbouring blocks never match in size.
  */
 type Box = { x: number; y: number; w: number; h: number }
-function pack(ars: number[], W: number, target: number, gap: number) {
-  const out: Box[] = []
-  const n = ars.length
-  let i = 0, y = 0, flip = false
-  while (i < n) {
-    if (i + 2 < n) {
-      const tri = [i, i + 1, i + 2]
-      const v = tri.find((k) => ars[k] < 0.95)
-      if (v !== undefined) {
-        const [o1, o2] = tri.filter((k) => k !== v)
-        const k = 1 / ars[o1] + 1 / ars[o2]
-        const H = (W - gap + gap / k) / (ars[v] + 1 / k)
-        if (H >= target * 1.15 && H <= target * 2.7) {
-          const vw = H * ars[v], ws = W - gap - vw, h1 = ws / ars[o1]
-          const vx = flip ? ws + gap : 0, sx = flip ? 0 : vw + gap
-          out[v] = { x: vx, y, w: vw, h: H }
-          out[o1] = { x: sx, y, w: ws, h: h1 }
-          out[o2] = { x: sx, y: y + h1 + gap, w: ws, h: H - h1 - gap }
-          y += H + gap; i += 3; flip = !flip
-          continue
-        }
-      }
-    }
-    const row: number[] = []
-    let sum = 0
-    while (i < n) { row.push(i); sum += ars[i]; i++; if ((W - gap * (row.length - 1)) / sum <= target) break }
-    const h = Math.min((W - gap * (row.length - 1)) / sum, target * 2.4)
-    let x = 0
-    for (const r of row) { const w = ars[r] * h; out[r] = { x, y, w, h }; x += w + gap }
-    y += h + gap
-  }
-  return { boxes: out, height: Math.max(0, y - gap) }
+type Node = { k: 'leaf'; i: number; a: number } | { k: 'h' | 'v'; c: Node[]; a: number; b: number }
+// size of a node: width = a·height + b
+const leafN = (i: number, ar: number): Node => ({ k: 'leaf', i, a: ar })
+const bOf = (n: Node) => (n.k === 'leaf' ? 0 : n.b)
+function join(k: 'h' | 'v', c: Node[], gap: number): Node {
+  if (k === 'h') return { k, c, a: c.reduce((s, n) => s + n.a, 0), b: c.reduce((s, n) => s + bOf(n), 0) + gap * (c.length - 1) }
+  const cc = c.reduce((s, n) => s + 1 / n.a, 0)
+  const d = c.reduce((s, n) => s - bOf(n) / n.a, 0) + gap * (c.length - 1) // height = cc·width + d
+  return { k, c, a: 1 / cc, b: -d / cc }
 }
-
-const COL_MIN = 64 // smallest column width (px) a pinch / − can reach
+function build(ids: number[], ars: number[], dir: 'h' | 'v', gap: number): Node {
+  const n = ids.length
+  const flip = dir === 'h' ? 'v' : 'h'
+  if (n === 1) return leafN(ids[0], ars[ids[0]])
+  if (n === 2) return join(dir, ids.map((i) => leafN(i, ars[i])), gap)
+  if (n <= 4) return join(dir, [leafN(ids[0], ars[ids[0]]), build(ids.slice(1), ars, flip, gap)], gap) // spiral: big, then smaller…
+  const n1 = Math.max(2, Math.floor(n * 0.4)) // two unequal halves, never twins
+  return join(dir, [build(ids.slice(0, n1), ars, flip, gap), build(ids.slice(n1), ars, flip, gap)], gap)
+}
+function place(n: Node, x: number, y: number, w: number, h: number, out: Box[]) {
+  if (n.k === 'leaf') { out[n.i] = { x, y, w, h }; return }
+  if (n.k === 'h') {
+    let cx = x
+    for (const c of n.c) { const cw = c.a * h + bOf(c); place(c, cx, y, cw, h, out); cx += cw + GAP }
+  } else {
+    let cy = y
+    for (const c of n.c) { const ch = (w - bOf(c)) / c.a; place(c, x, cy, w, ch, out); cy += ch + GAP }
+  }
+}
+const COL_MIN = 52 // smallest average tile width (px) a pinch / − can reach
 const COL_MAX = 260 // biggest
-const COL_DEFAULT = 118 // default (≈ 3 columns in view, like the reference)
+const COL_DEFAULT = 92 // default: smaller tiles → more posts in view, big and small mixed
 const GAP = 3
+const OFFS = [[0, 2, -1, 3, 1, -2, 2, -1], [1, -1, 3, 0, 2, -2, 1, 3], [2, 0, -1, 1, 3, -2, 0, 2]]
 
-/** Sideways masonry: the vertical puzzle packer run on the transposed shapes, then turned back — so the posts stack in
- *  columns of mixed shapes (a horizontal post above two side by side, or a justified column) that extend to the right. */
-function packSideways(ars: number[], H: number, target: number, gap: number) {
-  const t = pack(ars.map((a) => 1 / a), H, target, gap)
-  return { boxes: t.boxes.map((b) => ({ x: b.y, y: b.x, w: b.h, h: b.w })), width: t.height }
+/** Sideways: blocks go left → right, each exactly `H` tall. `level` ≈ posts per block, `variant` picks the rhythm. */
+function packVaried(ars: number[], H: number, level: number, variant: number) {
+  const out: Box[] = []
+  const N = ars.length
+  let i = 0, x = 0, j = 0, last = -1
+  while (i < N) {
+    let n = Math.max(1, Math.min(30, level + OFFS[variant % 3][j++ % 8]))
+    if (n === last) n = n >= 30 ? n - 1 : n + 1
+    if (n === 1 && ars[i] > 0.95) n = 2 // a wide post alone would be a giant
+    n = Math.min(n, N - i)
+    if (N - i - n === 1) n = Math.min(N - i, n + 1) // never leave a lonely last post
+    const ids = Array.from({ length: n }, (_, k) => i + k)
+    const node = build(ids, ars, 'v', GAP)
+    const w = node.a * H + bOf(node)
+    place(node, x, 0, w, H, out)
+    x += w + GAP; i += n; last = n
+  }
+  return { boxes: out, width: Math.max(0, x - GAP) }
 }
 
 /** embed = inside a scrolling page (Today / Library Learn): a fixed-height window instead of filling the screen down to the bottom bar. */
-type Props = { posts: KPost[]; lang: KLang; sub: (p: KPost) => string; embed?: boolean }
+type Props = { posts: KPost[]; lang: KLang; sub: (p: KPost) => string; embed?: boolean; glow?: boolean }
 
-export function PostMosaic({ posts: raw, lang, sub, embed = false }: Props) {
+export function PostMosaic({ posts: raw, lang, sub, embed = false, glow = false }: Props) {
   const t = useT()
   const seen = useSeesBlurredPhotos()
   const frame = useRef<HTMLDivElement>(null)
@@ -163,23 +175,25 @@ export function PostMosaic({ posts: raw, lang, sub, embed = false }: Props) {
   }, [embed])
 
   const media = posts.map((p) => mediaOf(p, lang)!)
-  // Smooth tile size: the puzzle packer can only make whole numbers of tiles per column, so it is run for a few nearby
-  // targets and the layout whose real column width is closest to colW is scaled by the small remainder → every pinch
-  // step changes the tile size a little (never a jump), and the posts only regroup when a column count changes.
+  // Smooth tile size: the packer builds whole blocks (a whole number of posts each), so it is run for several block sizes
+  // and the layout whose real average tile width is closest to colW is scaled by the small remainder → every pinch
+  // step changes the tile size a little (never a jump); the posts only regroup when the block size changes.
   const frameW = Math.max(300, (typeof window !== 'undefined' ? window.innerWidth : 412) - 24)
   const ars = media.map(arOf)
-  let best: { boxes: { x: number; y: number; w: number; h: number }[]; width: number; r: number } | null = null
+  let best: { boxes: Box[]; width: number; r: number; cw: number } | null = null
   let bestScore = Infinity
-  for (const f of [0.62, 0.72, 0.82, 0.92, 1, 1.1, 1.22, 1.38, 1.56, 1.8]) {
-    const pk = packSideways(ars, frameH, colW * f, GAP)
+  for (let level = 1; level <= 22; level++) for (let v = 0; v < 3; v++) {
+    const pk = packVaried(ars, frameH, level, v)
     if (!pk.boxes.length) continue
     const cw = pk.boxes.reduce((a, b) => a + b.w, 0) / pk.boxes.length
     const r = Math.max(0.7, Math.min(1.6, colW / cw))
     const short = Math.max(0, frameW - pk.width * r) // a filtered tab with only a few posts must still fill the frame
-    const score = Math.abs(Math.log(r)) + short / 100
-    if (score < bestScore) { bestScore = score; best = { ...pk, r } }
+    const score = Math.abs(Math.log(colW / cw)) + short / 100 + (v ? 0.001 : 0)
+    if (score < bestScore) { bestScore = score; best = { ...pk, r, cw } }
   }
-  const lay = best ?? { ...packSideways(ars, frameH, colW, GAP), r: 1 }
+  const lay = best ?? { ...packVaried(ars, frameH, 3, 0), r: 1, cw: colW }
+  const snapRef = useRef(colW)
+  snapRef.current = clamp(lay.cw, COL_MIN, COL_MAX) // the clean size nearest to the current one: at rest the tiles fill the frame exactly
   const gridH = Math.max(frameH, Math.round(frameH * lay.r))
   const oy = lay.r < 1 ? (frameH - frameH * lay.r) / 2 : 0
   const boxes = lay.boxes.map((b) => ({ x: b.x * lay.r, y: b.y * lay.r + oy, w: b.w * lay.r, h: b.h * lay.r }))
@@ -202,7 +216,9 @@ export function PostMosaic({ posts: raw, lang, sub, embed = false }: Props) {
     el.scrollLeft = Math.max(0, sl)
     el.scrollTop = Math.max(0, a.fy * gridH - a.cy)
   }, [colW, loopW, gridH])
-  useEffect(() => { if (frame.current) frame.current.scrollLeft = 2 }, [tag]) // 2, not 0: 0 would trip the seam-wrap and jump a whole loop
+  useEffect(() => { if (frame.current) frame.current.scrollLeft = 2 }, [tag])
+  // first paint (and each tab): start on the clean size nearest the default
+  useLayoutEffect(() => { if (Math.abs(snapRef.current - colRef.current) > 0.5) { colRef.current = snapRef.current; setColW(snapRef.current) } }, [tag, frameH, posts.length]) // 2, not 0: 0 would trip the seam-wrap and jump a whole loop
 
   // ---- slow-motion sideways drift, right → left like a swipe (pauses while touched / while a post is open; OS reduce-motion → off) ----
   const paused = useRef(false)
@@ -270,26 +286,33 @@ export function PostMosaic({ posts: raw, lang, sub, embed = false }: Props) {
     setColW(n)
   }, [])
   const tween = useRef(0)
-  const zoomStep = (k: number) => { // − / + buttons: the same smooth scaling, eased over ¼ s
+  const tweenTo = useCallback((b: number, ms: number, done?: () => void) => { // ease the tile size to b (pinch release, − / +)
     cancelAnimationFrame(tween.current)
-    const a = colRef.current, b = Math.max(COL_MIN, Math.min(COL_MAX, a * k)), t0 = performance.now()
+    const a = colRef.current, t0 = performance.now()
     const el = frame.current
     const cx = (el?.clientWidth ?? 380) / 2, cy = (el?.clientHeight ?? 500) / 2
     setPinching(true)
     const run = (now: number) => {
-      const u = Math.min(1, (now - t0) / 260), e = 1 - Math.pow(1 - u, 3)
+      const u = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - u, 3)
       zoomTo(a + (b - a) * e, cx, cy)
-      if (u < 1) tween.current = requestAnimationFrame(run); else setPinching(false)
+      if (u < 1) tween.current = requestAnimationFrame(run); else { setPinching(false); done?.() }
     }
     tween.current = requestAnimationFrame(run)
-  }
+  }, [zoomTo])
+  // after a pinch / button: settle onto the nearest clean size (tiles fill the frame exactly, no empty band or cut-off row)
+  const settle = useCallback((tries = 2) => {
+    const target = snapRef.current
+    if (Math.abs(target - colRef.current) < 0.5) { setPinching(false); return }
+    tweenTo(target, 240, () => { if (tries > 1) settle(tries - 1) })
+  }, [tweenTo])
+  const zoomStep = (k: number) => tweenTo(Math.max(COL_MIN, Math.min(COL_MAX, colRef.current * k)), 260, () => settle())
   useEffect(() => {
     const w = wrap.current
     if (!w) return
     let g: { d0: number; c0: number; cx: number; cy: number } | null = null
     let raf = 0, want = 0
     const dist = (t: TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY)
-    const end = () => { if (g) { g = null; lastPinch.current = Date.now(); setPinching(false) } }
+    const end = () => { if (g) { g = null; lastPinch.current = Date.now(); window.setTimeout(() => settle(), 60) } }
     const start = (e: TouchEvent) => {
       if (e.touches.length === 2) {
         cancelAnimationFrame(tween.current)
@@ -317,10 +340,10 @@ export function PostMosaic({ posts: raw, lang, sub, embed = false }: Props) {
       w.removeEventListener('touchstart', start); w.removeEventListener('touchmove', move); w.removeEventListener('touchend', end); w.removeEventListener('touchcancel', end)
       for (const n of ['gesturestart', 'gesturechange', 'gestureend']) w.removeEventListener(n, noGesture)
     }
-  }, [zoomTo])
+  }, [zoomTo, settle])
 
   const tile = (p: KPost, i: number, copy: 0 | 1) => {
-    const m = media[i], b = boxes[i], ar = arOf(m), known = m.key in arMem
+    const m = media[i], b = boxes[i], ar = arOf(m), known = m.key in arMem || seedAr(m.key) !== undefined
     if (!b) return null
     const hasVideo = !!(m.full || m.loop)
     const img = { alt: '', decoding: 'async' as const, draggable: false, loading: (copy === 0 && i < 12 ? 'eager' : 'lazy') as 'eager' | 'lazy', referrerPolicy: 'no-referrer' as const,
@@ -339,8 +362,8 @@ export function PostMosaic({ posts: raw, lang, sub, embed = false }: Props) {
   }
 
   return (
-    <div ref={wrap} data-testid="post-mosaic" data-embed={embed ? '1' : undefined} className="pm-wrap relative">
-      <div ref={frame} className="pm-frame dark-zone" data-testid="pm-frame" style={{ height: frameH, overflowY: gridH > frameH + 2 ? 'auto' : 'hidden' }}>
+    <div ref={wrap} data-testid="post-mosaic" data-embed={embed ? '1' : undefined} data-glow={glow ? '1' : undefined} className="pm-wrap relative">
+      <div ref={frame} className="pm-frame dark-zone" data-testid="pm-frame" style={{ height: frameH }}>
         <div className="pm-grid" data-col={Math.round(colW)} data-dim={focus ? '1' : undefined} data-pinch={pinching ? '1' : undefined} style={{ height: gridH, width: loops ? loopW * 2 : width }}>
           {posts.map((p, i) => tile(p, i, 0))}
           {loops && posts.map((p, i) => tile(p, i, 1))}

@@ -55,3 +55,21 @@ export const MOSAIC_TAGS: { tag: string; match: RegExp }[] = [
   { tag: 'boxing', match: /boxing|pad/i },
   { tag: 'clients', match: /client|group|ladder|battle ?rope|box ?jump|coach/i },
 ]
+
+/** Real width ÷ height of every mosaic media, measured from the files, so the very first layout is already right (before any image has loaded). Reels #601+ are 9:16 (≈0.562). */
+export const AR_SEED: Record<string, number> = {
+  "10-ornVGSjEK2JF_zEEMWRzBWqjD6BMkD": 1.773,
+  "1oOCGnj_DqZprXLkWwLK_-zt0DTdmNBm5": 0.667,
+  "ig503": 0.562,
+  "1Dpzc3LjhL12I2wOeJolKxuegUCyF5Gml": 1.499,
+  "ig505": 0.562,
+  "m506": 0.562,
+  "m508": 0.562,
+  "m509": 0.704,
+  "1KYEHoK0QWxS19ATAdpcW4fNDZ8KI2VVD": 0.667,
+  "1vSSiHI0NOrD25X0VLwSNS7a2BDJ0TZkd": 0.722,
+  "1K8ago-I2kaMmZJBphTAPtTTt24oo3AHo": 0.667,
+  "m544": 0.562,
+  "1pX8zvWxMaWYaXfQ1Lvnrguh1GKLf1hfr": 0.448,
+  "1ABwhaBzESC0fMVDi2xgFUWFQilinaBxw": 0.6
+}

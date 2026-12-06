@@ -78,7 +78,7 @@ export function KnowledgeGrid({ query = '', mosaic = false }: { query?: string; 
 export function PostPanels({ posts }: { posts: KPost[] }) {
   const t = useT()
   const lang = useApp((s) => s.lang) as KLang
-  return <PostMosaic posts={posts} lang={lang} sub={(p) => counts(t, p, lang)} embed />
+  return <PostMosaic posts={posts} lang={lang} sub={(p) => counts(t, p, lang)} embed glow />
 }
 
 /** Every post as a clean horizontal 16:9 card, title below, tilting in as it scrolls into view. */

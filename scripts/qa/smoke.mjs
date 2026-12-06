@@ -188,7 +188,6 @@ ok('posts: Drive 511 and 599 are merged into #507 / #508 (shown once); clashing 
   const aiOut = [507, 510, 512, 513, 514, 516, 517, 518, 519, 520, 521, 522, 523, 525, 526, 528, 536, 538, 546]
   ok('Today: posts mosaic (sideways, real media), no old cascade', tilesHome.length >= 30 && (await tid(p, 'ks-current').count()) === 0 && (await p.locator('.pc-arrow').count()) === 0, `${tilesHome.length} tiles`)
   ok('Today mosaic: starts at the lowest post, no AI-poster posts', tilesHome[0] === vis[0] && !tilesHome.some((n) => aiOut.includes(n)), tilesHome.slice(0, 6).join(','))
-  ok('Today: latest-post card still there', /LATEST FROM DARSHAN/i.test(await p.evaluate(() => document.body.innerText)))
   await p.screenshot({ path: `${OUT}/today-mosaic.png` })
   // detail next / prev
   await go(p, `#/knowledge/${vis[0]}`, 2500)
@@ -272,6 +271,7 @@ ok('posts: Drive 511 and 599 are merged into #507 / #508 (shown once); clashing 
     ok(`guest can open ${r} (no wall, no errors)`, !wall && p.errs.length === 0, p.errs.join(' | '))
   }
   await go(p, '#/home', 1500)
+  ok('Today: compact plan tile sits beside the setup tile', await p.evaluate(() => { const a = document.querySelector('[data-testid="daily-plan"]')?.getBoundingClientRect(), b = document.querySelector('[data-testid="setup-card"]')?.getBoundingClientRect(); return !!a && !!b && Math.abs(a.top - b.top) < 40 && a.width < 250 && b.left > a.left }))
   // daily plan (compact: expand to count exercises and see the reminder)
   if (await tid(p, 'dp-toggle').count()) { await tid(p, 'dp-toggle').click(); await p.waitForTimeout(300) }
   const items = await tid(p, 'daily-plan').locator('li').count()
@@ -279,17 +279,10 @@ ok('posts: Drive 511 and 599 are merged into #507 / #508 (shown once); clashing 
   const m = +(mins.match(/~(\d+)/) || [])[1]
   ok('daily plan: 4–5 exercises, 10–15 min', items >= 4 && items <= 5 && m >= 10 && m <= 15, `${items} items, ${mins}`)
   ok('streak starts at 0 for a new visitor (no fake number)', (await tid(p, 'streak-n').innerText()) === '0')
-  // newest post card
-  const newest = await tid(p, 'new-post').getAttribute('data-post').catch(() => null)
-  const igNums = shown.filter((x) => x.ig && !x.coach && !x.locked).map((x) => x.number)
-  const nFiles = (mp) => Object.values(mp || {}).reduce((a, xs) => a + xs.length, 0)
-  const withFiles = feed.posts.filter((x) => !x.empty && (x.cover || x.photos?.length || nFiles(x.pdfs) || nFiles(x.videos))).map((x) => x.number)
-  // untitled Drive folders ("599. ...") are skipped so Today never shows "#599 · #599"
-  const titled = feed.posts.filter((x) => withFiles.includes(x.number) && ((x.title || '').trim() || x.meta?.title?.en)).map((x) => x.number)
-  // Instagram block leads: the newest Instagram post (#509) is the Latest card; without one, the newest titled Drive post
-  const want = igNums.length ? Math.max(...igNums) : titled.length ? Math.max(...titled) : Math.max(...withFiles)
-  ok('newest titled D31 post (newest Instagram post #509) is highlighted on Today', newest !== null && +newest === want, `card #${newest}, expected #${want}`)
-  ok('Today latest-post card never repeats the number as a title', !/#(\d+) · #\1\b/.test(await tid(p, 'new-post').innerText().catch(() => '')))
+  // the standalone "latest post" card is gone from Today (t243u): the posts live in the highlighted mosaic, newest post #509 included
+  ok('Today: no standalone "latest from Darshan" card', (await tid(p, 'new-post').count()) === 0 && !/LATEST FROM DARSHAN/i.test(await p.evaluate(() => document.body.innerText)))
+  const homeNums = await p.$$eval('[data-testid="home-knowledge"] .pm-tile:not([data-copy])', (els) => els.map((e) => +e.dataset.tile))
+  ok('Today: Darshan\'s posts (incl. #509) are in the posts mosaic', homeNums.includes(509) && homeNums.includes(501), `${homeNums.length} tiles`)
   // Mark done → asks first (no instant streak) → Yes → streak 1; no login sheet on the first tap
   await tid(p, 'dp-done').click(); await p.waitForTimeout(600)
   ok('"Mark done" asks to confirm first (no instant streak)', (await tid(p, 'dp-confirm').count()) === 1 && (await tid(p, 'streak-n').innerText()) === '0')

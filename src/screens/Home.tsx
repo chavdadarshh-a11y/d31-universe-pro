@@ -17,7 +17,7 @@ import { useKnowledge, visiblePosts } from '../lib/knowledge'
 import { PostPanels } from './Knowledge'
 import { IN_APP } from '../lib/appMode'
 import { OfferBanner } from '../components/OfferBanner'
-import { DailyPlanCard, NewPostCard, SetupCard } from '../components/Habits'
+import { DailyPlanCard, SetupCard } from '../components/Habits'
 import { QuickStartCard } from '../components/QuickStart'
 
 /** Darshan's Knowledge posts (auto-fed from Drive) as expanding panels. */
@@ -122,9 +122,11 @@ export function Home() {
       </section>
 
       {/* Daily plan sits below the marketing hero (compact; habits still work as a guest). */}
-      <DailyPlanCard />
-      <NewPostCard />
-      <SetupCard />
+      {/* compact side-by-side tiles: the plan (half width, or one slim row once set up) next to the optional setup tile */}
+      <div className="mt-3 grid grid-cols-2 items-stretch gap-2.5" data-testid="home-tiles">
+        <DailyPlanCard compact wide={s.onboarded} />
+        <SetupCard compact />
+      </div>
 
       {/* Darshan's posts — the main content of Today */}
       <HomeKnowledge />

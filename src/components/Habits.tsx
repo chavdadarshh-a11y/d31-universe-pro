@@ -61,10 +61,19 @@ export function NewPostCard() {
 }
 
 /** First-visit hint: personalising is optional (no wall). */
-export function SetupCard() {
+export function SetupCard({ compact = false }: { compact?: boolean } = {}) {
   const t = useT()
   const onboarded = useApp((s) => s.onboarded)
   if (onboarded) return null
+  if (compact) return (
+    <div data-testid="setup-card" data-compact="1" className="card flex flex-col justify-between gap-1.5 p-3">
+      <div className="flex items-start gap-2">
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl border border-cyan/30 bg-cyan/10 text-cyan"><Settings2 size={15} /></span>
+        <div className="min-w-0"><div className="text-[13px] font-bold leading-tight">{t('setupTitle')}</div><div className="mt-0.5 line-clamp-2 text-[10.5px] leading-snug text-muted">{t('setupSub')}</div></div>
+      </div>
+      <Button size="sm" variant="outline" className="w-full" onClick={() => navigate('/setup')} data-testid="setup-open">{t('setupBtn')}</Button>
+    </div>
+  )
   return (
     <div data-testid="setup-card" className="card mt-3 flex items-center gap-3 p-3">
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-cyan/30 bg-cyan/10 text-cyan"><Settings2 size={18} /></span>
@@ -81,7 +90,8 @@ export function useStreak() {
 }
 
 /** Today: 10–15 min plan + one-tap Workout done + streak + reminder + share. All works as a guest. */
-export function DailyPlanCard() {
+/** compact = the small Today tile (half width beside the setup tile; wide → one slim row). It grows to the full card while the exercises / confirm question are open. */
+export function DailyPlanCard({ compact = false, wide = false }: { compact?: boolean; wide?: boolean } = {}) {
   const t = useT()
   const s = useApp()
   const st = useStreak()
@@ -110,32 +120,63 @@ export function DailyPlanCard() {
   }
   const undo = () => { s.unmarkDone(); void cloud.undoWorkoutDone(dayKey()) }
 
+  const full = !compact || open || confirm
+  const half = compact && !full && !wide // half-width tile
+  const row = compact && !full && wide // slim full-width row
+  const streakChip = (small: boolean) => (
+    <div data-testid="streak-chip" className={`flex shrink-0 items-center rounded-xl border border-gold/40 bg-gold/10 ${small ? 'gap-1 px-2 py-1' : 'flex-col rounded-2xl px-3 py-1.5'}`}>
+      <span className={`flex items-center gap-1 font-ui font-bold tabular-nums text-gold ${small ? 'text-[15px]' : 'text-[22px]'}`}><Flame size={small ? 13 : 17} /><span data-testid="streak-n">{st.now}</span></span>
+      {small ? <span className="sr-only">{t('streakLbl')}</span> : <span className="text-[10px] uppercase tracking-wider text-gold/80">{t('streakLbl')}</span>}
+    </div>
+  )
+  const doneChip = (small: boolean) => <div data-testid="done-today" className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-lime/40 bg-lime/10 font-bold text-lime ${small ? 'h-8 text-[12px]' : 'h-11 rounded-2xl text-[14px] gap-2'}`}><Check size={small ? 14 : 17} strokeWidth={3} /> {t('dpDoneToday')}</div>
+  const btns = (small: boolean) => (st.today ? (
+    <>
+      {doneChip(small)}
+      <Button variant="gold" size={small ? 'sm' : undefined} onClick={() => setShare(true)} data-testid="share-open" aria-label={t('dpShare')}><Share2 size={small ? 14 : 16} />{small ? null : <> {t('dpShare')}</>}</Button>
+    </>
+  ) : (
+    <>
+      <Button className="flex-1" variant="outline" size={small ? 'sm' : undefined} onClick={start} data-testid="dp-start"><Play size={small ? 13 : 16} fill="currentColor" /> {t('dpStart')}</Button>
+      <Button className="flex-1" size={small ? 'sm' : undefined} onClick={() => setConfirm(true)} data-testid="dp-done"><Check size={small ? 14 : 17} strokeWidth={3} /> {t('dpDone')}</Button>
+    </>
+  ))
+
   return (
-    <section data-testid="daily-plan" className="card neon-shadow relative mt-4 overflow-hidden p-4">
+    <section data-testid="daily-plan" data-compact={half ? 'half' : row ? 'row' : undefined} className={`card neon-shadow relative overflow-hidden ${compact ? (full || wide ? 'col-span-2' : '') : 'mt-4'} ${half || row ? 'p-3' : 'p-4'}`}>
       <span aria-hidden className="absolute inset-x-0 top-0 h-[2px] bg-[linear-gradient(90deg,#f7c548,#22d3ee)]" />
-      <div className="flex items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-gold/90">{t('dpTitle')}</div>
-          <h2 className="mt-1 text-[19px] font-bold leading-tight">{focusName} <span className="text-cyan">· ~{mins} {t('min')}</span></h2>
-        </div>
-        <div data-testid="streak-chip" className="flex shrink-0 flex-col items-center rounded-2xl border border-gold/40 bg-gold/10 px-3 py-1.5">
-          <span className="flex items-center gap-1 font-ui text-[22px] font-bold tabular-nums text-gold"><Flame size={17} /><span data-testid="streak-n">{st.now}</span></span>
-          <span className="text-[10px] uppercase tracking-wider text-gold/80">{t('streakLbl')}</span>
-        </div>
-      </div>
-      <div className="mt-3 flex gap-2">
-        {st.today ? (
-          <>
-            <div data-testid="done-today" className="flex h-11 flex-1 items-center justify-center gap-2 rounded-2xl border border-lime/40 bg-lime/10 text-[14px] font-bold text-lime"><Check size={17} strokeWidth={3} /> {t('dpDoneToday')}</div>
-            <Button variant="gold" onClick={() => setShare(true)} data-testid="share-open"><Share2 size={16} /> {t('dpShare')}</Button>
-          </>
-        ) : (
-          <>
-            <Button className="flex-1" variant="outline" onClick={start} data-testid="dp-start"><Play size={16} fill="currentColor" /> {t('dpStart')}</Button>
-            <Button className="flex-1" onClick={() => setConfirm(true)} data-testid="dp-done"><Check size={17} strokeWidth={3} /> {t('dpDone')}</Button>
-          </>
-        )}
-      </div>
+      {half ? (
+        <>
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0 font-mono text-[8.5px] uppercase leading-snug tracking-[0.16em] text-gold/90">{t('dpTitle')}</div>
+            {streakChip(true)}
+          </div>
+          <h2 className="mt-1 text-[16px] font-bold leading-tight">{focusName} <span className="block text-[12.5px] font-semibold text-cyan">~{mins} {t('min')}</span></h2>
+          <div className="mt-2 flex flex-col gap-1.5">{st.today ? <div className="flex gap-1.5">{btns(true)}</div> : btns(true)}</div>
+        </>
+      ) : row ? (
+        <>
+          <div className="flex items-center gap-2.5">
+            <div className="min-w-0 flex-1">
+              <div className="truncate font-mono text-[9px] uppercase tracking-[0.2em] text-gold/90">{t('dpTitle')}</div>
+              <h2 className="mt-0.5 truncate text-[16px] font-bold leading-tight">{focusName} <span className="text-cyan">· ~{mins} {t('min')}</span></h2>
+            </div>
+            {streakChip(true)}
+          </div>
+          <div className="mt-2 flex gap-2">{btns(true)}</div>
+        </>
+      ) : (
+        <>
+          <div className="flex items-start gap-3">
+            <div className="min-w-0 flex-1">
+              <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-gold/90">{t('dpTitle')}</div>
+              <h2 className="mt-1 text-[19px] font-bold leading-tight">{focusName} <span className="text-cyan">· ~{mins} {t('min')}</span></h2>
+            </div>
+            {streakChip(false)}
+          </div>
+          <div className="mt-3 flex gap-2">{btns(false)}</div>
+        </>
+      )}
       {confirm && !st.today && (
         <div data-testid="dp-confirm" className="mt-2 rounded-2xl border border-gold/30 bg-gold/[0.06] p-3">
           <p className="text-[13px] font-semibold text-frost">{t('dpConfirmQ')} <span className="text-cyan">({focusName} · ~{mins} {t('min')})</span></p>
@@ -146,7 +187,7 @@ export function DailyPlanCard() {
         </div>
       )}
       {doneTap && <button onClick={undo} data-testid="dp-undo" className="mt-1.5 w-full text-center text-[11.5px] text-dim underline">{t('dpUndo')}</button>}
-      <button type="button" data-testid="dp-toggle" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="mt-2 flex w-full items-center justify-center gap-1 py-1 text-[12px] font-semibold text-cyan">
+      <button type="button" data-testid="dp-toggle" aria-expanded={open} onClick={() => setOpen((v) => !v)} className={`${half || row ? 'mt-1' : 'mt-2'} flex w-full items-center justify-center gap-1 py-1 text-[12px] font-semibold text-cyan`}>
         {open ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
         {t('dpToggle', { n: plan.items.length })}
       </button>

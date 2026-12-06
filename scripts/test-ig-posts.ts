@@ -1,7 +1,8 @@
 // Unit tests: Instagram #501–#509 overlay on the Drive feed (run: npm test). Pure, no network.
 import { applyIgOverlay } from '../src/lib/igOverlay.ts'
 import { sortPosts, neighbours } from '../src/lib/postOrder.ts'
-import { IG_POSTS, IG_RENUMBER, IG_ORDER } from '../src/config/igPosts.ts'
+import { IG_POSTS, IG_RENUMBER, IG_ORDER, IG_TRUE_ASPECT } from '../src/config/igPosts.ts'
+import { COACH_POSTS } from '../src/config/coachPosts.ts'
 import type { KPost } from '../src/lib/knowledge.ts'
 
 let failed = 0
@@ -19,7 +20,7 @@ const feed: KPost[] = [
   mk('x510', 510, 'Ten'), mk('x543', 543, 'BW'), mk(driveIds[508], 599, ''), mk('x600', 600, '', false),
 ]
 const a = applyIgOverlay(feed)
-const nums = sortPosts(a).filter((p) => !p.empty).map((p) => p.number)
+const nums = sortPosts(a).filter((p) => !p.empty && !p.coach).map((p) => p.number)
 ok(new Set(a.map((p) => p.number)).size === a.length, 'no duplicate numbers after the overlay')
 ok(nums.slice(0, 9).join() === '501,502,503,504,505,506,507,508,509', `Instagram block first, ascending: ${nums.slice(0, 9).join(',')}`)
 ok(nums.slice(9).join() === '510,543,544,545,546,547', `every Drive post below, original order kept: ${nums.slice(9).join(',')}`)
@@ -47,5 +48,10 @@ ok(lean.some((p) => p.number === 506) && lean.some((p) => p.number === 509) && !
 const nb = neighbours(a.filter((p) => !p.empty), 505)
 ok(nb.prev?.number === 504 && nb.next?.number === 506, `prev/next in the Instagram block: ${nb.prev?.number} ‹ 505 › ${nb.next?.number}`)
 ok(byDrive(driveIds[501]) === 501 && (IG_ORDER === 'asc' || IG_ORDER === 'desc'), `IG_ORDER = '${IG_ORDER}' (one-line flip in src/config/igPosts.ts)`)
+// coaching videos (#601+) are added after every Drive post, once each, and never take the Home "latest Instagram" slot
+const coach = a.filter((p) => p.coach)
+ok(coach.length === COACH_POSTS.length && coach.every((p) => p.ig?.video && p.ig.loop && !p.ig.url && p.number > 600), `coaching posts added once each (#${coach.map((p) => p.number).join(', #')})`)
+ok(COACH_POSTS.every((c) => IG_TRUE_ASPECT.includes(c.number)), 'every coaching post has true-shape media listed in IG_TRUE_ASPECT')
+ok(applyIgOverlay(a).filter((p) => p.coach).length === COACH_POSTS.length, 'coaching posts not duplicated when the overlay runs again')
 if (failed) { console.log(`\n${failed} failed`); process.exit(1) }
 console.log('\nall IG post tests passed')

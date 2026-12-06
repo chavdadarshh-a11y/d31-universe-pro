@@ -25,6 +25,8 @@ export interface KPost {
   coverFromPdf?: boolean
   /** Darshan's Instagram post #501–#509 (src/config/igPosts.ts): animated cover loop, and for posts with no Drive folder the video itself */
   ig?: { kind: 'reel' | 'p'; shortcode?: string; url: string; loop: boolean; video: boolean }
+  /** one of Darshan's coaching videos (config/coachPosts.ts) — never picked as the Home "latest Instagram post" */
+  coach?: boolean
 }
 export interface KManifest { version: number; generatedAt: string; posts: KPost[] }
 

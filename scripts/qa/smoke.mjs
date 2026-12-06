@@ -288,7 +288,7 @@ ok('posts: Drive 511 and 599 are merged into #507 / #508 (shown once); clashing 
   ok('streak starts at 0 for a new visitor (no fake number)', (await tid(p, 'streak-n').innerText()) === '0')
   // newest post card
   const newest = await tid(p, 'new-post').getAttribute('data-post').catch(() => null)
-  const igNums = shown.filter((x) => x.ig && !x.locked).map((x) => x.number)
+  const igNums = shown.filter((x) => x.ig && !x.coach && !x.locked).map((x) => x.number)
   const nFiles = (mp) => Object.values(mp || {}).reduce((a, xs) => a + xs.length, 0)
   const withFiles = feed.posts.filter((x) => !x.empty && (x.cover || x.photos?.length || nFiles(x.pdfs) || nFiles(x.videos))).map((x) => x.number)
   // untitled Drive folders ("599. ...") are skipped so Today never shows "#599 · #599"

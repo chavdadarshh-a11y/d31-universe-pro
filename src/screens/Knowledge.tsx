@@ -22,6 +22,7 @@ import { Cover, CoverCard, useReveal } from '../components/PostCover'
 import { IgVideo } from '../components/IgLoop'
 import { IG_LEGACY_ALIAS } from '../config/igPosts'
 import { PostCascade } from '../components/PostCascade'
+import { PostMosaic } from '../components/PostMosaic'
 import { PostImg } from '../components/PostPhoto'
 import { postPhotoBlurred } from '../config/postBlur'
 import { useSeesBlurredPhotos } from '../lib/postBlur'
@@ -36,15 +37,19 @@ const plural = (t: T, n: number, one: StringKey, many: StringKey) => t(n === 1 ?
 
 function counts(t: T, p: KPost, lang: KLang) {
   if (p.locked) return t('libSoon')
-  return [
-    plural(t, pick(p.videos, lang).files.length, 'kVideo1', 'kVideoN'),
-    plural(t, p.photos.length, 'kPhoto1', 'kPhotoN'),
-    plural(t, pick(p.pdfs, lang).files.length, 'kPdf1', 'kPdfN'),
-  ].join(' • ')
+  // a post that plays its own full video in the app (Instagram-style posts, coaching videos) counts it as a video,
+  // and shows only the parts it really has — never "0 Videos • 0 Photos • 0 PDFs"
+  const own = p.ig?.video ? 1 : 0
+  const parts: [number, string][] = [
+    [pick(p.videos, lang).files.length + own, plural(t, pick(p.videos, lang).files.length + own, 'kVideo1', 'kVideoN')],
+    [p.photos.length, plural(t, p.photos.length, 'kPhoto1', 'kPhotoN')],
+    [pick(p.pdfs, lang).files.length, plural(t, pick(p.pdfs, lang).files.length, 'kPdf1', 'kPdfN')],
+  ]
+  return (own ? parts.filter(([n]) => n > 0) : parts).map(([, x]) => x).join(' • ')
 }
 
 /** Post cards — used by the Knowledge screen and the Library "Learn" tab. */
-export function KnowledgeGrid({ query = '' }: { query?: string }) {
+export function KnowledgeGrid({ query = '', mosaic = false }: { query?: string; mosaic?: boolean }) {
   const t = useT()
   const lang = useApp((s) => s.lang) as KLang
   const { data, error, loading } = useKnowledge()
@@ -57,8 +62,8 @@ export function KnowledgeGrid({ query = '' }: { query?: string }) {
   if (!posts.length) return <Empty icon={<BookOpen size={28} />} text={q ? t('kNoMatch') : t('kNoPosts')} />
   return (
     <div data-testid="knowledge-grid">
-      {/* One place per post: empty query → the cascade only; while searching → the matching cards (title inside). */}
-      {!q && !asList ? <PostPanels posts={posts} jump /> : !q ? <PostList posts={posts} /> : (
+      {/* One place per post: empty query → the true-shape mosaic on the Knowledge screen only (Library Learn + Home keep the cascade); while searching → the matching cards (title inside). */}
+      {!q && !asList ? (mosaic ? <PostMosaic posts={posts} lang={lang} sub={(p) => counts(t, p, lang)} /> : <PostPanels posts={posts} jump />) : !q ? <PostList posts={posts} /> : (
         <>
           <div className="label mb-2 mt-1" data-testid="k-results">{t('kResults')} · {posts.length}</div>
           <PostList posts={posts} />
@@ -104,7 +109,7 @@ export function Knowledge() {
     <div>
       <Header title={t('knowledge')} sub={t('kSub')} back />
       <SearchBox wrapClass="mb-3" testid="k-search" placeholder={t('kSearchPh')} value={q} onValue={setQ} />
-      <KnowledgeGrid query={q} />
+      <KnowledgeGrid query={q} mosaic />
     </div>
   )
 }

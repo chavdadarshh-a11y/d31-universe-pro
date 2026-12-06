@@ -7,6 +7,15 @@ export type ShootCat = 'brand' | 'skills' | 'strength' | 'physique' | 'blueprint
 export type ShootPhoto = { id: string; cat: ShootCat; title: string; w: number; h: number; exId?: string }
 /** Near-duplicate stills kept on disk (exercise images use them) but not listed twice in the Shoot gallery: 056 = same photo as 079, 022 = same pose as 021. */
 export const SHOOT_GALLERY_HIDE = new Set(['056', '022'])
+/** t249: the ~35% strongest "aura" shoot photos stay fully visible (picked by eye from the contact sheet: stage, physique, skills, heavy lifts, hex-light gym).
+ *  Every other synced shoot photo shows blurred behind a gold/cyan "Launching soon" overlay until its drop. Owner uploads (u:…) always stay visible. */
+export const SHOOT_AURA = new Set([
+  '016', '043', '044', '045', '047', '075', '087', '088', '093', '100', '101', '015', '042', '014', '021', '092', '036', // physique
+  '031', '034', '068', '067', '081', '089', '086', '084', // skills
+  '029', '030', '032', '059', '074', '076', '097', '048', '090', '079', // strength
+  '023', '038', '041', '077', '018', // brand
+])
+export const shootTeaser = (id: string) => !id.startsWith('u:') && !SHOOT_AURA.has(id)
 export const SHOOT_CATS: ShootCat[] = ['brand', 'skills', 'strength', 'physique', 'blueprint']
 
 export const SHOOT: ShootPhoto[] = [

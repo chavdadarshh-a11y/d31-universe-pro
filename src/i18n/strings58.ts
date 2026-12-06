@@ -13,6 +13,11 @@ export const en58 = {
   homeKSub: 'Videos, PDFs & guides',
   homeToolsBtn: 'Form check',
   homeToolsSub: 'Smart tools & AI coach',
+  pmHintPinch: 'Pinch to zoom',
+  pmHintTap: 'Tap to view',
+  shootSoon: 'Launching soon',
+  shootSoonSub: 'Next drop',
+  shootSoonToast: 'This photo launches soon — stay tuned.',
 }
 type K = keyof typeof en58
 export const hi58: Record<K, string> = {
@@ -29,6 +34,11 @@ export const hi58: Record<K, string> = {
   homeKSub: 'वीडियो, PDF और गाइड',
   homeToolsBtn: 'फ़ॉर्म चेक',
   homeToolsSub: 'स्मार्ट टूल्स और AI कोच',
+  pmHintPinch: 'पिंच करके ज़ूम करें',
+  pmHintTap: 'देखने के लिए टैप करें',
+  shootSoon: 'जल्द लॉन्च',
+  shootSoonSub: 'अगला ड्रॉप',
+  shootSoonToast: 'यह फोटो जल्द लॉन्च होगी — बने रहिए।',
 }
 export const gu58: Record<K, string> = {
   limPhotos: 'આજની {n} ફુલ ફોટો થઈ ગઈ.',
@@ -44,4 +54,9 @@ export const gu58: Record<K, string> = {
   homeKSub: 'વીડિયો, PDF અને ગાઇડ',
   homeToolsBtn: 'ફોર્મ ચેક',
   homeToolsSub: 'સ્માર્ટ ટૂલ્સ અને AI કોચ',
+  pmHintPinch: 'ઝૂમ કરવા પિંચ કરો',
+  pmHintTap: 'જોવા માટે ટેપ કરો',
+  shootSoon: 'જલ્દી લૉન્ચ',
+  shootSoonSub: 'આગળનો ડ્રોપ',
+  shootSoonToast: 'આ ફોટો જલ્દી લૉન્ચ થશે — જોડાયેલા રહો.',
 }

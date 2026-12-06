@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowUpRight, ChevronLeft, ChevronRight, Lock, Minus, Play, Plus, Search, X } from 'lucide-react'
+import { ArrowUpRight, ChevronLeft, ChevronRight, Lock, Play, Search, X } from 'lucide-react'
 import { navigate } from '../lib/router'
 import { kImg, langsWith, postDesc, realTitle, sortPosts, type KLang, type KPost } from '../lib/knowledge'
 import { PostImg } from './PostPhoto'
@@ -305,7 +305,6 @@ export function PostMosaic({ posts: raw, lang, sub, embed = false, glow = false 
     if (Math.abs(target - colRef.current) < 0.5) { setPinching(false); return }
     tweenTo(target, 240, () => { if (tries > 1) settle(tries - 1) })
   }, [tweenTo])
-  const zoomStep = (k: number) => tweenTo(Math.max(COL_MIN, Math.min(COL_MAX, colRef.current * k)), 260, () => settle())
   useEffect(() => {
     const w = wrap.current
     if (!w) return
@@ -369,16 +368,15 @@ export function PostMosaic({ posts: raw, lang, sub, embed = false, glow = false 
           {loops && posts.map((p, i) => tile(p, i, 1))}
         </div>
       </div>
-      {/* transparent top bar over the posts, like the reference: search + his hashtag tabs (+ zoom) */}
+      {/* transparent top bar over the posts, like the reference: search + his hashtag tabs (zoom is pinch only; see PinchHint) */}
       <div className="pm-topbar" data-testid="pm-topbar">
         <button type="button" aria-label={t('kSearchPh')} data-testid="pm-search" className="pm-tb-icon"
           onClick={() => { const i = document.querySelector<HTMLInputElement>('[data-testid="k-search"] input, input[data-testid="k-search"]'); if (i) { i.focus(); i.scrollIntoView({ block: 'center', behavior: 'smooth' }) } else navigate('/knowledge') }}><Search size={17} /></button>
         <div className="pm-tabs" data-testid="pm-tabs">
           {tags.map((x) => <button key={x} type="button" data-testid={`pm-tag-${x}`} data-on={tag === x ? '1' : undefined} className="pm-tab" onClick={() => setTag(x)}>#{x}</button>)}
         </div>
-        <button type="button" aria-label="Zoom out" data-testid="pm-zoom-out" data-col={Math.round(colW)} disabled={colW <= COL_MIN + 0.5} onClick={() => zoomStep(0.8)} className="pm-tb-icon disabled:opacity-35"><Minus size={15} /></button>
-        <button type="button" aria-label="Zoom in" data-testid="pm-zoom-in" disabled={colW >= COL_MAX - 0.5} onClick={() => zoomStep(1.25)} className="pm-tb-icon disabled:opacity-35"><Plus size={15} /></button>
       </div>
+      <PinchHint gone={pinching || !!focus} />
       {/* keyed per opening: a tap on a tile while the previous overlay is still closing opens the NEW post, and the old one's close timer can no longer shut it */}
       {focus && <Focus key={focus.id} posts={posts} start={focus.i} from={focus.from} lang={lang} sub={sub} onAr={onAr} onIndex={(n) => setActive(n)} onClose={() => { setFocus((f) => (f && f.id === focus.id ? null : f)); setActive((a) => (focusSeq.current === focus.id ? null : a)) }} />}
     </div>
@@ -386,6 +384,49 @@ export function PostMosaic({ posts: raw, lang, sub, embed = false, glow = false 
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+
+const HINT_KEY = 'd31-pm-hint' // pinched once = never again; otherwise shown on the first few views
+/** Classy first-view hint in place of the old − / + buttons: two fingers pinching + "Pinch to zoom • Tap to view". Fades out after a few seconds, or at the first pinch / tap. */
+function PinchHint({ gone }: { gone: boolean }) {
+  const t = useT()
+  const ref = useRef<HTMLDivElement>(null)
+  const [show, setShow] = useState(() => { try { const n = Number(localStorage.getItem(HINT_KEY) ?? 0); return n >= 0 && n < 4 } catch { return true } })
+  const [seen, setSeen] = useState(false) // the timer starts only once the posts are actually on screen (on Today they sit below the hero)
+  const [out, setOut] = useState(false)
+  useEffect(() => {
+    const el = ref.current
+    if (!show || seen || !el) return
+    if (typeof IntersectionObserver === 'undefined') { setSeen(true); return }
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) setSeen(true) }, { threshold: 1 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [show, seen])
+  useEffect(() => {
+    if (!show || !seen) return
+    try { const n = Number(localStorage.getItem(HINT_KEY) ?? 0); if (n >= 0) localStorage.setItem(HINT_KEY, String(n + 1)) } catch { /* private mode */ }
+    const a = window.setTimeout(() => setOut(true), 6500), b = window.setTimeout(() => setShow(false), 7300)
+    return () => { clearTimeout(a); clearTimeout(b) }
+  }, [show, seen])
+  useEffect(() => {
+    if (!gone || !show || !seen) return
+    try { localStorage.setItem(HINT_KEY, '-1') } catch { /* private mode */ }
+    setOut(true)
+    const b = window.setTimeout(() => setShow(false), 700)
+    return () => clearTimeout(b)
+  }, [gone, show, seen])
+  if (!show) return null
+  return (
+    <div ref={ref} className="pm-hint" data-testid="pm-hint" data-wait={seen ? undefined : '1'} data-out={out ? '1' : undefined} aria-live="polite">
+      <svg className="pm-hint-ico" width="30" height="30" viewBox="0 0 32 32" aria-hidden>
+        <circle className="pm-hint-ring" cx="16" cy="16" r="13" fill="none" />
+        <g className="pm-hint-f1"><circle cx="11" cy="11" r="3.1" /></g>
+        <g className="pm-hint-f2"><circle cx="21" cy="21" r="3.1" /></g>
+        <path className="pm-hint-arrow" d="M5.5 5.5l3 0M5.5 5.5l0 3M26.5 26.5l-3 0M26.5 26.5l0-3" fill="none" />
+      </svg>
+      <span>{t('pmHintPinch')}<i aria-hidden>•</i>{t('pmHintTap')}</span>
+    </div>
+  )
+}
 
 function fit(ar: number) {
   const vw = window.innerWidth, vh = window.innerHeight

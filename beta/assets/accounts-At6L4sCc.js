@@ -1,0 +1,1 @@
+export{f as adoptSupabaseUser}from"./boot-83vTNNPT.js";

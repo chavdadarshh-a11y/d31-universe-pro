@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowUpRight, ChevronLeft, ChevronRight, Lock, Minus, Play, Plus, X } from 'lucide-react'
+import { ArrowUpRight, ChevronLeft, ChevronRight, Lock, Minus, Play, Plus, Search, X } from 'lucide-react'
 import { navigate } from '../lib/router'
 import { kImg, langsWith, postDesc, realTitle, sortPosts, type KLang, type KPost } from '../lib/knowledge'
-import { coverFile } from './PostCover'
 import { PostImg } from './PostPhoto'
 import { igMedia } from './IgLoop'
 import { useSeesBlurredPhotos } from '../lib/postBlur'
 import { IG_TRUE_ASPECT } from '../config/igPosts'
+import { AI_NAME, CAMERA_NAME, MOSAIC_MEDIA, MOSAIC_TAGS } from '../config/mosaicMedia'
+import { postPhotoBlurred } from '../config/postBlur'
 import { useT } from '../i18n'
 
 /**
@@ -31,20 +32,27 @@ const OPEN_EASE = 'cubic-bezier(.32,0,.15,1)'
 const GLIDE_MS = 1200
 const GLIDE_EASE = 'cubic-bezier(.22,1,.36,1)'
 const CLOSE_MS = 480
-const AUTO_SPEED = 0.045 // screen heights per second
+const AUTO_SPEED = 0.045 // × screen height, px per second — same slow-motion speed as before, now sideways
 const AUTO_RAMP_S = 0.7 // ease-in when the drift starts / resumes (reference: ≈ 0.7 s acceleration)
 const RESUME_MS = 1800 // pause after the finger lifts
 
 type Media = { key: string; still: string | null; hi: string | null; loop: string | null; full: string | null; fileId: string | null }
-function mediaOf(p: KPost, lang: KLang): Media {
+const MOSAIC = `${import.meta.env.BASE_URL}media/mosaic/`
+/** The tile's REAL media (config/mosaicMedia.ts), or null when the post has no real photo / video of his → not in the mosaic. */
+function mediaOf(p: KPost, _lang: KLang): Media | null {
   const n = p.number
   const full = p.ig?.video ? igMedia(`${n}-full.mp4`) : null
-  if (p.ig && IG_TRUE_ASPECT.includes(n)) return { key: `ig${n}`, still: igMedia(`${n}-t.jpg`), hi: igMedia(`${n}-t.jpg`), loop: igMedia(`${n}-t.mp4`), full, fileId: null }
-  if (p.ig?.loop) return { key: `igl${n}`, still: igMedia(`${n}.jpg`), hi: igMedia(`${n}.jpg`), loop: igMedia(`${n}.mp4`), full, fileId: null }
-  const c = coverFile(p, lang)
-  if (c) return { key: c.f.id, still: kImg(c.f.id, 640), hi: kImg(c.f.id, 1400), loop: null, full, fileId: c.f.id }
-  return { key: `none${n}`, still: null, hi: null, loop: null, full, fileId: null }
+  const pick = MOSAIC_MEDIA[n]
+  if (pick === 'hide') return null
+  if (pick === 'clip') return { key: `m${n}`, still: `${MOSAIC}${n}-m.jpg`, hi: `${MOSAIC}${n}-m.jpg`, loop: `${MOSAIC}${n}-m.mp4`, full, fileId: null }
+  if (pick && typeof pick === 'object') return { key: pick.photo, still: kImg(pick.photo, 640), hi: kImg(pick.photo, 1400), loop: null, full, fileId: pick.photo }
+  if ((pick === 'reel' || !pick) && p.ig && IG_TRUE_ASPECT.includes(n)) return { key: `ig${n}`, still: igMedia(`${n}-t.jpg`), hi: igMedia(`${n}-t.jpg`), loop: igMedia(`${n}-t.mp4`), full, fileId: null }
+  if (pick) return null
+  // a new post nobody has checked yet: only a camera photo of his, never an AI-flagged / poster file
+  const f = [p.cover, ...p.photos].find((x) => x && CAMERA_NAME.test(x.name) && !AI_NAME.test(x.name) && !postPhotoBlurred(x.id))
+  return f ? { key: f.id, still: kImg(f.id, 640), hi: kImg(f.id, 1400), loop: null, full, fileId: f.id } : null
 }
+const tagText = (p: KPost, lang: KLang) => `${realTitle(p, lang)} ${p.rawName} ${postDesc(p, lang)}`
 
 // ---- real aspect ratios (w / h), remembered so the grid doesn't jump on the next visit ----
 const AR_KEY = 'd31-mosaic-ar'
@@ -103,67 +111,80 @@ function pack(ars: number[], W: number, target: number, gap: number) {
   return { boxes: out, height: Math.max(0, y - gap) }
 }
 
-const ZOOM = [112, 172, 260] // target row height (px): far · default (≈ 8–10 posts in the frame) · close
+const ZOOM = [86, 118, 168] // target COLUMN width (px): far · default (≈ 3 columns in view, like the reference) · close
 const GAP = 3
+
+/** Sideways masonry: the vertical puzzle packer run on the transposed shapes, then turned back — so the posts stack in
+ *  columns of mixed shapes (a horizontal post above two side by side, or a justified column) that extend to the right. */
+function packSideways(ars: number[], H: number, target: number, gap: number) {
+  const t = pack(ars.map((a) => 1 / a), H, target, gap)
+  return { boxes: t.boxes.map((b) => ({ x: b.y, y: b.x, w: b.h, h: b.w })), width: t.height }
+}
 
 type Props = { posts: KPost[]; lang: KLang; sub: (p: KPost) => string }
 
 export function PostMosaic({ posts: raw, lang, sub }: Props) {
   const t = useT()
-  const posts = useMemo(() => sortPosts(raw), [raw])
   const seen = useSeesBlurredPhotos()
   const frame = useRef<HTMLDivElement>(null)
-  const [W, setW] = useState(0)
   const [frameH, setFrameH] = useState(560)
   const [zoom, setZoom] = useState(1)
+  const [tag, setTag] = useState('all')
   const [, bump] = useState(0)
   const [focus, setFocus] = useState<{ i: number; from: DOMRect | null } | null>(null)
   const [active, setActive] = useState<number | null>(null) // post whose tile is lifted into the overlay
   const onAr = useCallback((key: string, w: number, h: number) => { if (rememberAr(key, w, h)) bump((x) => x + 1) }, [])
 
-  // the frame fills the screen down to the bottom bar: ONE place, the grid scrolls inside it
+  // only posts with a REAL photo / video of his; AI posters never reach the mosaic (config/mosaicMedia.ts)
+  const real = useMemo(() => sortPosts(raw).filter((p) => mediaOf(p, lang) !== null), [raw, lang])
+  const tags = useMemo(() => ['all', ...MOSAIC_TAGS.filter((x) => real.some((p) => x.match.test(tagText(p, lang)))).map((x) => x.tag)], [real, lang])
+  const posts = useMemo(() => { const m = MOSAIC_TAGS.find((x) => x.tag === tag); return m ? real.filter((p) => m.match.test(tagText(p, lang))) : real }, [real, tag, lang])
+
+  // the frame fills the screen down to the bottom bar: ONE place, the posts glide sideways inside it
   useLayoutEffect(() => {
     const el = frame.current
     if (!el) return
     const set = () => {
-      setW(el.clientWidth)
       const top = el.getBoundingClientRect().top + window.scrollY
       const nav = document.querySelector('nav.nav-bar')?.getBoundingClientRect().height ?? 72
       setFrameH(Math.max(380, Math.round(window.innerHeight - top - nav - 10)))
     }
     set()
     window.addEventListener('resize', set)
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => setW(el.clientWidth)) : null
-    ro?.observe(el)
-    return () => { window.removeEventListener('resize', set); ro?.disconnect() }
+    return () => window.removeEventListener('resize', set)
   }, [])
 
-  const media = posts.map((p) => mediaOf(p, lang))
-  const { boxes, height } = W ? pack(media.map(arOf), W, ZOOM[zoom], GAP) : { boxes: [] as Box[], height: 0 }
-  const loopH = height + GAP // one full copy; the second copy below makes the loop seamless
+  const media = posts.map((p) => mediaOf(p, lang)!)
+  // a filtered tab with only a few posts would leave the frame mostly empty — give those tiles bigger columns
+  const frameW = Math.max(300, (typeof window !== 'undefined' ? window.innerWidth : 412) - 24)
+  let packed = packSideways(media.map(arOf), frameH, ZOOM[zoom], GAP)
+  for (let t = ZOOM[zoom] * 1.5; packed.width < frameW && t < frameH * 2; t *= 1.5) packed = packSideways(media.map(arOf), frameH, t, GAP)
+  const { boxes, width } = packed
+  const loopW = width + GAP // one full copy; the second copy to the right makes the loop seamless
   const loopRef = useRef(0)
-  loopRef.current = loopH
+  loopRef.current = loopW
+  useEffect(() => { if (frame.current) frame.current.scrollLeft = 2 }, [tag]) // 2, not 0: 0 would trip the seam-wrap and jump a whole loop
 
-  // ---- slow-motion auto-scroll (pauses while touched, while a post is open, and with OS reduce-motion) ----
+  // ---- slow-motion sideways drift, right → left like a swipe (pauses while touched / while a post is open; OS reduce-motion → off) ----
   const paused = useRef(false)
   paused.current = !!focus
   useEffect(() => {
     const el = frame.current
     if (!el || reduced()) return
-    let raf = 0, last = 0, vel = 0, pos = el.scrollTop, mine = el.scrollTop, touching = false, resumeAt = performance.now() + 900
-    const userMoved = () => { resumeAt = performance.now() + RESUME_MS; vel = 0; pos = el.scrollTop }
+    let raf = 0, last = 0, vel = 0, pos = el.scrollLeft, mine = el.scrollLeft, touching = false, resumeAt = performance.now() + 900
+    const userMoved = () => { resumeAt = performance.now() + RESUME_MS; vel = 0; pos = el.scrollLeft }
     const tick = (now: number) => {
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 0
       last = now
       const L = loopRef.current
-      if (touching || paused.current || now < resumeAt || L < el.clientHeight) { vel = 0; pos = el.scrollTop }
+      if (touching || paused.current || now < resumeAt || L < el.clientWidth) { vel = 0; pos = el.scrollLeft }
       else {
         const target = AUTO_SPEED * window.innerHeight
         vel += (target - vel) * Math.min(1, dt / (AUTO_RAMP_S / 3))
         pos += vel * dt
         if (pos >= L) pos -= L
-        el.scrollTop = pos
-        mine = el.scrollTop
+        el.scrollLeft = pos
+        mine = el.scrollLeft
         el.dataset.auto = '1'
       }
       if (vel === 0) delete el.dataset.auto
@@ -171,11 +192,11 @@ export function PostMosaic({ posts: raw, lang, sub }: Props) {
     }
     const onScroll = () => {
       const L = loopRef.current
-      if (Math.abs(el.scrollTop - mine) > 1.5) {
-        // the finger / wheel moved it: wrap at the seams so manual scrolling loops too
-        if (L > el.clientHeight && el.scrollTop >= L + 1) el.scrollTop -= L
-        else if (L > el.clientHeight && el.scrollTop <= 0 && !touching) el.scrollTop += L
-        mine = el.scrollTop
+      if (Math.abs(el.scrollLeft - mine) > 1.5) {
+        // the finger moved it: wrap at the seams so a manual drag loops too
+        if (L > el.clientWidth && el.scrollLeft >= L + 1) el.scrollLeft -= L
+        else if (L > el.clientWidth && el.scrollLeft <= 0 && !touching) el.scrollLeft += L
+        mine = el.scrollLeft
         userMoved()
       }
     }
@@ -214,35 +235,40 @@ export function PostMosaic({ posts: raw, lang, sub }: Props) {
   const tile = (p: KPost, i: number, copy: 0 | 1) => {
     const m = media[i], b = boxes[i], ar = arOf(m), known = m.key in arMem
     if (!b) return null
-    const hasVideo = !!(m.full || m.loop || Object.values(p.videos).some((v) => v.length))
-    const img = { alt: '', decoding: 'async' as const, draggable: false, loading: (copy === 0 && i < 10 ? 'eager' : 'lazy') as 'eager' | 'lazy', referrerPolicy: 'no-referrer' as const,
+    const hasVideo = !!(m.full || m.loop)
+    const img = { alt: '', decoding: 'async' as const, draggable: false, loading: (copy === 0 && i < 12 ? 'eager' : 'lazy') as 'eager' | 'lazy', referrerPolicy: 'no-referrer' as const,
       onLoad: (e: React.SyntheticEvent<HTMLImageElement>) => onAr(m.key, e.currentTarget.naturalWidth, e.currentTarget.naturalHeight), className: `pm-img ${p.locked ? 'pm-soon' : ''}` }
     return (
       <button key={`${copy}-${p.id}`} type="button" className="pm-tile" data-testid={copy ? undefined : `pm-${p.number}`} data-tile={p.number} data-copy={copy || undefined}
-        data-orient={known ? orient(ar) : 'unknown'} data-ar={ar.toFixed(3)} data-active={active === p.number ? '1' : undefined}
+        data-orient={known ? orient(ar) : 'unknown'} data-ar={ar.toFixed(3)} data-src={m.still ?? ''} data-active={active === p.number ? '1' : undefined}
         aria-hidden={copy ? true : undefined} tabIndex={copy ? -1 : undefined} aria-label={copy ? undefined : `#${p.number} ${realTitle(p, lang)}`}
-        style={{ transform: `translate3d(${b.x}px,${b.y + copy * loopH}px,0)`, width: b.w, height: b.h }}
+        style={{ transform: `translate3d(${b.x + copy * loopW}px,${b.y}px,0)`, width: b.w, height: b.h }}
         onClick={(e) => { setActive(p.number); setFocus({ i, from: e.currentTarget.getBoundingClientRect() }) }}>
-        {m.still ? (m.fileId ? <PostImg fileId={m.fileId} seen={seen} tag={false} src={m.still} {...img} /> : <img src={m.still} {...img} />) : <span className="pm-none readout">{p.number}</span>}
+        {m.fileId ? <PostImg fileId={m.fileId} seen={seen} tag={false} src={m.still!} {...img} /> : <img src={m.still!} {...img} />}
         {hasVideo && !p.locked && <span className="pm-badge" aria-hidden><Play size={9} fill="currentColor" /></span>}
         {p.locked && <span className="pm-lock" aria-hidden><Lock size={13} /></span>}
       </button>
     )
   }
-  const loops = W > 0 && loopH > frameH
+  const loops = loopW > (frame.current?.clientWidth ?? 380) + 20
 
   return (
-    <div data-testid="post-mosaic">
-      <div className="mb-2 flex items-center gap-2">
-        <span className="min-w-0 flex-1 truncate text-[11.5px] text-dim">{t('kTapHint')}</span>
-        <button type="button" aria-label="Zoom out" data-testid="pm-zoom-out" disabled={zoom === 0} onClick={() => setZoom((z) => Math.max(0, z - 1))} className="grid h-8 w-8 place-items-center rounded-full border border-cyan/30 bg-cyan/[0.06] text-cyan disabled:opacity-35"><Minus size={15} /></button>
-        <button type="button" aria-label="Zoom in" data-testid="pm-zoom-in" disabled={zoom === ZOOM.length - 1} onClick={() => setZoom((z) => Math.min(ZOOM.length - 1, z + 1))} className="grid h-8 w-8 place-items-center rounded-full border border-cyan/30 bg-cyan/[0.06] text-cyan disabled:opacity-35"><Plus size={15} /></button>
-      </div>
+    <div data-testid="post-mosaic" className="relative">
       <div ref={frame} className="pm-frame dark-zone" data-testid="pm-frame" style={{ height: frameH }} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd}>
-        <div className="pm-grid" data-zoom={zoom} data-dim={focus ? '1' : undefined} style={{ height: loops ? loopH * 2 : height }}>
-          {W > 0 && posts.map((p, i) => tile(p, i, 0))}
+        <div className="pm-grid" data-zoom={zoom} data-dim={focus ? '1' : undefined} style={{ height: frameH, width: loops ? loopW * 2 : width }}>
+          {posts.map((p, i) => tile(p, i, 0))}
           {loops && posts.map((p, i) => tile(p, i, 1))}
         </div>
+      </div>
+      {/* transparent top bar over the posts, like the reference: search + his hashtag tabs (+ zoom) */}
+      <div className="pm-topbar" data-testid="pm-topbar">
+        <button type="button" aria-label={t('kSearchPh')} data-testid="pm-search" className="pm-tb-icon"
+          onClick={() => { const i = document.querySelector<HTMLInputElement>('[data-testid="k-search"] input, input[data-testid="k-search"]'); i?.focus(); i?.scrollIntoView({ block: 'center', behavior: 'smooth' }) }}><Search size={17} /></button>
+        <div className="pm-tabs" data-testid="pm-tabs">
+          {tags.map((x) => <button key={x} type="button" data-testid={`pm-tag-${x}`} data-on={tag === x ? '1' : undefined} className="pm-tab" onClick={() => setTag(x)}>#{x}</button>)}
+        </div>
+        <button type="button" aria-label="Zoom out" data-testid="pm-zoom-out" disabled={zoom === 0} onClick={() => setZoom((z) => Math.max(0, z - 1))} className="pm-tb-icon disabled:opacity-35"><Minus size={15} /></button>
+        <button type="button" aria-label="Zoom in" data-testid="pm-zoom-in" disabled={zoom === ZOOM.length - 1} onClick={() => setZoom((z) => Math.min(ZOOM.length - 1, z + 1))} className="pm-tb-icon disabled:opacity-35"><Plus size={15} /></button>
       </div>
       {focus && <Focus posts={posts} start={focus.i} from={focus.from} lang={lang} sub={sub} onAr={onAr} onIndex={(n) => setActive(n)} onClose={() => { setFocus(null); setActive(null) }} />}
     </div>
@@ -276,7 +302,7 @@ function Focus({ posts, start, from, lang, sub, onAr, onIndex, onClose }: FocusP
   const closing = useRef(false)
   const dragEnd = useRef(0)
   const p = posts[i]
-  const m = mediaOf(p, lang)
+  const m = mediaOf(p, lang)!
 
   const finish = useCallback(() => {
     if (closing.current) return
@@ -385,7 +411,7 @@ function Focus({ posts, start, from, lang, sub, onAr, onIndex, onClose }: FocusP
   if (phase === 'leave' && !back) tr = `opacity 260ms ease`
 
   const layer = (q: KPost, style: React.CSSProperties, current: boolean) => {
-    const mm = mediaOf(q, lang)
+    const mm = mediaOf(q, lang)!
     const b = fit(arOf(mm))
     return (
       <button type="button" key={q.id} data-testid={current ? 'pm-focus-media' : 'pm-focus-prev'} aria-label={current ? t('kOpenPost') : undefined} tabIndex={current ? 0 : -1}
@@ -417,7 +443,7 @@ function Focus({ posts, start, from, lang, sub, onAr, onIndex, onClose }: FocusP
   return createPortal(
     <div className="pm-focus dark-zone" role="dialog" aria-modal="true" aria-label={`#${p.number} ${title}`} data-testid="pm-focus" data-post={p.number} data-orient={orient(arOf(m))} data-glide={glide ? '1' : undefined} data-player={player ? '1' : undefined}>
       <div className="pm-focus-bg" style={{ opacity: shown ? 1 : 0, transition: `opacity ${phase === 'leave' ? CLOSE_MS : OPEN_MS}ms ease` }} />
-      {prevPost && mediaOf(prevPost, lang).still && <img key={`bg${prevPost.id}`} src={mediaOf(prevPost, lang).still!} alt="" aria-hidden className="pm-focus-blur" style={{ opacity: glide?.run ? 0 : 0.6, transition: `opacity ${GLIDE_MS}ms ease` }} referrerPolicy="no-referrer" />}
+      {prevPost && mediaOf(prevPost, lang)?.still && <img key={`bg${prevPost.id}`} src={mediaOf(prevPost, lang)!.still!} alt="" aria-hidden className="pm-focus-blur" style={{ opacity: glide?.run ? 0 : 0.6, transition: `opacity ${GLIDE_MS}ms ease` }} referrerPolicy="no-referrer" />}
       {m.still && <img key={`bg${p.id}`} src={m.still} alt="" aria-hidden className="pm-focus-blur" style={{ opacity: shown && !player && (!glide || glide.run) ? 0.6 : 0, transition: `opacity ${glide ? GLIDE_MS : OPEN_MS}ms ease` }} referrerPolicy="no-referrer" />}
       <div className="pm-focus-stage" onTouchStart={onTS} onTouchMove={onTM} onTouchEnd={onTE}>
         {prevPost && prevStyle && layer(prevPost, prevStyle, false)}

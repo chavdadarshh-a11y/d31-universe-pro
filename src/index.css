@@ -799,9 +799,16 @@ html.light .sbx-glow { opacity: .7; }
   border: 1px solid rgba(247, 197, 72, .55); background: rgba(8, 12, 22, .82); color: #f7c548; font: 700 9.5px/1 var(--font-mono, ui-monospace, monospace); letter-spacing: .06em; text-transform: uppercase; }
 
 /* ---- Posts mosaic (src/components/PostMosaic.tsx), Knowledge screen only: true-shape tiles, thin black gaps, slow auto-scroll ---- */
-.pm-frame { position: relative; overflow-y: auto; overflow-x: hidden; background: #000; border-radius: 12px; touch-action: pan-y; overscroll-behavior: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.pm-frame { position: relative; overflow-x: auto; overflow-y: hidden; background: #000; border-radius: 12px; touch-action: pan-x pan-y; overscroll-behavior: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .pm-frame::-webkit-scrollbar { display: none; }
-.pm-grid { position: relative; width: 100%; }
+.pm-grid { position: relative; }
+.pm-topbar { position: absolute; left: 0; right: 0; top: 0; z-index: 2; display: flex; align-items: center; gap: 6px; padding: 8px 8px 18px; border-radius: 12px 12px 0 0; background: linear-gradient(to bottom, rgba(0,0,0,.62), rgba(0,0,0,.28) 60%, rgba(0,0,0,0)); pointer-events: none; }
+.pm-topbar > * { pointer-events: auto; }
+.pm-tb-icon { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 999px; color: #fff; background: rgba(0,0,0,.35); }
+.pm-tabs { display: flex; gap: 14px; overflow-x: auto; flex: 1; min-width: 0; scrollbar-width: none; padding: 0 4px; }
+.pm-tabs::-webkit-scrollbar { display: none; }
+.pm-tab { flex: none; font-size: 13px; font-weight: 700; color: rgba(255,255,255,.78); text-shadow: 0 1px 6px rgba(0,0,0,.7); padding: 4px 0; white-space: nowrap; }
+.pm-tab[data-on] { color: #f7c548; }
 .pm-tile { position: absolute; left: 0; top: 0; overflow: hidden; border-radius: 6px; background: #0b0d12; transition: transform .9s cubic-bezier(.45,0,.15,1), width .9s cubic-bezier(.45,0,.15,1), height .9s cubic-bezier(.45,0,.15,1), opacity .56s ease; -webkit-tap-highlight-color: transparent; }
 .pm-tile:active { filter: brightness(1.12); }
 .pm-grid[data-dim] .pm-tile { opacity: .35; }

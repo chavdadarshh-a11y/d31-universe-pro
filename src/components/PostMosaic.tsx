@@ -11,14 +11,29 @@ import { IG_TRUE_ASPECT } from '../config/igPosts'
 import { useT } from '../i18n'
 
 /**
- * Posts mosaic (Knowledge / Library "Learn"): every post at its TRUE shape — Instagram reels vertical, horizontal posts
- * horizontal — packed edge to edge in justified rows (2 px gaps, no crop of the shape). The shape is read from the real
- * media once it loads (image naturalWidth/Height, video videoWidth/Height) and remembered, never guessed from the type.
- *  • first view ≈ 8–10 posts, big and close; the rest are added (and their media lazy-loaded) while scrolling
- *  • pinch (or − / +) zooms the grid closer / further
- *  • 1st tap: the post zooms out of its tile to fill the screen — #number, name, files, caption; swipe ← → for the next post
- *  • 2nd tap: open — the post's own video fullscreen (landscape when the video is horizontal and the browser allows), else the post page
+ * Posts mosaic — Knowledge screen only (#/knowledge). Modelled frame by frame on Darshan's reference video:
+ *  • every post at its TRUE shape (reels vertical, horizontal posts horizontal; read from the real media — image
+ *    naturalWidth/Height, video videoWidth/Height — never guessed), packed like a puzzle: a vertical next to two stacked
+ *    posts, or a justified row; thin black gaps, small radius
+ *  • the grid keeps gliding upward on its own in slow motion and loops seamlessly; a touch / drag pauses it, it eases
+ *    back in a moment after the finger lifts (OS "reduce motion" → no auto-scroll)
+ *  • pinch (or − / +) zooms closer / further
+ *  • 1st tap: the post grows out of its tile to fill the screen (others fade), bottom gradient with name, number, tags;
+ *    swipe ← → glides to the next post in slow motion
+ *  • 2nd tap: open — the post's own video fullscreen (landscape when the video is horizontal), else the post page
  */
+
+// timings measured from the reference video (30 fps, optical flow): tile → fullscreen ≈ 0.55 s, details fade in staggered
+// over ≈ 0.8 s, post-to-post glide ≈ 1.1–1.3 s with a long soft tail (peak ≈ 1.3 screen-heights/s, then exponential slow-down),
+// grid drift in the tail of its motion ≈ 0.03–0.1 screen-heights/s → auto-scroll at 0.045 screen-heights/s.
+const OPEN_MS = 560
+const OPEN_EASE = 'cubic-bezier(.32,0,.15,1)'
+const GLIDE_MS = 1200
+const GLIDE_EASE = 'cubic-bezier(.22,1,.36,1)'
+const CLOSE_MS = 480
+const AUTO_SPEED = 0.045 // screen heights per second
+const AUTO_RAMP_S = 0.7 // ease-in when the drift starts / resumes (reference: ≈ 0.7 s acceleration)
+const RESUME_MS = 1800 // pause after the finger lifts
 
 type Media = { key: string; still: string | null; hi: string | null; loop: string | null; full: string | null; fileId: string | null }
 function mediaOf(p: KPost, lang: KLang): Media {
@@ -49,26 +64,47 @@ const arOf = (m: Media) => clamp(arMem[m.key] ?? 1, 0.45, 2.4)
 const orient = (ar: number) => (ar > 1.05 ? 'h' : ar < 0.95 ? 'v' : 's')
 const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** Justified rows: each row is scaled so its items (at their true ratio) exactly fill the width. */
+/**
+ * Puzzle packing at true ratios: where the next three posts include a vertical one, it stands beside the other two
+ * stacked (sides alternate), like the reference; otherwise a justified row. Every shape is kept exactly.
+ */
 type Box = { x: number; y: number; w: number; h: number }
-function justify(ars: number[], W: number, target: number, gap: number) {
+function pack(ars: number[], W: number, target: number, gap: number) {
   const out: Box[] = []
-  let row: number[] = [], sum = 0, y = 0
-  const flush = (last: boolean) => {
-    let h = (W - gap * (row.length - 1)) / sum
-    if (last && h > target * 1.2) h = target
+  const n = ars.length
+  let i = 0, y = 0, flip = false
+  while (i < n) {
+    if (i + 2 < n) {
+      const tri = [i, i + 1, i + 2]
+      const v = tri.find((k) => ars[k] < 0.95)
+      if (v !== undefined) {
+        const [o1, o2] = tri.filter((k) => k !== v)
+        const k = 1 / ars[o1] + 1 / ars[o2]
+        const H = (W - gap + gap / k) / (ars[v] + 1 / k)
+        if (H >= target * 1.15 && H <= target * 2.7) {
+          const vw = H * ars[v], ws = W - gap - vw, h1 = ws / ars[o1]
+          const vx = flip ? ws + gap : 0, sx = flip ? 0 : vw + gap
+          out[v] = { x: vx, y, w: vw, h: H }
+          out[o1] = { x: sx, y, w: ws, h: h1 }
+          out[o2] = { x: sx, y: y + h1 + gap, w: ws, h: H - h1 - gap }
+          y += H + gap; i += 3; flip = !flip
+          continue
+        }
+      }
+    }
+    const row: number[] = []
+    let sum = 0
+    while (i < n) { row.push(i); sum += ars[i]; i++; if ((W - gap * (row.length - 1)) / sum <= target) break }
+    const h = Math.min((W - gap * (row.length - 1)) / sum, target * 2.4)
     let x = 0
-    for (const i of row) { const w = ars[i] * h; out[i] = { x, y, w, h }; x += w + gap }
-    y += h + gap; row = []; sum = 0
+    for (const r of row) { const w = ars[r] * h; out[r] = { x, y, w, h }; x += w + gap }
+    y += h + gap
   }
-  ars.forEach((ar, i) => { row.push(i); sum += ar; if ((W - gap * (row.length - 1)) / sum <= target) flush(false) })
-  if (row.length) flush(true)
   return { boxes: out, height: Math.max(0, y - gap) }
 }
 
-const ZOOM = [118, 196, 300] // target row height (px): far · default (≈ 8–10 posts on a phone) · close
-const GAP = 2
-const BATCH = 12
+const ZOOM = [112, 172, 260] // target row height (px): far · default (≈ 8–10 posts in the frame) · close
+const GAP = 3
 
 type Props = { posts: KPost[]; lang: KLang; sub: (p: KPost) => string }
 
@@ -76,35 +112,92 @@ export function PostMosaic({ posts: raw, lang, sub }: Props) {
   const t = useT()
   const posts = useMemo(() => sortPosts(raw), [raw])
   const seen = useSeesBlurredPhotos()
-  const wrap = useRef<HTMLDivElement>(null)
-  const end = useRef<HTMLDivElement>(null)
+  const frame = useRef<HTMLDivElement>(null)
   const [W, setW] = useState(0)
+  const [frameH, setFrameH] = useState(560)
   const [zoom, setZoom] = useState(1)
-  const [shown, setShown] = useState(BATCH)
   const [, bump] = useState(0)
   const [focus, setFocus] = useState<{ i: number; from: DOMRect | null } | null>(null)
+  const [active, setActive] = useState<number | null>(null) // post whose tile is lifted into the overlay
   const onAr = useCallback((key: string, w: number, h: number) => { if (rememberAr(key, w, h)) bump((x) => x + 1) }, [])
 
+  // the frame fills the screen down to the bottom bar: ONE place, the grid scrolls inside it
   useLayoutEffect(() => {
-    const el = wrap.current
+    const el = frame.current
     if (!el) return
-    const set = () => setW(el.clientWidth)
+    const set = () => {
+      setW(el.clientWidth)
+      const top = el.getBoundingClientRect().top + window.scrollY
+      const nav = document.querySelector('nav.nav-bar')?.getBoundingClientRect().height ?? 72
+      setFrameH(Math.max(380, Math.round(window.innerHeight - top - nav - 10)))
+    }
     set()
-    if (typeof ResizeObserver === 'undefined') return
-    const ro = new ResizeObserver(set)
-    ro.observe(el)
-    return () => ro.disconnect()
+    window.addEventListener('resize', set)
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => setW(el.clientWidth)) : null
+    ro?.observe(el)
+    return () => { window.removeEventListener('resize', set); ro?.disconnect() }
   }, [])
-  // the rest of the posts are added as the end of the grid comes near
+
+  const media = posts.map((p) => mediaOf(p, lang))
+  const { boxes, height } = W ? pack(media.map(arOf), W, ZOOM[zoom], GAP) : { boxes: [] as Box[], height: 0 }
+  const loopH = height + GAP // one full copy; the second copy below makes the loop seamless
+  const loopRef = useRef(0)
+  loopRef.current = loopH
+
+  // ---- slow-motion auto-scroll (pauses while touched, while a post is open, and with OS reduce-motion) ----
+  const paused = useRef(false)
+  paused.current = !!focus
   useEffect(() => {
-    const el = end.current
-    if (!el || shown >= posts.length) return
-    if (typeof IntersectionObserver === 'undefined') { setShown(posts.length); return }
-    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) setShown((s) => Math.min(posts.length, s + BATCH)) }, { rootMargin: '300px 0px' })
-    io.observe(el)
-    return () => io.disconnect()
-  }, [shown, posts.length])
-  // pinch to zoom the grid (the page itself only pans vertically here)
+    const el = frame.current
+    if (!el || reduced()) return
+    let raf = 0, last = 0, vel = 0, pos = el.scrollTop, mine = el.scrollTop, touching = false, resumeAt = performance.now() + 900
+    const userMoved = () => { resumeAt = performance.now() + RESUME_MS; vel = 0; pos = el.scrollTop }
+    const tick = (now: number) => {
+      const dt = last ? Math.min(0.05, (now - last) / 1000) : 0
+      last = now
+      const L = loopRef.current
+      if (touching || paused.current || now < resumeAt || L < el.clientHeight) { vel = 0; pos = el.scrollTop }
+      else {
+        const target = AUTO_SPEED * window.innerHeight
+        vel += (target - vel) * Math.min(1, dt / (AUTO_RAMP_S / 3))
+        pos += vel * dt
+        if (pos >= L) pos -= L
+        el.scrollTop = pos
+        mine = el.scrollTop
+        el.dataset.auto = '1'
+      }
+      if (vel === 0) delete el.dataset.auto
+      raf = requestAnimationFrame(tick)
+    }
+    const onScroll = () => {
+      const L = loopRef.current
+      if (Math.abs(el.scrollTop - mine) > 1.5) {
+        // the finger / wheel moved it: wrap at the seams so manual scrolling loops too
+        if (L > el.clientHeight && el.scrollTop >= L + 1) el.scrollTop -= L
+        else if (L > el.clientHeight && el.scrollTop <= 0 && !touching) el.scrollTop += L
+        mine = el.scrollTop
+        userMoved()
+      }
+    }
+    const down = () => { touching = true; userMoved() }
+    const up = () => { touching = false; userMoved() }
+    el.addEventListener('scroll', onScroll, { passive: true })
+    el.addEventListener('touchstart', down, { passive: true })
+    el.addEventListener('touchend', up, { passive: true })
+    el.addEventListener('touchcancel', up, { passive: true })
+    el.addEventListener('pointerdown', down, { passive: true })
+    el.addEventListener('pointerup', up, { passive: true })
+    el.addEventListener('wheel', userMoved, { passive: true })
+    raf = requestAnimationFrame(tick)
+    return () => {
+      cancelAnimationFrame(raf)
+      el.removeEventListener('scroll', onScroll)
+      el.removeEventListener('touchstart', down); el.removeEventListener('touchend', up); el.removeEventListener('touchcancel', up)
+      el.removeEventListener('pointerdown', down); el.removeEventListener('pointerup', up); el.removeEventListener('wheel', userMoved)
+    }
+  }, [])
+
+  // pinch to zoom the grid
   const pinch = useRef<{ d0: number; d: number } | null>(null)
   const dist = (e: React.TouchEvent) => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY)
   const onTouchStart = (e: React.TouchEvent) => { if (e.touches.length === 2) { const d = dist(e); pinch.current = { d0: d, d } } }
@@ -118,9 +211,25 @@ export function PostMosaic({ posts: raw, lang, sub }: Props) {
     else if (r < 0.87) setZoom((z) => Math.max(0, z - 1))
   }
 
-  const list = posts.slice(0, shown)
-  const media = list.map((p) => mediaOf(p, lang))
-  const { boxes, height } = W ? justify(media.map(arOf), W, ZOOM[zoom], GAP) : { boxes: [] as Box[], height: 0 }
+  const tile = (p: KPost, i: number, copy: 0 | 1) => {
+    const m = media[i], b = boxes[i], ar = arOf(m), known = m.key in arMem
+    if (!b) return null
+    const hasVideo = !!(m.full || m.loop || Object.values(p.videos).some((v) => v.length))
+    const img = { alt: '', decoding: 'async' as const, draggable: false, loading: (copy === 0 && i < 10 ? 'eager' : 'lazy') as 'eager' | 'lazy', referrerPolicy: 'no-referrer' as const,
+      onLoad: (e: React.SyntheticEvent<HTMLImageElement>) => onAr(m.key, e.currentTarget.naturalWidth, e.currentTarget.naturalHeight), className: `pm-img ${p.locked ? 'pm-soon' : ''}` }
+    return (
+      <button key={`${copy}-${p.id}`} type="button" className="pm-tile" data-testid={copy ? undefined : `pm-${p.number}`} data-tile={p.number} data-copy={copy || undefined}
+        data-orient={known ? orient(ar) : 'unknown'} data-ar={ar.toFixed(3)} data-active={active === p.number ? '1' : undefined}
+        aria-hidden={copy ? true : undefined} tabIndex={copy ? -1 : undefined} aria-label={copy ? undefined : `#${p.number} ${realTitle(p, lang)}`}
+        style={{ transform: `translate3d(${b.x}px,${b.y + copy * loopH}px,0)`, width: b.w, height: b.h }}
+        onClick={(e) => { setActive(p.number); setFocus({ i, from: e.currentTarget.getBoundingClientRect() }) }}>
+        {m.still ? (m.fileId ? <PostImg fileId={m.fileId} seen={seen} tag={false} src={m.still} {...img} /> : <img src={m.still} {...img} />) : <span className="pm-none readout">{p.number}</span>}
+        {hasVideo && !p.locked && <span className="pm-badge" aria-hidden><Play size={9} fill="currentColor" /></span>}
+        {p.locked && <span className="pm-lock" aria-hidden><Lock size={13} /></span>}
+      </button>
+    )
+  }
+  const loops = W > 0 && loopH > frameH
 
   return (
     <div data-testid="post-mosaic">
@@ -129,25 +238,13 @@ export function PostMosaic({ posts: raw, lang, sub }: Props) {
         <button type="button" aria-label="Zoom out" data-testid="pm-zoom-out" disabled={zoom === 0} onClick={() => setZoom((z) => Math.max(0, z - 1))} className="grid h-8 w-8 place-items-center rounded-full border border-cyan/30 bg-cyan/[0.06] text-cyan disabled:opacity-35"><Minus size={15} /></button>
         <button type="button" aria-label="Zoom in" data-testid="pm-zoom-in" disabled={zoom === ZOOM.length - 1} onClick={() => setZoom((z) => Math.min(ZOOM.length - 1, z + 1))} className="grid h-8 w-8 place-items-center rounded-full border border-cyan/30 bg-cyan/[0.06] text-cyan disabled:opacity-35"><Plus size={15} /></button>
       </div>
-      <div ref={wrap} className="pm-grid" style={{ height }} data-zoom={zoom} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd}>
-        {W > 0 && list.map((p, i) => {
-          const m = media[i], b = boxes[i], ar = arOf(m), known = m.key in arMem
-          const hasVideo = !!(m.full || m.loop || Object.values(p.videos).some((v) => v.length))
-          const img = { alt: '', decoding: 'async' as const, draggable: false, loading: (i < 10 ? 'eager' : 'lazy') as 'eager' | 'lazy', referrerPolicy: 'no-referrer' as const,
-            onLoad: (e: React.SyntheticEvent<HTMLImageElement>) => onAr(m.key, e.currentTarget.naturalWidth, e.currentTarget.naturalHeight), className: `pm-img ${p.locked ? 'pm-soon' : ''}` }
-          return (
-            <button key={p.id} type="button" className="pm-tile" data-testid={`pm-${p.number}`} data-orient={known ? orient(ar) : 'unknown'} data-ar={ar.toFixed(3)}
-              aria-label={`#${p.number} ${realTitle(p, lang)}`} style={{ transform: `translate3d(${b.x}px,${b.y}px,0)`, width: b.w, height: b.h }}
-              onClick={(e) => setFocus({ i, from: e.currentTarget.getBoundingClientRect() })}>
-              {m.still ? (m.fileId ? <PostImg fileId={m.fileId} seen={seen} tag={false} src={m.still} {...img} /> : <img src={m.still} {...img} />) : <span className="pm-none readout">{p.number}</span>}
-              {hasVideo && !p.locked && <span className="pm-badge" aria-hidden><Play size={10} fill="currentColor" /></span>}
-              {p.locked && <span className="pm-lock" aria-hidden><Lock size={13} /></span>}
-            </button>
-          )
-        })}
+      <div ref={frame} className="pm-frame dark-zone" data-testid="pm-frame" style={{ height: frameH }} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd}>
+        <div className="pm-grid" data-zoom={zoom} data-dim={focus ? '1' : undefined} style={{ height: loops ? loopH * 2 : height }}>
+          {W > 0 && posts.map((p, i) => tile(p, i, 0))}
+          {loops && posts.map((p, i) => tile(p, i, 1))}
+        </div>
       </div>
-      <div ref={end} aria-hidden className="h-px" />
-      {focus && <Focus posts={posts} start={focus.i} from={focus.from} lang={lang} sub={sub} onAr={onAr} onClose={() => setFocus(null)} />}
+      {focus && <Focus posts={posts} start={focus.i} from={focus.from} lang={lang} sub={sub} onAr={onAr} onIndex={(n) => setActive(n)} onClose={() => { setFocus(null); setActive(null) }} />}
     </div>
   )
 }
@@ -160,17 +257,19 @@ function fit(ar: number) {
   if (h > vh) { h = vh; w = h * ar }
   return { left: (vw - w) / 2, top: (vh - h) / 2, w, h }
 }
+const BASE = import.meta.env.BASE_URL
 
-type FocusProps = { posts: KPost[]; start: number; from: DOMRect | null; lang: KLang; sub: (p: KPost) => string; onAr: (k: string, w: number, h: number) => void; onClose: () => void }
+type FocusProps = { posts: KPost[]; start: number; from: DOMRect | null; lang: KLang; sub: (p: KPost) => string; onAr: (k: string, w: number, h: number) => void; onIndex: (n: number) => void; onClose: () => void }
 
-function Focus({ posts, start, from, lang, sub, onAr, onClose }: FocusProps) {
+function Focus({ posts, start, from, lang, sub, onAr, onIndex, onClose }: FocusProps) {
   const t = useT()
   const seen = useSeesBlurredPhotos()
   const [i, setI] = useState(start)
   const [phase, setPhase] = useState<'enter' | 'in' | 'leave'>(from && !reduced() ? 'enter' : 'in')
-  const [back, setBack] = useState<DOMRect | null>(null) // tile to shrink back into on close
-  const [dx, setDx] = useState(0)
-  const [anim, setAnim] = useState(true) // false only while a finger drags / during the instant re-position of a swipe
+  const [back, setBack] = useState<DOMRect | null>(null)
+  const [dx, setDx] = useState(0) // finger drag offset
+  const [dragging, setDragging] = useState(false)
+  const [glide, setGlide] = useState<{ prev: number; dir: 1 | -1; dx0: number; run: boolean } | null>(null)
   const [player, setPlayer] = useState(false)
   const pending = useRef<string | null>(null)
   const pushed = useRef(false)
@@ -178,19 +277,18 @@ function Focus({ posts, start, from, lang, sub, onAr, onClose }: FocusProps) {
   const dragEnd = useRef(0)
   const p = posts[i]
   const m = mediaOf(p, lang)
-  const ar = arOf(m)
-  const box = fit(ar)
 
   const finish = useCallback(() => {
     if (closing.current) return
     closing.current = true
-    const tile = document.querySelector(`[data-testid="pm-${posts[i].number}"]`)
-    const r = tile?.getBoundingClientRect()
-    const onScreen = !!r && r.bottom > 0 && r.top < window.innerHeight && !reduced()
+    const tiles = Array.from(document.querySelectorAll(`[data-tile="${posts[i].number}"]`))
+    const r = tiles.map((el) => el.getBoundingClientRect()).find((b) => b.bottom > 0 && b.top < window.innerHeight)
+    const onScreen = !!r && !reduced()
+    onIndex(posts[i].number)
     setBack(onScreen ? r! : null)
     setPhase('leave')
-    window.setTimeout(onClose, onScreen ? 340 : 220)
-  }, [i, posts, onClose])
+    window.setTimeout(onClose, onScreen ? CLOSE_MS : 260)
+  }, [i, posts, onClose, onIndex])
 
   // Android / browser Back closes the overlay instead of leaving the screen
   useEffect(() => {
@@ -216,20 +314,20 @@ function Focus({ posts, start, from, lang, sub, onAr, onClose }: FocusProps) {
     return () => cancelAnimationFrame(a)
   }, [phase])
 
-  const step = useCallback((d: 1 | -1) => {
+  // slow-motion glide to the next / previous post: both posts move together, long soft ease-out
+  const step = useCallback((d: 1 | -1, fromDx = 0) => {
     const j = i + d
-    if (j < 0 || j >= posts.length || player) { setAnim(true); setDx(0); return }
-    const vw = window.innerWidth
-    setAnim(true); setDx(-d * vw)
-    window.setTimeout(() => {
-      setI(j); setAnim(false); setDx(d * vw)
-      requestAnimationFrame(() => requestAnimationFrame(() => { setAnim(true); setDx(0) }))
-    }, reduced() ? 0 : 200)
-  }, [i, posts.length, player])
+    if (j < 0 || j >= posts.length || player || glide) { setDragging(false); setDx(0); return }
+    setGlide({ prev: i, dir: d, dx0: fromDx, run: false })
+    setI(j); setDx(0); setDragging(false)
+    onIndex(posts[j].number)
+    requestAnimationFrame(() => requestAnimationFrame(() => setGlide((g) => (g ? { ...g, run: true } : g))))
+    window.setTimeout(() => setGlide(null), reduced() ? 0 : GLIDE_MS + 40)
+  }, [i, posts, player, glide, onIndex])
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { if (player) setPlayer(false); else close() }
+      if (e.key === 'Escape') { if (player) closePlayer(); else close() }
       else if (e.key === 'ArrowRight') step(1)
       else if (e.key === 'ArrowLeft') step(-1)
     }
@@ -239,80 +337,109 @@ function Focus({ posts, start, from, lang, sub, onAr, onClose }: FocusProps) {
 
   // 2nd tap: open. The post's own video plays fullscreen; otherwise the post page.
   const open = () => {
-    if (Date.now() - dragEnd.current < 450) return // the click a swipe leaves behind
+    if (Date.now() - dragEnd.current < 450 || glide) return
     if (p.locked || !m.full) { go(`/knowledge/${p.number}`); return }
     const el = document.documentElement
     if (!document.fullscreenElement && el.requestFullscreen) void el.requestFullscreen().catch(() => {})
     setPlayer(true)
   }
-  const closePlayer = () => {
+  function closePlayer() {
     try { (screen.orientation as ScreenOrientation & { unlock?: () => void })?.unlock?.() } catch { /* not supported */ }
     if (document.fullscreenElement) void document.exitFullscreen?.().catch(() => {})
     setPlayer(false)
   }
 
-  // swipe ← → for the next / previous post · a tap on the media = open
-  const touch = useRef<{ x: number; y: number; t: number; moved: boolean } | null>(null)
-  const onTS = (e: React.TouchEvent) => { if (e.touches.length === 1) touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), moved: false } }
+  const touch = useRef<{ x: number; y: number; moved: boolean } | null>(null)
+  const onTS = (e: React.TouchEvent) => { if (e.touches.length === 1 && !glide) touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, moved: false } }
   const onTM = (e: React.TouchEvent) => {
     const s = touch.current
     if (!s) return
     const ddx = e.touches[0].clientX - s.x, ddy = e.touches[0].clientY - s.y
     if (Math.abs(ddx) > 8 || Math.abs(ddy) > 8) s.moved = true
-    if (Math.abs(ddx) > Math.abs(ddy)) { setAnim(false); setDx(ddx) }
+    if (Math.abs(ddx) > Math.abs(ddy)) { setDragging(true); setDx(ddx) }
   }
   const onTE = (e: React.TouchEvent) => {
     const s = touch.current
     touch.current = null
     if (!s) return
     const ddx = e.changedTouches[0].clientX - s.x, ddy = e.changedTouches[0].clientY - s.y
-    if (s.moved) { dragEnd.current = Date.now(); if (e.cancelable) e.preventDefault() } // no click after a drag
-    if (Math.abs(ddx) > 60 && Math.abs(ddx) > Math.abs(ddy)) step(ddx < 0 ? 1 : -1)
+    if (s.moved) { dragEnd.current = Date.now(); if (e.cancelable) e.preventDefault() }
+    if (Math.abs(ddx) > 50 && Math.abs(ddx) > Math.abs(ddy)) step(ddx < 0 ? 1 : -1, ddx)
     else if (ddy > 110 && Math.abs(ddy) > Math.abs(ddx)) close()
-    else { setAnim(true); setDx(0) }
+    else { setDragging(false); setDx(0) }
   }
 
-  // grow from the tile (enter) / shrink back into it (leave)
-  let tf = `translate3d(${dx}px,0,0)`
-  const r = phase === 'enter' ? from : phase === 'leave' ? back : null
-  if (r) tf = `translate3d(${r.left - box.left}px,${r.top - box.top}px,0) scale(${r.width / box.w},${r.height / box.h})`
-  const moving = phase !== 'enter' && (anim || phase === 'leave')
+  const vw = typeof window !== 'undefined' ? window.innerWidth : 412
   const shown = phase === 'in'
+  // current post's layer
+  const box = fit(arOf(m))
+  let tf: string
+  let tr: string
+  const r = phase === 'enter' ? from : phase === 'leave' ? back : null
+  if (r) {
+    tf = `translate3d(${r.left - box.left}px,${r.top - box.top}px,0) scale(${r.width / box.w},${r.height / box.h})`
+    tr = phase === 'enter' ? 'none' : `transform ${CLOSE_MS}ms ${OPEN_EASE}`
+  } else if (glide && !glide.run) { tf = `translate3d(${glide.dir * vw + glide.dx0}px,0,0)`; tr = 'none' }
+  else if (dragging) { tf = `translate3d(${dx}px,0,0)`; tr = 'none' }
+  else { tf = 'translate3d(0,0,0)'; tr = glide ? `transform ${GLIDE_MS}ms ${GLIDE_EASE}` : `transform ${phase === 'in' && !closing.current ? OPEN_MS : CLOSE_MS}ms ${OPEN_EASE}` }
+  if (phase === 'leave' && !back) tr = `opacity 260ms ease`
+
+  const layer = (q: KPost, style: React.CSSProperties, current: boolean) => {
+    const mm = mediaOf(q, lang)
+    const b = fit(arOf(mm))
+    return (
+      <button type="button" key={q.id} data-testid={current ? 'pm-focus-media' : 'pm-focus-prev'} aria-label={current ? t('kOpenPost') : undefined} tabIndex={current ? 0 : -1}
+        onClick={current ? open : undefined} className="pm-focus-media" style={{ left: b.left, top: b.top, width: b.w, height: b.h, ...style }}>
+        {mm.still
+          ? (mm.fileId
+            ? <>
+                <PostImg fileId={mm.fileId} seen={seen} tag={false} src={mm.still} alt="" draggable={false} referrerPolicy="no-referrer" onLoad={(e) => onAr(mm.key, e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)} className="absolute inset-0 h-full w-full object-cover" />
+                {mm.hi && mm.hi !== mm.still && <PostImg fileId={mm.fileId} seen={seen} src={mm.hi} alt="" draggable={false} referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover" />}
+              </>
+            : <img src={mm.hi ?? mm.still} alt="" draggable={false} onLoad={(e) => onAr(mm.key, e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)} className="absolute inset-0 h-full w-full object-cover" />)
+          : <span className="pm-none readout">{q.number}</span>}
+        {current && mm.loop && !q.locked && !reduced() && <video key={mm.loop} src={mm.loop} muted loop autoPlay playsInline preload="auto" aria-hidden disablePictureInPicture data-testid="pm-focus-loop"
+          onLoadedMetadata={(e) => onAr(mm.key, e.currentTarget.videoWidth, e.currentTarget.videoHeight)} className="absolute inset-0 h-full w-full object-cover" />}
+        {q.locked && <span className="pc-soon" data-testid="pc-soon"><Lock size={12} /> {t('libSoon')}</span>}
+      </button>
+    )
+  }
+  const prevPost = glide ? posts[glide.prev] : null
+  const prevStyle: React.CSSProperties | null = glide
+    ? { transform: `translate3d(${glide.run ? -glide.dir * vw : glide.dx0}px,0,0)`, transition: glide.run ? `transform ${GLIDE_MS}ms ${GLIDE_EASE}` : 'none' }
+    : null
+  const infoIn = shown && !player && !glide && !dragging
   const langs = Array.from(new Set([...langsWith(p.videos), ...langsWith(p.pdfs)]))
   const title = realTitle(p, lang)
   const desc = postDesc(p, lang)
+  const st = (k: number): React.CSSProperties => ({ opacity: infoIn ? 1 : 0, transform: `translate3d(0,${infoIn ? 0 : 12}px,0)`, transition: `opacity 420ms ease ${infoIn ? 260 + k * 90 : 0}ms, transform 520ms ${OPEN_EASE} ${infoIn ? 260 + k * 90 : 0}ms` })
 
   return createPortal(
-    <div className="pm-focus dark-zone" role="dialog" aria-modal="true" aria-label={`#${p.number} ${title}`} data-testid="pm-focus" data-post={p.number} data-orient={orient(ar)} data-player={player ? '1' : undefined}>
-      <div className="pm-focus-bg" style={{ opacity: shown ? 1 : 0 }} />
-      {m.still && <img key={`bg${p.id}`} src={m.still} alt="" aria-hidden className="pm-focus-blur" style={{ opacity: shown && !player ? 0.55 : 0 }} referrerPolicy="no-referrer" />}
+    <div className="pm-focus dark-zone" role="dialog" aria-modal="true" aria-label={`#${p.number} ${title}`} data-testid="pm-focus" data-post={p.number} data-orient={orient(arOf(m))} data-glide={glide ? '1' : undefined} data-player={player ? '1' : undefined}>
+      <div className="pm-focus-bg" style={{ opacity: shown ? 1 : 0, transition: `opacity ${phase === 'leave' ? CLOSE_MS : OPEN_MS}ms ease` }} />
+      {prevPost && mediaOf(prevPost, lang).still && <img key={`bg${prevPost.id}`} src={mediaOf(prevPost, lang).still!} alt="" aria-hidden className="pm-focus-blur" style={{ opacity: glide?.run ? 0 : 0.6, transition: `opacity ${GLIDE_MS}ms ease` }} referrerPolicy="no-referrer" />}
+      {m.still && <img key={`bg${p.id}`} src={m.still} alt="" aria-hidden className="pm-focus-blur" style={{ opacity: shown && !player && (!glide || glide.run) ? 0.6 : 0, transition: `opacity ${glide ? GLIDE_MS : OPEN_MS}ms ease` }} referrerPolicy="no-referrer" />}
       <div className="pm-focus-stage" onTouchStart={onTS} onTouchMove={onTM} onTouchEnd={onTE}>
-        <button type="button" key={p.id} data-testid="pm-focus-media" aria-label={t('kOpenPost')} onClick={open} className="pm-focus-media"
-          style={{ left: box.left, top: box.top, width: box.w, height: box.h, transform: tf, transition: phase === 'enter' || !anim ? 'none' : moving && phase === 'leave' ? 'transform .34s cubic-bezier(.2,.8,.2,1)' : 'transform .38s cubic-bezier(.2,.8,.2,1)', opacity: player ? 0 : 1 }}>
-          {m.still
-            ? (m.fileId
-              ? <>
-                  <PostImg fileId={m.fileId} seen={seen} tag={false} src={m.still} alt="" draggable={false} referrerPolicy="no-referrer" onLoad={(e) => onAr(m.key, e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)} className="absolute inset-0 h-full w-full object-cover" />
-                  {m.hi && m.hi !== m.still && <PostImg fileId={m.fileId} seen={seen} src={m.hi} alt="" draggable={false} referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover" />}
-                </>
-              : <img src={m.hi ?? m.still} alt="" draggable={false} onLoad={(e) => onAr(m.key, e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)} className="absolute inset-0 h-full w-full object-cover" />)
-            : <span className="pm-none readout">{p.number}</span>}
-          {m.loop && !p.locked && !reduced() && <video key={m.loop} src={m.loop} muted loop autoPlay playsInline preload="auto" aria-hidden disablePictureInPicture data-testid="pm-focus-loop"
-            onLoadedMetadata={(e) => onAr(m.key, e.currentTarget.videoWidth, e.currentTarget.videoHeight)} className="absolute inset-0 h-full w-full object-cover" />}
-          {p.locked && <span className="pc-soon" data-testid="pc-soon"><Lock size={12} /> {t('libSoon')}</span>}
-        </button>
+        {prevPost && prevStyle && layer(prevPost, prevStyle, false)}
+        {layer(p, { transform: tf, transition: tr, opacity: player || (phase === 'leave' && !back) ? 0 : 1 }, true)}
       </div>
 
-      <div className="pm-focus-info" data-testid="pm-info" style={{ opacity: shown && !player ? 1 : 0, transform: `translate3d(${dx * 0.35}px,${shown ? 0 : 14}px,0)` }}>
-        <div className="flex items-center gap-1.5">
+      <div className="pm-focus-info" data-testid="pm-info" style={{ opacity: shown && !player ? 1 : 0 }}>
+        <div className="flex items-center gap-2" style={st(0)}>
+          <img src={`${BASE}icons/icon-192.png`} alt="" className="h-8 w-8 rounded-full border border-gold/60 bg-black object-cover" />
+          <div className="min-w-0 flex-1 leading-tight">
+            <div className="truncate text-[13px] font-bold text-white">Darshan Chavda | D31.UNIVERSE</div>
+            <div className="font-mono text-[10.5px] text-white/55">{i + 1} / {posts.length}</div>
+          </div>
+        </div>
+        {title && <h2 className="kp-title mt-2.5" data-testid="pm-title" style={{ ...st(1), fontSize: title.length > 34 ? 19 : title.length > 22 ? 21 : 24 }}>{title}</h2>}
+        {desc && <p className="mt-1.5 line-clamp-2 whitespace-pre-line text-[12.5px] leading-snug text-white/75" data-testid="pm-desc" style={st(2)}>{desc}</p>}
+        <div className="mt-2 flex flex-wrap items-center gap-1.5" style={st(3)}>
           <span className="pm-num" data-testid="pm-num">#{p.number}</span>
           {langs.map((l) => <span key={l} className="pm-chip">{l.toUpperCase()}</span>)}
-          <span className="ml-auto font-mono text-[11px] text-white/60">{i + 1} / {posts.length}</span>
+          <span className="pm-chip pm-chip-dim">{sub(p)}</span>
         </div>
-        {title && <h2 className="kp-title mt-2 text-[24px]" data-testid="pm-title" style={{ fontSize: title.length > 34 ? 19 : title.length > 22 ? 21 : 24 }}>{title}</h2>}
-        <div className="mt-1 text-[12px] font-medium text-cyan/90">{sub(p)}</div>
-        {desc && <p className="mt-1.5 line-clamp-3 whitespace-pre-line text-[12.5px] leading-snug text-white/75" data-testid="pm-desc">{desc}</p>}
-        <button type="button" onClick={open} data-testid="pm-open" className="mt-3 flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-neon-static text-[13px] font-bold text-[#05080f]">
+        <button type="button" onClick={open} data-testid="pm-open" style={st(4)} className="mt-3 flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-neon-static text-[13px] font-bold text-[#05080f]">
           {m.full && !p.locked ? <Play size={14} fill="currentColor" /> : null}{t('kOpenPost')}<ArrowUpRight size={15} />
         </button>
       </div>

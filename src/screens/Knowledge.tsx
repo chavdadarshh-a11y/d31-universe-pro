@@ -45,7 +45,7 @@ function counts(t: T, p: KPost, lang: KLang) {
 }
 
 /** Post cards — used by the Knowledge screen and the Library "Learn" tab. */
-export function KnowledgeGrid({ query = '' }: { query?: string }) {
+export function KnowledgeGrid({ query = '', mosaic = false }: { query?: string; mosaic?: boolean }) {
   const t = useT()
   const lang = useApp((s) => s.lang) as KLang
   const { data, error, loading } = useKnowledge()
@@ -58,8 +58,8 @@ export function KnowledgeGrid({ query = '' }: { query?: string }) {
   if (!posts.length) return <Empty icon={<BookOpen size={28} />} text={q ? t('kNoMatch') : t('kNoPosts')} />
   return (
     <div data-testid="knowledge-grid">
-      {/* One place per post: empty query → the true-shape mosaic (Home keeps the cascade); while searching → the matching cards (title inside). */}
-      {!q && !asList ? <PostMosaic posts={posts} lang={lang} sub={(p) => counts(t, p, lang)} /> : !q ? <PostList posts={posts} /> : (
+      {/* One place per post: empty query → the true-shape mosaic on the Knowledge screen only (Library Learn + Home keep the cascade); while searching → the matching cards (title inside). */}
+      {!q && !asList ? (mosaic ? <PostMosaic posts={posts} lang={lang} sub={(p) => counts(t, p, lang)} /> : <PostPanels posts={posts} jump />) : !q ? <PostList posts={posts} /> : (
         <>
           <div className="label mb-2 mt-1" data-testid="k-results">{t('kResults')} · {posts.length}</div>
           <PostList posts={posts} />
@@ -105,7 +105,7 @@ export function Knowledge() {
     <div>
       <Header title={t('knowledge')} sub={t('kSub')} back />
       <SearchBox wrapClass="mb-3" testid="k-search" placeholder={t('kSearchPh')} value={q} onValue={setQ} />
-      <KnowledgeGrid query={q} />
+      <KnowledgeGrid query={q} mosaic />
     </div>
   )
 }

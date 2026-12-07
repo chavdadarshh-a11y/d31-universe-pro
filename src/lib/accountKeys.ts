@@ -22,3 +22,6 @@ try {
 export function setRemember(on: boolean) {
   try { localStorage.setItem(REMEMBER_KEY, on ? '1' : '0'); sessionStorage.setItem('d31-alive', '1') } catch { /* ignore */ }
 }
+
+/** Set when an email link / reset was requested: after that sign-in the app offers "Set password" once. */
+export const SETPW_KEY = 'd31-setpw-pending'

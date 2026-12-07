@@ -7,7 +7,8 @@ import { supabase } from './supabase'
 import { finishEmailLink, reportInitError, watchEmailLinks } from './authLink'
 import { translate } from '../i18n'
 import { navigate } from './router'
-import { SESSION_ENDED } from './accountKeys'
+import { SESSION_ENDED, SETPW_KEY, setRemember } from './accountKeys'
+import { OWNER_EMAILS } from '../config/access'
 import { normalizePlan, passStatus } from './plans'
 import { PLAN_RANK } from '../config/plans'
 import { useApp, type Membership } from '../store/app'
@@ -218,11 +219,29 @@ export async function claimOffer(kind: 'launch' | 'trial'): Promise<{ ok: boolea
   return res ?? { ok: false }
 }
 
+/** Came back from an email link / reset and has no password yet → open Account with the "Set password" box, once. */
+function offerSetPassword(user: { user_metadata?: Record<string, unknown> }) {
+  try {
+    if (localStorage.getItem(SETPW_KEY) !== '1') return
+    if (user.user_metadata?.has_password) { localStorage.removeItem(SETPW_KEY); return }
+    localStorage.removeItem(SETPW_KEY)
+    setTimeout(() => navigate('/auth?setpw=1'), 300)
+  } catch { /* ignore */ }
+}
+
 export async function initAuth() {
   if (!supabase) return
   const { adoptSupabaseUser } = await import('./accounts')
   const apply = async (user: { id: string; email?: string; user_metadata?: Record<string, unknown> } | null) => {
     const prev = useApp.getState().user
+    if (user) {
+      // the owner is never logged out by "Remember me" off, and the browser is asked to keep this login safe from clean-ups
+      try {
+        if (OWNER_EMAILS.includes((user.email || '').toLowerCase())) setRemember(true)
+        void navigator.storage?.persist?.()
+      } catch { /* ignore */ }
+      offerSetPassword(user)
+    }
     await adoptSupabaseUser(user)
     if (user && prev?.id === user.id) void refreshMembership() // app reopened: pick up a tier the owner gave or took back
     if (user && prev?.id !== user.id) {
@@ -250,7 +269,8 @@ export async function initAuth() {
   } catch { /* ignore */ }
   const { data } = await supabase.auth.getSession()
   await apply(data.session?.user ?? null)
-  supabase.auth.onAuthStateChange((_e, session) => {
+  supabase.auth.onAuthStateChange((e, session) => {
+    if (e === 'PASSWORD_RECOVERY' && session?.user) { try { localStorage.setItem(SETPW_KEY, '1') } catch { /* ignore */ } }
     void apply(session?.user ?? null)
   })
 }

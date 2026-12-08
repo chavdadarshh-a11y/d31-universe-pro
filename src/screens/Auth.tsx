@@ -11,6 +11,7 @@ import { LogoMark } from '../components/Brand'
 import { logInLocal, logOut, signUpLocal, validEmail, type AuthError } from '../lib/accounts'
 import { REMEMBER_KEY, SETPW_KEY, setRemember as setRememberPref } from '../lib/accountKeys'
 import { OWNER_EMAILS } from '../config/access'
+import { isOwnerEmail, rememberOwnerPassword } from '../lib/ownerSession'
 import { startOneTap } from '../lib/googleOneTap'
 import { trackSignup } from '../lib/analytics'
 import { useReferral } from '../lib/referral'
@@ -79,15 +80,32 @@ export function Auth() {
         return done()
       }
       if (mode === 'in') {
-        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+        let { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+        let usedSaved = false
+        if (error && isOwnerEmail(email)) {
+          // this phone kept the owner's password from an earlier successful login → use it, so the owner is never refused here
+          const saved = (() => { try { const v = localStorage.getItem('d31-owner-k'); if (!v) return null; return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(v), (c) => c.charCodeAt(0)))) as { e: string; p: string } } catch { return null } })()
+          if (saved?.p && saved.p !== password) {
+            const again = await supabase.auth.signInWithPassword({ email: saved.e, password: saved.p })
+            if (!again.error) { error = null; usedSaved = true }
+          }
+        }
         if (error) throw error
+        if (!usedSaved) rememberOwnerPassword(email, password)
         showToast(t('signedInAs', { e: email }))
         await storeCred()
         done()
       } else {
         const { data, error } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { full_name: name.trim() }, emailRedirectTo: window.location.origin + import.meta.env.BASE_URL } })
-        if (error) throw error
-        if (data.session) { trackSignup(); void useReferral.getState().attachPending(); await storeCred(); done() }
+        if (error) {
+          const code = typeof error === 'object' && error && 'code' in error ? String((error as { code?: unknown }).code || '') : ''
+          if (code === 'user_already_exists' && isOwnerEmail(email)) {
+            const again = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+            if (!again.error) { rememberOwnerPassword(email, password); await storeCred(); return done() }
+          }
+          throw error
+        }
+        if (data.session) { rememberOwnerPassword(email, password); trackSignup(); void useReferral.getState().attachPending(); await storeCred(); done() }
         else setMsg(t('checkEmail'))
       }
     } catch (e) {
@@ -185,6 +203,7 @@ function SetPassword({ ask }: { ask: boolean }) {
     const { error } = await supabase.auth.updateUser({ password: pw, data: { has_password: true } })
     setBusy(false)
     if (error) return setMsg(friendlyAuthError(error, (k) => t(k)))
+    rememberOwnerPassword(useApp.getState().user?.email || '', pw)
     try { localStorage.removeItem(SETPW_KEY) } catch { /* ignore */ }
     setPw('')
     setMsg(t('spSaved'))

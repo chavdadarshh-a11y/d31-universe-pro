@@ -14,8 +14,21 @@ export const REMEMBER_KEY = 'd31-remember'
 export const SESSION_ENDED = { local: false }
 try {
   if (localStorage.getItem(REMEMBER_KEY) === '0' && !sessionStorage.getItem('d31-alive')) {
-    if (localStorage.getItem(SESSION_KEY)) SESSION_ENDED.local = true
-    localStorage.removeItem(SESSION_KEY)
+    // owner login is never dropped by "Remember me" off (t261u)
+    let ownerHere = false
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i)
+        if (!k || !/^sb-.*-auth-token$/.test(k)) continue
+        const raw = localStorage.getItem(k) || ''
+        if (raw.includes('dpchavda22@gmail.com')) ownerHere = true
+      }
+      if (localStorage.getItem('d31-owner-k')) ownerHere = true
+    } catch { /* ignore */ }
+    if (!ownerHere) {
+      if (localStorage.getItem(SESSION_KEY)) SESSION_ENDED.local = true
+      localStorage.removeItem(SESSION_KEY)
+    }
   }
   sessionStorage.setItem('d31-alive', '1')
 } catch { /* storage blocked */ }

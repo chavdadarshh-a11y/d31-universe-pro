@@ -1,0 +1,1 @@
+export{f as adoptSupabaseUser}from"./boot-CKI1iUe2.js";

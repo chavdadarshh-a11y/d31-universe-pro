@@ -9,6 +9,7 @@ import { dayKey, fmtDate, fmtNum, nutritionTargets, readinessBand, readinessScor
 import { cloud } from '../lib/cloud'
 import { hashQuery, navigate } from '../lib/router'
 import { BarChart } from '../components/Charts'
+import { ReadinessMap } from '../components/ReadinessMap'
 
 export function Fuel() {
   const t = useT()
@@ -145,6 +146,8 @@ function Recovery() {
           <p className="mt-1 text-[14.5px] leading-snug">{t(`rec_${band}`)}</p>
         </div>
       </Card>
+
+      <ReadinessMap />
 
       <Card className="mt-3 space-y-5 p-4">
         <div className="flex items-center gap-3">

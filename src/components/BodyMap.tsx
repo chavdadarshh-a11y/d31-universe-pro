@@ -84,9 +84,9 @@ const COLORS = {
   secondary: '#f5b942',
 }
 
-function Figure({ regions, primary, secondary, label, showLabel, viewBox = '0 0 200 430', colors }: { regions: Region[]; primary: Set<MuscleId>; secondary: Set<MuscleId>; label: string; showLabel: boolean; viewBox?: string; colors?: { primary: string; secondary: string } }) {
-  const fill = (id: MuscleId) => (primary.has(id) ? colors?.primary ?? COLORS.primary : secondary.has(id) ? colors?.secondary ?? COLORS.secondary : COLORS.muscle)
-  const op = (id: MuscleId) => (primary.has(id) ? 0.92 : secondary.has(id) ? 0.7 : 1)
+function Figure({ regions, primary, secondary, label, showLabel, viewBox = '0 0 200 430', colors, fillOf, onMuscle }: { regions: Region[]; primary: Set<MuscleId>; secondary: Set<MuscleId>; label: string; showLabel: boolean; viewBox?: string; colors?: { primary: string; secondary: string }; fillOf?: (id: MuscleId) => string | undefined; onMuscle?: (id: MuscleId) => void }) {
+  const fill = (id: MuscleId) => (fillOf ? fillOf(id) ?? COLORS.muscle : primary.has(id) ? colors?.primary ?? COLORS.primary : secondary.has(id) ? colors?.secondary ?? COLORS.secondary : COLORS.muscle)
+  const op = (id: MuscleId) => (fillOf ? 0.85 : primary.has(id) ? 0.92 : secondary.has(id) ? 0.7 : 1)
   return (
     <svg viewBox={viewBox} className="h-full w-full" role="img" aria-label={label}>
       <ellipse cx="100" cy="30" rx="15" ry="19" fill={COLORS.body} stroke={COLORS.bodyStroke} strokeWidth="1" />
@@ -95,10 +95,10 @@ function Figure({ regions, primary, secondary, label, showLabel, viewBox = '0 0 
       <path d={closed(mirror(ARM_LEFT), 0.45)} fill={COLORS.body} stroke={COLORS.bodyStroke} strokeWidth="1" />
       {regions.map((r, i) => (
         <g key={r.id + i}>
-          <path d={closed(r.pts)} fill={fill(r.id)} fillOpacity={op(r.id)} stroke={COLORS.muscleStroke} strokeWidth="0.8" strokeLinejoin="round">
+          <path d={closed(r.pts)} fill={fill(r.id)} fillOpacity={op(r.id)} stroke={COLORS.muscleStroke} strokeWidth="0.8" strokeLinejoin="round" data-muscle={onMuscle ? r.id : undefined} onClick={onMuscle ? () => onMuscle(r.id) : undefined} style={onMuscle ? { cursor: 'pointer' } : undefined}>
             
           </path>
-          <path d={closed(mirror(r.pts))} fill={fill(r.id)} fillOpacity={op(r.id)} stroke={COLORS.muscleStroke} strokeWidth="0.8" strokeLinejoin="round" />
+          <path d={closed(mirror(r.pts))} fill={fill(r.id)} fillOpacity={op(r.id)} stroke={COLORS.muscleStroke} strokeWidth="0.8" strokeLinejoin="round" onClick={onMuscle ? () => onMuscle(r.id) : undefined} style={onMuscle ? { cursor: 'pointer' } : undefined} />
         </g>
       ))}
       {showLabel && (
@@ -111,17 +111,17 @@ function Figure({ regions, primary, secondary, label, showLabel, viewBox = '0 0 
 }
 
 export function BodyMap({
-  primary, secondary, frontLabel = 'Front', backLabel = 'Back', compact = false, className = '', colors,
-}: { primary: MuscleId[]; secondary: MuscleId[]; frontLabel?: string; backLabel?: string; compact?: boolean; className?: string; colors?: { primary: string; secondary: string } }) {
+  primary, secondary, frontLabel = 'Front', backLabel = 'Back', compact = false, className = '', colors, fillOf, onMuscle,
+}: { primary: MuscleId[]; secondary: MuscleId[]; frontLabel?: string; backLabel?: string; compact?: boolean; className?: string; colors?: { primary: string; secondary: string }; fillOf?: (id: MuscleId) => string | undefined; onMuscle?: (id: MuscleId) => void }) {
   const p = new Set(primary)
   const s = new Set(secondary.filter((m) => !p.has(m)))
   return (
     <div className={`grid grid-cols-2 gap-2 ${className}`}>
       <div className={compact ? 'h-24' : 'h-64'}>
-        <Figure regions={FRONT} primary={p} secondary={s} label={frontLabel} showLabel={!compact} colors={colors} />
+        <Figure regions={FRONT} primary={p} secondary={s} label={frontLabel} showLabel={!compact} colors={colors} fillOf={fillOf} onMuscle={onMuscle} />
       </div>
       <div className={compact ? 'h-24' : 'h-64'}>
-        <Figure regions={BACK} primary={p} secondary={s} label={backLabel} showLabel={!compact} colors={colors} />
+        <Figure regions={BACK} primary={p} secondary={s} label={backLabel} showLabel={!compact} colors={colors} fillOf={fillOf} onMuscle={onMuscle} />
       </div>
     </div>
   )

@@ -8,6 +8,7 @@ import type { Lang, MuscleId } from '../types'
 import { l3, metricLabel, type Mode, type P, type Pose, type Profile } from './formCheck'
 import type { DrawnMuscle, Mask, Role } from './muscleAnatomy'
 import { drawLegend, drawMuscleLabels, drawMuscleLayer } from './muscleDraw'
+import { drawWatermark, watermarkReady, watermarkRect } from './watermark'
 
 const BONES: [number, number][] = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28], [27, 31], [28, 32]]
 const sub = (a: P, b: P): P => ({ x: a.x - b.x, y: a.y - b.y })
@@ -65,7 +66,10 @@ export function renderAnalysis(canvas: HTMLCanvasElement, src: CanvasImageSource
     drawMuscleLabels(ctx, W, H, drawn, o.lang, cx, chrome ? { top: H * 0.2, bottom: H * 0.76 } : { top: H * 0.03, bottom: H * 0.86 })
     if (o.anatomy?.roles.length) drawLegend(ctx, W, H, o.lang, o.anatomy.roles)
   }
-  if (chrome) drawSpec(ctx, W, H, o.spec)
+  // small transparent D31 Universe emblem watermark, bottom-right corner (t264u) — the spec box steps up if it would cover it
+  const wm = watermarkReady() ? watermarkRect(W, H) : null
+  if (chrome) drawSpec(ctx, W, H, o.spec, wm)
+  drawWatermark(ctx, W, H)
   return { drawnMuscles: drawn }
 }
 
@@ -101,7 +105,7 @@ function drawTitle(ctx: CanvasRenderingContext2D, W: number, H: number, title: s
   ctx.fillText(subtitle.toUpperCase(), pad, sy)
 }
 
-function drawSpec(ctx: CanvasRenderingContext2D, W: number, H: number, rows: [string, string][]) {
+function drawSpec(ctx: CanvasRenderingContext2D, W: number, H: number, rows: [string, string][], avoid?: { x: number; y: number; w: number; h: number } | null) {
   if (!rows.length) return
   const fs = Math.round(fsBase(W, H) * 0.72)
   ctx.font = `600 ${fs}px ${FONT_MONO}`
@@ -109,7 +113,9 @@ function drawSpec(ctx: CanvasRenderingContext2D, W: number, H: number, rows: [st
   const lines = rows.map(([k, v]) => [`${k.toUpperCase()}: `, v.toUpperCase()] as const)
   const maxW = Math.min(W * 0.66, Math.max(...lines.map(([k, v]) => ctx.measureText(k + v).width)) + fs * 2)
   const bh = lh * lines.length + fs * 1.2
-  const x = W - maxW - W * 0.035, y = H - bh - W * 0.035
+  const x = W - maxW - W * 0.035
+  let y = H - bh - W * 0.035
+  if (avoid && x < avoid.x + avoid.w && y + bh > avoid.y) y = Math.min(y, avoid.y - bh - W * 0.012)
   ctx.fillStyle = 'rgba(6,8,12,0.82)'
   ctx.strokeStyle = 'rgba(255,255,255,0.28)'
   ctx.lineWidth = hd(W, H)

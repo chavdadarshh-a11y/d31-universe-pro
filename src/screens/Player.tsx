@@ -1,4 +1,6 @@
 import { toW, fromW, wUnit, wTxt, useUnits } from '../lib/units'
+import { Flame, HeartPulse } from 'lucide-react'
+import { ShareSheet } from '../components/Habits'
 import { useSettings } from '../store/settings'
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -489,6 +491,7 @@ function Summary({ data, onDone }: { data: { session: WorkoutSession; newPRs: PR
   const { session, newPRs, snapshot } = data
   const [name, setName] = useState(session.name)
   const [saved, setSaved] = useState(false)
+  const [share, setShare] = useState(false)
   const sets = session.exercises.reduce((n, e) => n + e.sets.length, 0)
   const reps = session.exercises.reduce((n, e) => n + e.sets.reduce((m, st) => m + (st.reps || 0), 0), 0)
   return (
@@ -531,6 +534,11 @@ function Summary({ data, onDone }: { data: { session: WorkoutSession; newPRs: PR
           <Button disabled={saved || !name.trim()} onClick={() => { saveCustom(routineFromLog(name.trim(), snapshot)); setSaved(true); showToast(`✓ ${t('routineSaved')}`) }}>{saved ? <Check size={16} /> : <Save size={16} />}</Button>
         </div>
       </div>
+      <div className="mt-4 flex items-center justify-center gap-6 text-[13px] font-semibold" data-testid="summary-next">
+        <button data-testid="share-streak" className="flex items-center gap-1.5 text-gold" onClick={() => setShare(true)}><Flame size={15} /> {t('shareStreak')}</button>
+        <button data-testid="log-recovery" className="flex items-center gap-1.5 text-cyan" onClick={() => navigate('/fuel?tab=recovery')}><HeartPulse size={15} /> {t('logRecovery')}</button>
+      </div>
+      <ShareSheet open={share} onClose={() => setShare(false)} focus={session.name} mins={Math.max(1, Math.round(session.durationSec / 60))} />
       <Button size="lg" className="mt-5 w-full" onClick={onDone}>{t('done')}</Button>
     </div>
   )

@@ -6,14 +6,17 @@ import { Button, Stepper } from '../components/ui'
 import { LogoMark, Wordmark } from '../components/Brand'
 import { Photo } from '../components/hud'
 import { navigate, hashQuery } from '../lib/router'
-import type { Equipment, Goal, Level, Profile } from '../types'
+import type { Equipment, Goal, Profile } from '../types'
 import { PROGRAMS } from '../data/programs'
 import { cloud } from '../lib/cloud'
 import { useUnits, AGE, HEIGHT_CM, HEIGHT_IN, WEIGHT_KG, WEIGHT_LB, clampHeightCm, clampWeightKg } from '../lib/units'
 import { useSettings } from '../store/settings'
+import { QUIZ } from '../data/levels'
+import { nextGates, overallLevel, pillarLevels, scoreQuiz } from '../lib/levels'
+import { GateBars, gateLabel } from '../components/Level'
+import { useMyRuns } from '../lib/runs'
 
 const GOALS: Goal[] = ['muscle', 'fatloss', 'strength', 'skills', 'mobility']
-const LEVELS: Level[] = ['beginner', 'intermediate', 'advanced']
 const EQUIP: Equipment[] = ['none', 'dumbbell', 'barbell', 'bar', 'bench', 'band', 'kettlebell']
 const ACT: Profile['activity'][] = [1.2, 1.375, 1.55, 1.725]
 
@@ -32,8 +35,8 @@ function Option({ active, onClick, title, sub }: { active: boolean; onClick: () 
   )
 }
 
-export function pickProgram(goal: Goal, equipment: Equipment[]): string {
-  if (goal === 'mobility') return 'mobility-15'
+export function pickProgram(goal: Goal, equipment: Equipment[], level = 1): string {
+  if (goal === 'mobility') return level >= 3 ? 'split-mobility' : 'mobility-15'
   if (goal === 'fatloss') return 'home-burn'
   const hasGym = equipment.includes('barbell') || equipment.includes('dumbbell')
   return hasGym && goal === 'strength' ? 'strength-5x5' : 'foundation'
@@ -41,15 +44,26 @@ export function pickProgram(goal: Goal, equipment: Equipment[]): string {
 
 export function Onboarding({ editing = false, onDone, start }: { editing?: boolean; onDone?: () => void; start?: number }) {
   const t = useT()
-  const { lang, setLang, profile, setProfile, completeOnboarding, set, user } = useApp()
-  const [step, setStep] = useState(start ?? (editing || user || hashQuery().get('guest') === '1' ? 1 : 0))
+  const { lang, setLang, profile, setProfile, completeOnboarding, set, user, levelQuiz } = useApp()
+  const quizMode = !editing && hashQuery().get('quiz') === '1'
+  const [qi, setQi] = useState(0)
+  const [answers, setAnswers] = useState<number[]>([])
+  const [step, setStep] = useState(quizMode ? 2 : start ?? (editing || user || hashQuery().get('guest') === '1' ? 1 : 0))
   const total = 5
   const u = useUnits()
   const setSettings = useSettings((st) => st.set)
 
+  const saveQuiz = () => {
+    if (!answers.some((a) => a >= 0)) return
+    const lvl = overallLevel(scoreQuiz(answers))
+    set({ levelQuiz: { answers, at: new Date().toISOString() } })
+    setProfile({ level: lvl >= 4 ? 'advanced' : lvl >= 3 ? 'intermediate' : 'beginner' })
+    const id = pickProgram(profile.goal, profile.equipment, lvl)
+    if (PROGRAMS.some((p) => p.id === id)) set({ activeProgramId: id })
+  }
   const finish = () => {
     if (!editing) {
-      const id = pickProgram(profile.goal, profile.equipment)
+      const id = pickProgram(profile.goal, profile.equipment, levelQuiz ? overallLevel(scoreQuiz(levelQuiz.answers)) : 1)
       if (PROGRAMS.some((p) => p.id === id)) set({ activeProgramId: id })
       completeOnboarding()
       navigate('/home')
@@ -70,7 +84,7 @@ export function Onboarding({ editing = false, onDone, start }: { editing?: boole
     <div className={`mx-auto flex max-w-lg flex-col px-5 ${editing ? '' : 'min-h-dvh'} pb-8 pt-[calc(env(safe-area-inset-top)+16px)]`}>
       {step > 0 && (
         <div className="mb-6 flex items-center gap-3">
-          <button aria-label={t('back')} onClick={() => (start && step <= start ? navigate('/home') : setStep(step - 1))} className="-ml-2 grid h-9 w-9 place-items-center rounded-xl text-muted hover:bg-white/5" disabled={editing && step === 1}>
+          <button aria-label={t('back')} onClick={() => (step === 2 && qi > 0 && qi <= QUIZ.length ? setQi(qi - 1) : (quizMode ? step <= 2 : start && step <= start) ? navigate('/home') : setStep(step - 1))} className="-ml-2 grid h-9 w-9 place-items-center rounded-xl text-muted hover:bg-white/5" disabled={editing && step === 1}>
             {!(editing && step === 1) && <ChevronLeft size={22} />}
           </button>
           <div className="flex flex-1 gap-1.5">
@@ -137,9 +151,14 @@ export function Onboarding({ editing = false, onDone, start }: { editing?: boole
         </Step>
       )}
       {step === 2 && (
-        <Step title={t('obLevel')}>
-          {LEVELS.map((l) => <Option key={l} active={profile.level === l} onClick={() => setProfile({ level: l })} title={t(`level_${l}`)} sub={t(`level_${l}_d`)} />)}
-        </Step>
+        qi < QUIZ.length ? (
+          <Step title={t(`q_${QUIZ[qi].id}`)} sub={t('quizTitle') + ' · ' + t('quizQ', { n: qi + 1, t: QUIZ.length })}>
+            <div data-testid="quiz-q" data-q={qi} className="space-y-2.5">
+              {([0, 1, 2, 3] as const).map((o) => <Option key={o} active={answers[qi] === o} onClick={() => { const a = [...answers]; a[qi] = o; setAnswers(a); setQi(qi + 1); }} title={t(`q_${QUIZ[qi].id}_${o}`)} />)}
+              <button data-testid="quiz-skip" className="w-full py-2 text-[13px] text-muted" onClick={() => { const a = [...answers]; a[qi] = -1; setAnswers(a); setQi(qi + 1) }}>{t('quizSkipQ')}</button>
+            </div>
+          </Step>
+        ) : <QuizResult answers={answers} />
       )}
       {step === 3 && (
         <Step title={t('obEquipment')}>
@@ -181,12 +200,34 @@ export function Onboarding({ editing = false, onDone, start }: { editing?: boole
       )}
 
       {step > 0 && (
-        <Button size="lg" className="mt-6 w-full" data-testid="ob-next" onClick={() => (step < total - 1 ? setStep(step + 1) : finish())}>
+        <Button size="lg" className="mt-6 w-full" data-testid="ob-next" onClick={() => { if (step === 2) { saveQuiz(); if (quizMode) { navigate('/home'); return } } if (step < total - 1) setStep(step + 1); else finish() }}>
           {step < total - 1 ? t('continue') : editing ? t('save') : t('obFinish')}
         </Button>
       )}
       {step === total - 1 && !editing && <button className="mt-2 w-full py-2 text-[13px] text-muted" onClick={finish}>{t('skipForNow')}</button>}
     </div>
+  )
+}
+
+/** Find Your Level result: overall L (quiz caps at L4), the 6 pillars and the next 2 gates. */
+function QuizResult({ answers }: { answers: number[] }) {
+  const t = useT()
+  const s = useApp()
+  const runs = useMyRuns()
+  const ctx = { sessions: s.sessions, doneDays: s.doneDays ?? [], checkins: s.checkins, runs, weightKg: s.profile.weightKg }
+  const levels = pillarLevels(scoreQuiz(answers), ctx)
+  const overall = overallLevel(levels)
+  void gateLabel
+  return (
+    <Step title={t('quizResult', { n: overall })} sub={t('quizResultSub')}>
+      <div data-testid="quiz-result" data-level={overall} className="card p-4">
+        <div className="grid grid-cols-2 gap-2">
+          {QUIZ.map((q) => <div key={q.pillar} className="flex items-center justify-between rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-2 text-[12.5px]"><span className="truncate text-muted">{t(`pl_${q.pillar}`)}</span><b className="text-gold">L{levels[q.pillar]}</b></div>)}
+        </div>
+        <div className="label mb-1.5 mt-4">{t('quizNextGates')}</div>
+        <GateBars list={nextGates(levels, ctx)} />
+      </div>
+    </Step>
   )
 }
 

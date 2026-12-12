@@ -3,5 +3,7 @@
 //    used to hydrate from the live copy on every load (beta changes — units, profile — lost on reload).
 // 2) Everything else is loaded after it.
 import './lib/betaIsolation'
+import { watchOwnerSessionWrites } from './lib/ownerSession'
+watchOwnerSessionWrites()
 import './index.css'
 void import('./boot')

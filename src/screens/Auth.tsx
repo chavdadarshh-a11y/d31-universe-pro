@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Mail, LogIn, UserPlus, Eye, EyeOff } from 'lucide-react'
+import { Mail, LogIn, UserPlus, Eye, EyeOff, KeyRound } from 'lucide-react'
 import type React from 'react'
 import { useT } from '../i18n'
 import { Button, Header } from '../components/ui'
@@ -9,7 +9,9 @@ import { goBack, hashQuery, navigate } from '../lib/router'
 import { useApp } from '../store/app'
 import { LogoMark } from '../components/Brand'
 import { logInLocal, logOut, signUpLocal, validEmail, type AuthError } from '../lib/accounts'
-import { REMEMBER_KEY, setRemember as setRememberPref } from '../lib/accountKeys'
+import { REMEMBER_KEY, SETPW_KEY, setRemember as setRememberPref } from '../lib/accountKeys'
+import { OWNER_EMAILS } from '../config/access'
+import { isOwnerEmail, rememberOwnerPassword } from '../lib/ownerSession'
 import { startOneTap } from '../lib/googleOneTap'
 import { trackSignup } from '../lib/analytics'
 import { useReferral } from '../lib/referral'
@@ -45,6 +47,7 @@ export function Auth() {
         <p className="text-sm text-muted">{t('signedInAs', { e: user.email })}</p>
         <Button className="mt-4 w-full" onClick={() => navigate(next)}>{t('continue')}</Button>
         <Button variant="ghost" className="mt-2 w-full" onClick={async () => { await logOut(); showToast(t('loggedOut')) }}>{t('signOut')}</Button>
+        {isLive && supabase && <SetPassword ask={q.get('setpw') === '1'} />}
       </div>
     )
   }
@@ -62,7 +65,7 @@ export function Auth() {
   const submit = async (e?: React.FormEvent) => {
     e?.preventDefault()
     setMsg(null)
-    setRememberPref(remember)
+    setRememberPref(remember || OWNER_EMAILS.includes(email.trim().toLowerCase()))
     if (mode === 'up' && !name.trim()) return setMsg(t('errName'))
     if (!validEmail(email)) return setMsg(t('errEmail'))
     if (password.length < 6) return setMsg(t('errPassword'))
@@ -77,19 +80,37 @@ export function Auth() {
         return done()
       }
       if (mode === 'in') {
-        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+        let { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+        let usedSaved = false
+        if (error && isOwnerEmail(email)) {
+          // this phone kept the owner's password from an earlier successful login → use it, so the owner is never refused here
+          const saved = (() => { try { const v = localStorage.getItem('d31-owner-k'); if (!v) return null; return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(v), (c) => c.charCodeAt(0)))) as { e: string; p: string } } catch { return null } })()
+          if (saved?.p && saved.p !== password) {
+            const again = await supabase.auth.signInWithPassword({ email: saved.e, password: saved.p })
+            if (!again.error) { error = null; usedSaved = true }
+          }
+        }
         if (error) throw error
+        if (!usedSaved) rememberOwnerPassword(email, password)
         showToast(t('signedInAs', { e: email }))
         await storeCred()
         done()
       } else {
         const { data, error } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { full_name: name.trim() }, emailRedirectTo: window.location.origin + import.meta.env.BASE_URL } })
-        if (error) throw error
-        if (data.session) { trackSignup(); void useReferral.getState().attachPending(); await storeCred(); done() }
+        if (error) {
+          const code = typeof error === 'object' && error && 'code' in error ? String((error as { code?: unknown }).code || '') : ''
+          if (code === 'user_already_exists' && isOwnerEmail(email)) {
+            const again = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+            if (!again.error) { rememberOwnerPassword(email, password); await storeCred(); return done() }
+          }
+          throw error
+        }
+        if (data.session) { rememberOwnerPassword(email, password); trackSignup(); void useReferral.getState().attachPending(); await storeCred(); done() }
         else setMsg(t('checkEmail'))
       }
     } catch (e) {
-      setMsg(friendlyAuthError(e, (k) => t(k)))
+      const code = typeof e === 'object' && e && 'code' in e ? String((e as { code?: unknown }).code || '') : ''
+      setMsg(code === 'invalid_credentials' ? t('pwHintInvalid') : code === 'user_already_exists' ? t('pwHintExists') : friendlyAuthError(e, (k) => t(k)))
     } finally {
       setBusy(false)
     }
@@ -108,8 +129,10 @@ export function Auth() {
     if (!supabase) return
     if (!validEmail(email)) return setMsg(t('errEmail'))
     setBusy(true)
+    setRememberPref(remember || OWNER_EMAILS.includes(email.trim().toLowerCase()))
     const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: `${window.location.origin}${import.meta.env.BASE_URL}`, shouldCreateUser: true, data: name.trim() ? { full_name: name.trim() } : undefined } })
     setBusy(false)
+    if (!error) try { localStorage.setItem(SETPW_KEY, '1') } catch { /* ignore */ }
     setMsg(error ? friendlyAuthError(error, (k) => t(k)) : t('lsLinkSent'))
   }
 
@@ -118,6 +141,7 @@ export function Auth() {
     if (!isLive || !supabase) return setMsg(t('localForgot'))
     if (!validEmail(email)) return setMsg(t('errEmail'))
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}` })
+    if (!error) try { localStorage.setItem(SETPW_KEY, '1') } catch { /* ignore */ }
     setMsg(error ? friendlyAuthError(error, (k) => t(k)) : t('resetSent'))
   }
 
@@ -161,6 +185,43 @@ export function Auth() {
         <Button type="button" variant="ghost" className="w-full" onClick={() => goBack('/home')} data-testid="auth-guest">{t('guest')}</Button>
       </form>
     </div>
+  )
+}
+
+/** Signed-in account: set (or change) the password once → afterwards email + password signs in instantly, no email. */
+function SetPassword({ ask }: { ask: boolean }) {
+  const t = useT()
+  const [pw, setPw] = useState('')
+  const [show, setShow] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<string | null>(ask ? t('spAsk') : null)
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!supabase) return
+    if (pw.length < 6) return setMsg(t('errPassword'))
+    setBusy(true)
+    const { error } = await supabase.auth.updateUser({ password: pw, data: { has_password: true } })
+    setBusy(false)
+    if (error) return setMsg(friendlyAuthError(error, (k) => t(k)))
+    rememberOwnerPassword(useApp.getState().user?.email || '', pw)
+    try { localStorage.removeItem(SETPW_KEY) } catch { /* ignore */ }
+    setPw('')
+    setMsg(t('spSaved'))
+  }
+  return (
+    <form onSubmit={save} data-testid="setpw-form" className="mt-6 space-y-3 rounded-2xl border border-white/10 p-4" autoComplete="on">
+      <div className="flex items-center gap-2 text-[14px] font-bold"><KeyRound size={16} className="text-gold" /> {t('spTitle')}</div>
+      <p className="text-[12.5px] leading-snug text-muted">{t('spSub')}</p>
+      <label className="block" htmlFor="d31-newpw"><span className="label">{t('spField')}</span>
+        <span className="relative mt-1.5 block">
+          <input id="d31-newpw" name="new-password" data-testid="setpw-input" className="field pr-11" type={show ? 'text' : 'password'} autoComplete="new-password" minLength={6} value={pw} onChange={(e) => setPw(e.target.value)} placeholder={t('min6')} />
+          <button type="button" aria-label={show ? t('hidePw') : t('showPw')} aria-pressed={show} onClick={() => setShow(!show)} className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center text-muted">{show ? <EyeOff size={16} /> : <Eye size={16} />}</button>
+        </span>
+      </label>
+      {msg && <p className="rounded-xl border border-gold/25 bg-gold/[0.06] px-3 py-2 text-[13px] text-gold" role="status" data-testid="setpw-msg">{msg}</p>}
+      <Button type="submit" className="w-full" disabled={busy} data-testid="setpw-save"><KeyRound size={16} /> {t('spBtn')}</Button>
+      <p className="text-center text-[11.5px] text-dim">{t('spStay')}</p>
+    </form>
   )
 }
 

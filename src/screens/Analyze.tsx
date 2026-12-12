@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { GateNote } from '../components/Level'
 import { Upload, Eye, Film, Images, Search, CheckCircle2, AlertTriangle, Wrench, Target, ArrowRight, X, Camera, Square, RotateCcw, Save, Volume2, VolumeX, SwitchCamera, Zap, ChevronRight, Info, ScanLine, Gauge, MessageCircle } from 'lucide-react'
 import { useApp } from '../store/app'
 import { useT } from '../i18n'
@@ -20,6 +21,7 @@ import {
   type CheckResult, type Guess, type Mode, type Pose,
 } from '../lib/formCheck'
 import { renderAnalysis } from '../lib/analysisDraw'
+import { loadWatermark, watermarkReady } from '../lib/watermark'
 import { RomEstimate } from '../components/RomLevels'
 import { artView, fitMuscles, type FitResult, type Mask } from '../lib/muscleAnatomy'
 import { anchorDebug } from '../lib/muscleArt'
@@ -214,6 +216,8 @@ function ResultView({ rec, src, mask, onChangeEx, guesses }: { rec: AnalysisReco
     draw()
     // redraw once the condensed font is ready
     document.fonts?.load('700 40px Oswald').then(draw).catch(() => {})
+    // redraw once the D31 logo watermark has loaded (t264u)
+    if (!watermarkReady()) loadWatermark().then((w) => { if (w) draw() }).catch(() => {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [img, pose, mode, lang, rec.exId, rec.grip, anatomy, maskS])
   const hud: Hud = useMemo(() => hudData(pose, checks, setup.profile, anatomy.drawn, anatomy.notDrawn, lang), [pose, checks, setup.profile, anatomy, lang])
@@ -221,6 +225,7 @@ function ResultView({ rec, src, mask, onChangeEx, guesses }: { rec: AnalysisReco
     if (!img || !pose) return
     setPosterMsg('')
     try {
+      await loadWatermark()
       const ov = document.createElement('canvas')
       renderAnalysis(ov, img, pose, {
         mode, lang, title: '', subtitle: '', profile: setup.profile, muscles, spec: [], chrome: false, labels: true,
@@ -262,6 +267,7 @@ function ResultView({ rec, src, mask, onChangeEx, guesses }: { rec: AnalysisReco
       )}
       {posterMsg && <p className="px-1 text-[12px] text-cyan" data-testid="poster-msg">{posterMsg}</p>}
       {pose?.ok && rec.exId && <RomEstimate exId={rec.exId} metrics={pose.metrics} />}
+      {pose?.ok && rec.exId && <GateNote exId={rec.exId} mode="counts" />}
       {mode === 'muscles' && pose?.ok && rec.exId && anatomy.drawn.length === 0 && (
         <div className="flex items-start gap-2 rounded-2xl border border-gold/25 bg-gold/[0.07] p-3 text-[13px] leading-snug text-gold" data-testid="no-muscles">
           <AlertTriangle size={15} className="mt-0.5 shrink-0" /> <span>{t('musclesNoneDrawn')}</span>

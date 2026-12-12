@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { UpgradeGateCard } from '../components/Level'
 import { SlidersHorizontal, X, Plus, Lock } from 'lucide-react'
 import { useApp, effectivePlan } from '../store/app'
 import { useT } from '../i18n'
@@ -96,6 +97,7 @@ export function Library() {
       ))}
       {tab === 'paths' && (
         <div className="mt-3 space-y-3">
+          <UpgradeGateCard variant="paths" />
           <p className="text-[13px] leading-snug text-muted">{t('skillPathsSub')}</p>
           {LADDERS.map((l) => {
             const st = ladderStatus(l, sessions)

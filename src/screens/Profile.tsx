@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Hexagon, HeartPulse } from 'lucide-react'
 import { TrialLabel } from '../components/LimitHit'
 import { ChevronRight, Crown, LogIn, LogOut, Trash2, Settings as Cog, UserCog, BookOpen, Users, Download, Lock, UserPlus } from 'lucide-react'
 import { useApp, effectivePlan } from '../store/app'
@@ -113,6 +114,8 @@ export function Profile() {
 
       <div className="label mb-2 mt-6">{t('account')}</div>
       <Card className="divide-y divide-white/[0.05] overflow-hidden">
+        <Row testid="row-level" icon={<Hexagon size={18} />} label={t('lvTitle')} onClick={() => navigate('/level')} />
+        <Row testid="row-fuel" icon={<HeartPulse size={18} />} label={t('fuelRow')} onClick={() => navigate('/fuel?tab=recovery')} />
         {s.user && <Row testid="edit-account" icon={<UserCog size={18} />} label={t('editAccount')} onClick={() => { setNm(s.user?.name || s.profile.name); setEm(s.user?.email || ''); setErr(null); setAcct(true) }} />}
         <Row testid="edit-profile" icon={<UserCog size={18} />} label={t('editProfile')} onClick={() => setEdit(true)} />
         <Row testid="downloads" icon={<Download size={18} />} label={t('downloadsLbl')} value={canDl ? undefined : <span className="flex items-center gap-1 text-[12px] font-bold text-gold"><Lock size={13} /> {t('plan_pro')}</span>} onClick={() => navigate('/downloads')} />

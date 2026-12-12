@@ -12,6 +12,7 @@ import { supabase } from './supabase'
 import { isLive } from './env'
 import { uid } from './util'
 import { mergeGuestState } from './guestMerge'
+import { ownerExplicitSignOut } from './ownerSession'
 
 /** Guest data captured before switching to an account (null when an account was already active). */
 function guestSnapshot(): Record<string, unknown> | null {
@@ -135,6 +136,8 @@ export function updateAccount(p: Partial<Pick<AccountUser, 'name' | 'email' | 'a
 
 /** Log out → back to the guest on this phone. The account's data stays saved for the next login. */
 export async function logOut() {
+  const email = useApp.getState().user?.email
+  await ownerExplicitSignOut(email)
   if (isLive && supabase) await supabase.auth.signOut().catch(() => undefined)
   await switchTo(null)
   useApp.setState({ user: null })

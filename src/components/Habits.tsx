@@ -20,6 +20,7 @@ import { APP_URL, SITE_URL } from '../config/site'
 import { PostImg } from './PostPhoto'
 import { igPoster } from './IgLoop'
 import { useSeesBlurredPhotos } from '../lib/postBlur'
+import { DeloadCard, LevelCard, useLevel } from './Level'
 
 const SEEN = 'd31-new-seen'
 
@@ -61,10 +62,25 @@ export function NewPostCard() {
 }
 
 /** First-visit hint: personalising is optional (no wall). */
+/** Today smart slot (t268u blueprint) — one state at a time in the same card slot:
+ *  (a) level quiz not taken → "Find your level · 60 sec"; (b) deload due → Accept / Skip; (c) Level card. */
 export function SetupCard({ compact = false }: { compact?: boolean } = {}) {
-  const t = useT()
   const onboarded = useApp((s) => s.onboarded)
-  if (onboarded) return null
+  const lv = useLevel()
+  const st = useStreak()
+  const [share, setShare] = useState(false)
+  if (onboarded && lv.taken && !compact) return (
+    <>
+      {lv.due ? <DeloadCard /> : <LevelCard streakN={st.now} onShare={() => setShare(true)} />}
+      <ShareSheet open={share} onClose={() => setShare(false)} focus={'L' + lv.overall + ' · D31.UNIVERSE'} />
+    </>
+  )
+  return <QuizPrompt compact={compact} onboarded={onboarded} />
+}
+
+function QuizPrompt({ compact, onboarded }: { compact: boolean; onboarded: boolean }) {
+  const t = useT()
+  if (compact && onboarded) return null
   if (compact) return (
     <div data-testid="setup-card" data-compact="1" className="card flex flex-col justify-between gap-1.5 p-3">
       <div className="flex items-start gap-2">
@@ -75,10 +91,10 @@ export function SetupCard({ compact = false }: { compact?: boolean } = {}) {
     </div>
   )
   return (
-    <div data-testid="setup-card" className="card mt-3 flex items-center gap-3 p-3">
+    <div data-testid={onboarded ? 'level-quiz-card' : 'setup-card'} className="card mt-3 flex items-center gap-3 p-3">
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-cyan/30 bg-cyan/10 text-cyan"><Settings2 size={18} /></span>
-      <div className="min-w-0 flex-1"><div className="text-[14px] font-bold">{t('setupTitle')}</div><div className="text-[12px] leading-snug text-muted">{t('setupSub')}</div></div>
-      <Button size="sm" variant="outline" onClick={() => navigate('/setup')} data-testid="setup-open">{t('setupBtn')}</Button>
+      <div className="min-w-0 flex-1"><div className="text-[14px] font-bold">{t('lvFind')}</div><div className="text-[12px] leading-snug text-muted">{t('lvFindSub')}</div></div>
+      <Button size="sm" variant="outline" onClick={() => navigate(onboarded ? '/setup?quiz=1' : '/setup')} data-testid="setup-open">{t('lvFindBtn')}</Button>
     </div>
   )
 }
@@ -253,7 +269,7 @@ function ReminderRow() {
   )
 }
 
-export function ShareSheet({ open, onClose, focus, mins }: { open: boolean; onClose: () => void; focus: string; mins: number }) {
+export function ShareSheet({ open, onClose, focus, mins }: { open: boolean; onClose: () => void; focus: string; mins?: number }) {
   const t = useT()
   const lang = useApp((s) => s.lang)
   const st = useStreak()
@@ -268,7 +284,7 @@ export function ShareSheet({ open, onClose, focus, mins }: { open: boolean; onCl
     void drawShareCard({
       headline: t('scHeadline'),
       streakText: st.now === 1 ? t('scStreak1') : t('scStreak', { n: st.now }),
-      sub: `${focus} · ${mins} ${t('min')}`,
+      sub: mins ? `${focus} · ${mins} ${t('min')}` : focus,
       dateText: new Date().toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
       site: SITE_URL.replace(/^https?:\/\//, '').replace(/\/$/, ''),
       week: st.week.map((d) => d.done),

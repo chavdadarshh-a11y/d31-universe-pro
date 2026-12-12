@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import type {
-  ActiveWorkout, AnalysisRecord, CheckIn, CustomWorkout, Exercise, FoodEntry, Lang, Measurement, PlanId,
+  ActiveWorkout, AnalysisRecord, CheckIn, CustomWorkout, DeloadState, Exercise, FoodEntry, Lang, LevelQuiz, Measurement, PlanId, Soreness,
   Profile, ProgressPhoto, WorkoutSession,
 } from '../types'
 import { dayKey, uid } from '../lib/util'
@@ -32,6 +32,10 @@ export type AppState = {
   /** Days (YYYY-MM-DD) the user tapped "Workout done" on Today. Counted in the streak with logged sessions. */
   doneDays: string[]
   analyses: AnalysisRecord[]
+  /** 60-sec Find Your Level quiz (absent until taken) */
+  levelQuiz?: LevelQuiz
+  deload?: DeloadState
+  soreness?: Soreness
   active: ActiveWorkout | null
   membership: Membership
   launchClaimed: boolean
@@ -81,7 +85,7 @@ export function blankPersisted(extra: Partial<AppState> = {}) {
 
 const initial = {
   onboarded: false,
-  lang: 'en' as Lang,
+  lang: phoneLang(),
   profile: defaultProfile,
   voice: true,
   restDefault: 90,
@@ -104,6 +108,14 @@ const initial = {
   trialStartedAt: undefined as string | undefined,
   user: null,
   toast: null,
+}
+
+/** First visit: app language follows the phone (Hindi / Gujarati / else English). A saved choice always wins (persist merge). */
+function phoneLang(): Lang {
+  try {
+    const l = (navigator.languages?.[0] || navigator.language || '').toLowerCase()
+    return l.startsWith('hi') ? 'hi' : l.startsWith('gu') ? 'gu' : 'en'
+  } catch { return 'en' }
 }
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined

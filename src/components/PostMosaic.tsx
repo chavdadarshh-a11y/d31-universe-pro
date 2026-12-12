@@ -157,7 +157,7 @@ export function PostMosaic({ posts: raw, lang, sub, embed = false, glow = false 
   // only posts with a REAL photo / video of his; AI posters never reach the mosaic (config/mosaicMedia.ts)
   const real = useMemo(() => sortPosts(raw).filter((p) => mediaOf(p, lang) !== null), [raw, lang])
   const tags = useMemo(() => ['all', ...MOSAIC_TAGS.filter((x) => real.some((p) => x.match.test(tagText(p, lang)))).map((x) => x.tag)], [real, lang])
-  const posts = useMemo(() => { const m = MOSAIC_TAGS.find((x) => x.tag === tag); return m ? real.filter((p) => m.match.test(tagText(p, lang))) : real }, [real, tag, lang])
+  const posts = useMemo(() => { const m = tags.includes(tag) ? MOSAIC_TAGS.find((x) => x.tag === tag) : undefined; return m ? real.filter((p) => m.match.test(tagText(p, lang))) : real }, [real, tag, lang, tags])
 
   // the frame fills the screen down to the bottom bar: ONE place, the posts glide sideways inside it
   useLayoutEffect(() => {

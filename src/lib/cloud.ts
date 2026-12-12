@@ -7,7 +7,9 @@ import { supabase } from './supabase'
 import { finishEmailLink, reportInitError, watchEmailLinks } from './authLink'
 import { translate } from '../i18n'
 import { navigate } from './router'
-import { SESSION_ENDED } from './accountKeys'
+import { SESSION_ENDED, SETPW_KEY, setRemember } from './accountKeys'
+import { OWNER_EMAILS } from '../config/access'
+import { decodeStoredSession, reloginOwner, restoreOwnerSession } from './ownerSession'
 import { normalizePlan, passStatus } from './plans'
 import { PLAN_RANK } from '../config/plans'
 import { useApp, type Membership } from '../store/app'
@@ -218,11 +220,29 @@ export async function claimOffer(kind: 'launch' | 'trial'): Promise<{ ok: boolea
   return res ?? { ok: false }
 }
 
+/** Came back from an email link / reset and has no password yet → open Account with the "Set password" box, once. */
+function offerSetPassword(user: { user_metadata?: Record<string, unknown> }) {
+  try {
+    if (localStorage.getItem(SETPW_KEY) !== '1') return
+    if (user.user_metadata?.has_password) { localStorage.removeItem(SETPW_KEY); return }
+    localStorage.removeItem(SETPW_KEY)
+    setTimeout(() => navigate('/auth?setpw=1'), 300)
+  } catch { /* ignore */ }
+}
+
 export async function initAuth() {
   if (!supabase) return
   const { adoptSupabaseUser } = await import('./accounts')
   const apply = async (user: { id: string; email?: string; user_metadata?: Record<string, unknown> } | null) => {
     const prev = useApp.getState().user
+    if (user) {
+      // the owner is never logged out by "Remember me" off, and the browser is asked to keep this login safe from clean-ups
+      try {
+        if (OWNER_EMAILS.includes((user.email || '').toLowerCase())) setRemember(true)
+        void navigator.storage?.persist?.()
+      } catch { /* ignore */ }
+      offerSetPassword(user)
+    }
     await adoptSupabaseUser(user)
     if (user && prev?.id === user.id) void refreshMembership() // app reopened: pick up a tier the owner gave or took back
     if (user && prev?.id !== user.id) {
@@ -244,13 +264,26 @@ export async function initAuth() {
   // a ?code= link that could not be exchanged (opened in another browser/app) must say so, not stay silent
   const init = await supabase.auth.initialize()
   reportInitError(init.error)
-  // "Remember me" was off and the app was closed → end the cloud session too
+  // "Remember me" was off and the app was closed → end the cloud session too (never for the owner)
   try {
     if (!linkOk && localStorage.getItem('d31-remember') === '0' && SESSION_ENDED.local) await supabase.auth.signOut()
   } catch { /* ignore */ }
+  // owner: if this phone lost the saved login, put it back (IndexedDB copy), else sign back in with the password kept on this phone
+  try {
+    const cur = await supabase.auth.getSession()
+    if (!cur.data.session) {
+      if (await restoreOwnerSession()) {
+        const b = (() => { try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && /^sb-.*-auth-token$/.test(k)) return localStorage.getItem(k) } } catch { /* ignore */ } return null })()
+        const parsed = decodeStoredSession(b)
+        if (parsed?.access_token && parsed.refresh_token) await supabase.auth.setSession({ access_token: parsed.access_token, refresh_token: parsed.refresh_token }).catch(() => undefined)
+      }
+      await reloginOwner(supabase as never)
+    }
+  } catch { /* ignore */ }
   const { data } = await supabase.auth.getSession()
   await apply(data.session?.user ?? null)
-  supabase.auth.onAuthStateChange((_e, session) => {
+  supabase.auth.onAuthStateChange((e, session) => {
+    if (e === 'PASSWORD_RECOVERY' && session?.user) { try { localStorage.setItem(SETPW_KEY, '1') } catch { /* ignore */ } }
     void apply(session?.user ?? null)
   })
 }

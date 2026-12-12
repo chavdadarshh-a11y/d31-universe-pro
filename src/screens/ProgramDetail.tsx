@@ -16,6 +16,8 @@ import { DownloadButton } from '../components/DownloadButton'
 import { IN_APP } from '../lib/appMode'
 import { programWeekLocked } from '../lib/limits'
 import { NEXT_TIER } from '../config/limits'
+import { deloadActive } from '../lib/deload'
+import { DeloadCard, useLevel } from '../components/Level'
 
 export function ProgramDetail({ id }: { id: string }) {
   const t = useT()
@@ -27,6 +29,7 @@ export function ProgramDetail({ id }: { id: string }) {
   const locked = !canProgram(p.plan, plan) || weekLocked
   const active = s.activeProgramId === p.id
   const next = (s.programDay[p.id] ?? 0) % p.days.length
+  const dl = deloadActive(s.deload)
 
   const startDay = (i: number) => {
     if (locked) return navigate('/membership') // buying off: Membership shows the waitlist, never a dead end
@@ -59,6 +62,7 @@ export function ProgramDetail({ id }: { id: string }) {
         saveBlob(`${slug(p.name).startsWith("d31") ? "" : "d31-"}${slug(p.name)}-program.pdf`, await programPdf(p))
         s.showToast(t('pdfReady'))
       }} />
+      {dl ? <p data-testid="deload-note" className="mt-3 rounded-xl border border-gold/30 bg-gold/[0.06] px-3 py-2 text-[12.5px] leading-snug text-gold">{t('deloadNote')}</p> : <DeloadOffer />}
       {p.ladder && LADDER_BY_ID[p.ladder] && (
         <Button variant="outline" size="sm" className="mt-3" onClick={() => navigate(`/path/${p.ladder}`)}>{t('skillPaths')}: {LADDER_BY_ID[p.ladder].name}</Button>
       )}
@@ -109,4 +113,9 @@ export function ProgramDetail({ id }: { id: string }) {
       </div>
     </div>
   )
+}
+
+function DeloadOffer() {
+  const lv = useLevel()
+  return lv.due ? <DeloadCard /> : null
 }

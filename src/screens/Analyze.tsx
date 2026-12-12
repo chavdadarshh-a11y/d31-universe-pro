@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { GateNote } from '../components/Level'
 import { Upload, Eye, Film, Images, Search, CheckCircle2, AlertTriangle, Wrench, Target, ArrowRight, X, Camera, Square, RotateCcw, Save, Volume2, VolumeX, SwitchCamera, Zap, ChevronRight, Info, ScanLine, Gauge, MessageCircle } from 'lucide-react'
 import { useApp } from '../store/app'
 import { useT } from '../i18n'
@@ -266,6 +267,7 @@ function ResultView({ rec, src, mask, onChangeEx, guesses }: { rec: AnalysisReco
       )}
       {posterMsg && <p className="px-1 text-[12px] text-cyan" data-testid="poster-msg">{posterMsg}</p>}
       {pose?.ok && rec.exId && <RomEstimate exId={rec.exId} metrics={pose.metrics} />}
+      {pose?.ok && rec.exId && <GateNote exId={rec.exId} mode="counts" />}
       {mode === 'muscles' && pose?.ok && rec.exId && anatomy.drawn.length === 0 && (
         <div className="flex items-start gap-2 rounded-2xl border border-gold/25 bg-gold/[0.07] p-3 text-[13px] leading-snug text-gold" data-testid="no-muscles">
           <AlertTriangle size={15} className="mt-0.5 shrink-0" /> <span>{t('musclesNoneDrawn')}</span>

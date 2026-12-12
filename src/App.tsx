@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
+import { LevelDetail } from './screens/LevelDetail'
 import { Beam } from './components/Beam'
 import { useUnlocks } from './lib/unlocks'
 import { usePostPasses } from './lib/postPasses'
@@ -202,6 +203,7 @@ export default function App() {
     case 'referral': screen = <Referral />; break
     case 'legal': screen = <Legal doc={a ?? 'privacy'} />; break
     case 'path': screen = <PathDetail id={a ?? ''} />; break
+    case 'level': screen = <LevelDetail />; break
     case 'auth': screen = <Auth />; showNav = false; break
     case 'settings': screen = <Settings />; break
     case 'downloads': screen = <Downloads />; break
@@ -210,7 +212,7 @@ export default function App() {
     case 'home': case undefined: case '': screen = <Home />; break
     default: screen = <NotFound />
   }
-  const navId = NAV.some((n) => n.id === root) ? root : root === 'fuel' ? 'home' : root === 'path' ? 'library' : root === 'membership' || root === 'settings' ? 'profile' : root === 'knowledge' ? 'library' : ''
+  const navId = NAV.some((n) => n.id === root) ? root : root === 'fuel' ? 'home' : root === 'path' ? 'library' : root === 'level' ? 'progress' : root === 'membership' || root === 'settings' ? 'profile' : root === 'knowledge' ? 'library' : ''
 
   return (
     <div className="relative z-[1] mx-auto min-h-dvh max-w-lg px-4">

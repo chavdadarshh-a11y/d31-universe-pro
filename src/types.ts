@@ -5,6 +5,12 @@ export type Level = 'beginner' | 'intermediate' | 'advanced'
 export type Equipment = 'none' | 'dumbbell' | 'barbell' | 'bar' | 'band' | 'bench' | 'kettlebell' | 'cable'
 export type Category = 'strength' | 'calisthenics' | 'mobility' | 'cardio'
 export type D31Layer = 'RANGE' | 'CONTROL' | 'FORCE' | 'EXPRESSION' | 'IDENTITY'
+/** Hybrid Athlete pillar (separate from the exercise layer). */
+export type Pillar = 'muscles' | 'powerlifting' | 'calisthenics' | 'mobility' | 'conditioning' | 'personality'
+/** Find Your Level quiz result: option index per question (-1 skipped). */
+export type LevelQuiz = { answers: number[]; at: string }
+export type DeloadState = { acceptedAt?: string; skippedAt?: string }
+export type Soreness = Partial<Record<'chest' | 'shoulders' | 'rear_delts' | 'biceps' | 'triceps' | 'forearms' | 'abs' | 'obliques' | 'traps' | 'lats' | 'upper_back' | 'lower_back' | 'glutes' | 'quads' | 'hamstrings' | 'adductors' | 'calves', { v: number; at: string }>>
 
 export type MuscleId =
   | 'chest' | 'shoulders' | 'rear_delts' | 'biceps' | 'triceps' | 'forearms'

@@ -13,6 +13,9 @@ import { estimateMinutes } from '../lib/plan'
 import { startEmpty, startWorkout } from '../lib/workout'
 import { cloud } from '../lib/cloud'
 import type { Program } from '../types'
+import { PROGRAM_FIT } from '../data/levels'
+import { useLevel } from '../components/Level'
+import { pickProgram } from './Onboarding'
 
 const KIND_ACCENT: Record<Program['kind'], string> = { split: '#22d3ee', skill: '#f7c548', strength: '#f472d0', mobility: '#a3e635' }
 
@@ -23,6 +26,8 @@ export function Train() {
   const [tab, setTab] = useState<'programs' | 'mine'>(hashQuery().get('tab') === 'mine' ? 'mine' : 'programs')
   const [kind, setKind] = useState<Program['kind'] | 'all'>('all')
   const [del, setDel] = useState<string | null>(null)
+  const lv = useLevel()
+  const forYou = lv.taken ? pickProgram(s.profile.goal, s.profile.equipment, lv.overall) : ''
   const list = PROGRAMS.filter((p) => kind === 'all' || p.kind === kind)
 
   return (
@@ -76,6 +81,7 @@ export function Train() {
                           <Badge tone="muted">{t(`kind_${p.kind}`)}</Badge>
                           <Badge tone="muted">{t(`level_${p.level}`)}</Badge>
                           {active && <Badge tone="cyan"><CheckCircle2 size={10} /> {t('isActive')}</Badge>}
+                          {forYou === p.id && <Badge tone="gold" className="">{t('forYou')}</Badge>}
                         </div>
                         <h3 className="title-hud mt-2 text-[15px] leading-tight">{p.name}</h3>
                       </div>
@@ -86,6 +92,7 @@ export function Train() {
                       <span className="flex items-center gap-1"><CalendarDays size={13} /> {p.weeks} {t('weeks')}</span>
                       <span className="flex items-center gap-1"><Dumbbell size={13} /> {p.daysPerWeek}{t('perWeek')}</span>
                       <span>~{estimateMinutes(p.days[0].items)} {t('min')}</span>
+                      <span data-testid="fit-line" className="text-cyan/80">{t('fitL', { a: PROGRAM_FIT[p.level][0], b: PROGRAM_FIT[p.level][1] })}</span>
                     </div>
                   </div>
                 </Card>

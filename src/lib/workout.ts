@@ -1,4 +1,5 @@
 import { useApp } from '../store/app'
+import { deloadActive, deloadSets } from './deload'
 import { exOf } from '../data/exercises'
 import { PROGRAM_BY_ID } from '../data/programs'
 import type { ActiveWorkout, CustomWorkout, LoggedExercise, LoggedSet, PlanItem, WorkoutSession } from '../types'
@@ -50,7 +51,9 @@ function seedSets(item: PlanItem): LoggedSet[] {
   })
 }
 
-export function startWorkout(name: string, items: PlanItem[], programId?: string, dayIndex?: number) {
+export function startWorkout(name: string, items0: PlanItem[], programId?: string, dayIndex?: number) {
+  // deload week (accepted on Today / ProgramDetail): sets are pre-filled lighter (−40%); the user can still add sets
+  const items = deloadActive(useApp.getState().deload) ? items0.map((it) => ({ ...it, sets: deloadSets(it.sets) })) : items0
   const log: LoggedExercise[] = items.map((it) => ({ exId: it.exId, sets: seedSets(it), note: it.note }))
   const now = new Date().toISOString()
   const active: ActiveWorkout = { name, programId, dayIndex, startedAt: now, lastActivityAt: now, items, log, current: 0 }

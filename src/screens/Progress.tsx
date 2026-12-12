@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { UpgradeGateCard } from '../components/Level'
 import { Trash2, Plus, Trophy, Camera, Clock, Dumbbell, ChevronDown, Lock, Columns2 } from 'lucide-react'
 import { useApp, effectivePlan } from '../store/app'
 import { useT } from '../i18n'
@@ -205,9 +206,10 @@ function Records() {
   const t = useT()
   const s = useApp()
   const recs = computeRecords(s.sessions)
-  if (!recs.length) return <Empty icon={<Trophy size={28} />} text={t('noRecords')} />
+  if (!recs.length) return <><UpgradeGateCard /><Empty icon={<Trophy size={28} />} text={t('noRecords')} /></>
   return (
     <div className="space-y-2">
+      <UpgradeGateCard />
       {recs.map((r) => (
         <Card key={r.exId} className="flex items-center gap-3 p-4">
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-gold/12 text-gold"><Trophy size={18} /></span>

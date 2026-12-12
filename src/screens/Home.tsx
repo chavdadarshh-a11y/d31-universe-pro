@@ -15,20 +15,35 @@ import { startEmpty, startWorkout } from '../lib/workout'
 import { canProgram } from '../lib/entitlements'
 import { useKnowledge, visiblePosts } from '../lib/knowledge'
 import { PostPanels } from './Knowledge'
+import { clientPosts, isClientPost, mainPosts } from '../lib/clientLibrary'
 import { IN_APP } from '../lib/appMode'
 import { OfferBanner } from '../components/OfferBanner'
 import { SetupCard } from '../components/Habits'
 
-/** Darshan's Knowledge posts (auto-fed from Drive) as expanding panels. */
+/** Darshan's Knowledge posts (auto-fed from Drive) as expanding panels — ONLY his own posts #501–#600. Client coaching videos #601+ live in the CLIENT section below (t277u). */
 function HomeKnowledge() {
   const t = useT()
   const { data, loading } = useKnowledge()
-  const posts = visiblePosts(data)
+  const posts = mainPosts(visiblePosts(data)).filter((p) => !isClientPost(p))
   if (loading && !posts.length) return <div className="mt-6 h-[380px] animate-pulse rounded-[22px] border border-white/5 bg-white/[0.03]" />
   if (!posts.length) return null
   return (
     <section data-testid="home-knowledge">
       <HudTitle action={<button className="text-[11px] font-semibold text-cyan" onClick={() => navigate('/knowledge')}>{t('seeAll')}</button>}>{t('knowledge')}</HudTitle>
+      <PostPanels posts={posts} />
+    </section>
+  )
+}
+
+/** Client library on Today (t277u): the client coaching videos #601–#627 only, same sideways mosaic, directly below D31 KNOWLEDGE. */
+function HomeClient() {
+  const t = useT()
+  const { data } = useKnowledge()
+  const posts = clientPosts(visiblePosts(data))
+  if (!posts.length) return null
+  return (
+    <section data-testid="home-client">
+      <HudTitle action={<button className="text-[11px] font-semibold text-cyan" onClick={() => navigate('/client')}>{t('seeAll')}</button>}>{t('clientHome')}</HudTitle>
       <PostPanels posts={posts} />
     </section>
   )
@@ -125,6 +140,9 @@ export function Home() {
 
       {/* Darshan's posts — the main content of Today */}
       <HomeKnowledge />
+
+      {/* Client coaching videos — their own library, below D31 KNOWLEDGE */}
+      <HomeClient />
 
       <footer className="mt-8 flex items-center justify-center gap-2 pb-2 font-mono text-[9.5px] uppercase tracking-[0.3em] text-dim">
         <span className="h-px w-8 bg-gradient-to-r from-transparent to-gold/50" />D31.UNIVERSE · {t('byDarshan')}<span className="h-px w-8 bg-gradient-to-l from-transparent to-gold/50" />

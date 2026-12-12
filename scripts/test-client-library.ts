@@ -39,5 +39,16 @@ const ks = Object.keys(en61)
 ok(ks.every((k) => k in hi61 && k in gu61) && Object.keys(hi61).length === ks.length && Object.keys(gu61).length === ks.length, `strings61: ${ks.length} keys in EN / HI / GU`)
 ok(ks.every((k) => (hi61 as Record<string, string>)[k] !== (en61 as Record<string, string>)[k]), 'HI strings are translated')
 ok(['clientLibCardSub', 'methodOpenPost'].every((k) => [en61, hi61, gu61].every((d) => (d as Record<string, string>)[k].includes('{n}'))), 'placeholders kept in all languages')
+
+// Home (t277u): D31 KNOWLEDGE = only Darshan's own posts, CLIENT = only #601–#627 — the same lists the Home sections render
+const homeKnowledge = mainPosts(vis).filter((p) => !isClientPost(p))
+const homeClient = clientPosts(vis)
+ok(homeKnowledge.length > 0 && homeKnowledge.every((p) => p.number <= 600) && !homeKnowledge.some((p) => p.number >= 601), 'Home D31 KNOWLEDGE mosaic contains ZERO #601+ posts (' + homeKnowledge.length + ' posts, max #' + Math.max(...homeKnowledge.map((p) => p.number)) + ')')
+ok(homeClient.length === 27 && homeClient.every((p) => p.number >= 601 && p.number <= 627) && homeClient.every((p) => p.coach === true), 'Home CLIENT mosaic contains ONLY #601–#627 (' + homeClient.length + ' posts)')
+ok(!homeKnowledge.some((p) => homeClient.includes(p)), 'no post appears in both Home sections')
+const homeSrc = fs.readFileSync(new URL('../src/screens/Home.tsx', import.meta.url), 'utf8')
+ok(/const posts = mainPosts\(visiblePosts\(data\)\)\.filter\(\(p\) => !isClientPost\(p\)\)/.test(homeSrc), 'Home.tsx: D31 KNOWLEDGE is filtered through mainPosts (and never a client post)')
+ok(/function HomeClient[\s\S]*const posts = clientPosts\(visiblePosts\(data\)\)/.test(homeSrc) && homeSrc.includes('<HomeClient />'), 'Home.tsx: separate CLIENT section fed only with clientPosts')
+ok(!!en61.clientHome && !!hi61.clientHome && !!gu61.clientHome, 'Home CLIENT heading exists in EN / HI / GU')
 if (failed) { console.log(`client-library: ${failed} FAILED`); process.exit(1) }
 console.log('client-library: all passed')

@@ -9,6 +9,7 @@ import { navigate } from '../lib/router'
 import { detectPhoto, drawPose } from '../lib/pose'
 import { analysisEx, buildPose, evaluateRules, exLabel, insights, metricLabel, searchExercises, type AnalysisExercise, type CheckResult, type Pose } from '../lib/formCheck'
 import { runAnalysis, HEADER_KEYS, D31_ANALYSIS_HEADERS } from '../lib/analyze'
+import { drawWatermark, loadWatermark } from '../lib/watermark'
 import { ANALYST_HEADERS, buildAnalystPrompt, parseAnalystReply, type AnalystHeader, type AnalystReply } from '../lib/ai/analystPrompt'
 
 const ANGLE_KEYS = ['knee', 'hip', 'elbow', 'shoulder', 'trunkLean'] as const
@@ -86,6 +87,8 @@ export default function AskImage() {
         const ctx = out.getContext('2d')!
         ctx.drawImage(base, 0, 0)
         if (lm) drawPose(ctx, lm as never, base.width, base.height)
+        // same small D31 Universe emblem watermark (bottom-right) as every analysed photo (t264u)
+        if (await loadWatermark()) drawWatermark(ctx, base.width, base.height)
       }
     } catch {
       setError(t('aiNoAngles'))

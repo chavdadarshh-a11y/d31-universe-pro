@@ -13,7 +13,7 @@ import { LIMITS } from '../config/limits'
 import { CustomExerciseSheet } from '../components/ExercisePicker'
 import { ladderStatus } from '../lib/training'
 import { hashQuery } from '../lib/router'
-import { KnowledgeGrid } from './Knowledge'
+import { KnowledgeGrid, LibraryLinks } from './Knowledge'
 import { SearchBox } from '../components/SearchBox'
 import { navigate } from '../lib/router'
 import { gifBlurred, libLocked } from '../config/library'
@@ -178,7 +178,7 @@ export function Library() {
         </>
       )}
 
-      {tab === 'kn' && <div className="mt-3"><KnowledgeGrid query={q} /></div>}
+      {tab === 'kn' && <div className="mt-3"><LibraryLinks /><KnowledgeGrid query={q} /></div>}
 
       <CustomExerciseSheet open={create} onClose={() => setCreate(false)} onSaved={(e) => navigate(`/library/${e.id}`)} />
 

@@ -31,6 +31,8 @@ import { PathDetail } from './screens/PathDetail'
 import { Cosmos } from './components/Cosmos'
 import { Settings } from './screens/Settings'
 import { Knowledge, KnowledgePost } from './screens/Knowledge'
+import { ClientLibrary } from './screens/ClientLibrary'
+import { MethodNotes } from './screens/MethodNotes'
 import { NotFound } from './screens/NotFound'
 import { NeonInputs } from './components/NeonInputs'
 import { Downloads } from './screens/Downloads'
@@ -209,10 +211,12 @@ export default function App() {
     case 'downloads': screen = <Downloads />; break
     case 'stats': screen = <Stats />; showNav = true; break
     case 'knowledge': screen = a ? <KnowledgePost id={decodeURIComponent(a)} /> : <Knowledge />; break
+    case 'client': screen = <ClientLibrary />; break
+    case 'method': screen = <MethodNotes />; break
     case 'home': case undefined: case '': screen = <Home />; break
     default: screen = <NotFound />
   }
-  const navId = NAV.some((n) => n.id === root) ? root : root === 'fuel' ? 'home' : root === 'path' ? 'library' : root === 'level' ? 'progress' : root === 'membership' || root === 'settings' ? 'profile' : root === 'knowledge' ? 'library' : ''
+  const navId = NAV.some((n) => n.id === root) ? root : root === 'fuel' ? 'home' : root === 'path' ? 'library' : root === 'level' ? 'progress' : root === 'membership' || root === 'settings' ? 'profile' : root === 'knowledge' || root === 'client' || root === 'method' ? 'library' : ''
 
   return (
     <div className="relative z-[1] mx-auto min-h-dvh max-w-lg px-4">

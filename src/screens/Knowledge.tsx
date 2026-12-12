@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Beam } from '../components/Beam'
 import { createPortal } from 'react-dom'
-import { CheckCircle2, HardDriveDownload, BookOpen, ChevronLeft, ChevronRight, FileText, Film, Image as ImageIcon, Languages, Lock, PlayCircle, RefreshCw, X } from 'lucide-react'
+import { CheckCircle2, HardDriveDownload, BookOpen, Users, ShieldCheck, ChevronLeft, ChevronRight, FileText, Film, Image as ImageIcon, Languages, Lock, PlayCircle, RefreshCw, X } from 'lucide-react'
 import { useApp, effectivePlan } from '../store/app'
 import { spendItem, capOf } from '../lib/limits'
 import { LIMITS } from '../config/limits'
@@ -29,6 +29,7 @@ import { SearchBox } from '../components/SearchBox'
 import { PdfViewer } from '../components/PdfViewer'
 import { canSaveType, sortPosts, isViewablePost, fileTitle, kImg, kPreview, kStream, langsWith, pick, postDesc, postTitle, realTitle, useKnowledge, visiblePosts, neighbours, type KFile, type KLang, type KPost } from '../lib/knowledge'
 import { IN_APP } from '../lib/appMode'
+import { clientPosts, libraryOf, mainPosts } from '../lib/clientLibrary'
 import { PostPassBanner, PostPassButtons, Remain, showsPostPasses, useOpenUntil, useSlotCount } from '../components/PostPasses'
 
 const LANG_LABEL: Record<KLang, string> = { en: 'English', hi: 'हिंदी', gu: 'ગુજરાતી' }
@@ -48,17 +49,17 @@ function counts(t: T, p: KPost, lang: KLang) {
 }
 
 /** Post cards — used by the Knowledge screen and the Library "Learn" tab. */
-export function KnowledgeGrid({ query = '', mosaic = false }: { query?: string; mosaic?: boolean }) {
+export function KnowledgeGrid({ query = '', mosaic = false, scope = 'main' }: { query?: string; mosaic?: boolean; scope?: 'main' | 'client' }) {
   const t = useT()
   const lang = useApp((s) => s.lang) as KLang
   const { data, error, loading } = useKnowledge()
   const q = query.trim().toLowerCase()
   const [asList, setAsList] = useState(false)
-  const posts = useMemo(() => visiblePosts(data).filter((p) => !q || `${p.number} ${postTitle(p, lang)} ${p.rawName}`.toLowerCase().includes(q)), [data, q, lang])
+  const posts = useMemo(() => (scope === 'client' ? clientPosts(visiblePosts(data)) : mainPosts(visiblePosts(data))).filter((p) => !q || `${p.number} ${postTitle(p, lang)} ${p.rawName}`.toLowerCase().includes(q)), [data, q, lang, scope])
 
   if (loading) return <div className="mt-6 grid place-items-center text-muted"><RefreshCw size={18} className="animate-spin" /></div>
   if (!data && error) return <Empty icon={<BookOpen size={28} />} text={t('kOffline')} />
-  if (!posts.length) return <Empty icon={<BookOpen size={28} />} text={q ? t('kNoMatch') : t('kNoPosts')} />
+  if (!posts.length) return <Empty icon={<BookOpen size={28} />} text={q ? t('kNoMatch') : scope === 'client' ? t('clientLibEmpty') : t('kNoPosts')} />
   return (
     <div data-testid="knowledge-grid">
       {/* One place per post: empty query → the true-shape mosaic on the Knowledge screen only (Library Learn + Home keep the cascade); while searching → the matching cards (title inside). */}
@@ -70,6 +71,26 @@ export function KnowledgeGrid({ query = '', mosaic = false }: { query?: string; 
       )}
       {!q && <button type="button" data-testid="k-view-toggle" onClick={() => setAsList((v) => !v)} className="mx-auto mt-3 flex min-h-[44px] items-center justify-center rounded-xl border border-cyan/30 bg-cyan/[0.06] px-4 text-[13px] font-semibold text-cyan">{asList ? t('kViewCards') : t('kViewList', { n: posts.length })}</button>}
       <p className="pt-3 text-center font-mono text-[10.5px] text-dim">{t('kSynced', { x: new Date(data!.generatedAt).toLocaleDateString(lang === 'en' ? 'en-IN' : `${lang}-IN`, { dateStyle: 'medium' }) })}</p>
+    </div>
+  )
+}
+
+/** Two slim entries under the search box: the separate Client library (posts #601+) and the D31 Method notes. */
+export function LibraryLinks() {
+  const t = useT()
+  const { data } = useKnowledge()
+  const n = clientPosts(visiblePosts(data)).length
+  const cls = 'flex min-h-[52px] items-center gap-2.5 rounded-2xl border border-cyan/25 bg-cyan/[0.05] px-3 py-2 text-left active:bg-cyan/10'
+  return (
+    <div className="mb-3 grid grid-cols-2 gap-2" data-testid="library-links">
+      <button type="button" data-testid="open-client-library" className={cls} onClick={() => navigate('/client')}>
+        <Users size={18} className="shrink-0 text-cyan" />
+        <span className="min-w-0"><span className="block truncate text-[13px] font-bold text-frost">{t('clientLib')}</span><span className="block truncate font-mono text-[10.5px] text-muted">{n ? t('clientLibCardSub', { n }) : '#601+'}</span></span>
+      </button>
+      <button type="button" data-testid="open-method" className={cls} onClick={() => navigate('/method')}>
+        <ShieldCheck size={18} className="shrink-0 text-gold" />
+        <span className="min-w-0"><span className="block truncate text-[13px] font-bold text-frost">{t('methodTitle')}</span><span className="block truncate font-mono text-[10.5px] text-muted">{t('methodNotesTitle')}</span></span>
+      </button>
     </div>
   )
 }
@@ -108,6 +129,7 @@ export function Knowledge() {
     <div>
       <Header title={t('knowledge')} sub={t('kSub')} back />
       <SearchBox wrapClass="mb-3" testid="k-search" placeholder={t('kSearchPh')} value={q} onValue={setQ} />
+      <LibraryLinks />
       <KnowledgeGrid query={q} mosaic />
     </div>
   )
@@ -414,7 +436,7 @@ export function KnowledgePost({ id }: { id: string }) {
   if (!p) return <div><Header title={t('knowledge')} back="#/knowledge" /><Empty icon={<BookOpen size={28} />} text={t('kNotFound')} /></div>
   if (p.locked) return (
     <div data-testid="kpost-soon">
-      <Header title={`#${p.number}`} sub={realTitle(p, appLang) || undefined} back="#/knowledge" />
+      <Header title={`#${p.number}`} sub={realTitle(p, appLang) || undefined} back={p.number > 600 ? '#/client' : '#/knowledge'} />
       <CoverCard p={p} lang={appLang} w={1000} eager label={postTitle(p, appLang)} />
       <Card className="mt-3 flex items-start gap-3 p-4">
         <Lock size={18} className="mt-0.5 shrink-0 text-gold" />
@@ -423,7 +445,7 @@ export function KnowledgePost({ id }: { id: string }) {
           <p className="mt-1 text-[13.5px] leading-snug text-muted">{t('kSoonEmpty')}</p>
         </div>
       </Card>
-      <PostNav posts={visiblePosts(data)} number={p.number} lang={appLang} />
+      <PostNav posts={libraryOf(visiblePosts(data), p.number)} number={p.number} lang={appLang} />
       <div className="mt-3"><Button variant="ghost" className="w-full" onClick={() => navigate('/knowledge')}>{t('kAll')}</Button></div>
     </div>
   )
@@ -457,7 +479,7 @@ export function KnowledgePost({ id }: { id: string }) {
 
   return (
     <div data-testid="kpost">
-      <Header title={`#${p.number}`} sub={realTitle(p, appLang) || undefined} back="#/knowledge" />
+      <Header title={`#${p.number}`} sub={realTitle(p, appLang) || undefined} back={p.number > 600 ? '#/client' : '#/knowledge'} />
       <div className="pd-head" data-testid="kpost-head">
         <div className="pc-card pd-card dark-zone">
           <Cover p={p} w={1200} lang={lang} eager /><i className="pc-sheen" aria-hidden />
@@ -601,7 +623,7 @@ export function KnowledgePost({ id }: { id: string }) {
         )}
       </Sheet>
       {photo !== null && <Lightbox photos={p.photos} index={photo} onClose={() => setPhoto(null)} />}
-      <PostNav posts={visiblePosts(data)} number={p.number} lang={appLang} />
+      <PostNav posts={libraryOf(visiblePosts(data), p.number)} number={p.number} lang={appLang} />
       <div className="mt-3"><Button variant="ghost" className="w-full" onClick={() => navigate('/knowledge')}>{t('kAll')}</Button></div>
     </div>
   )

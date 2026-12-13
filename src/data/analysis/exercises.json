@@ -370,6 +370,34 @@
   "overhead-triceps-extension": {
    "mode": "muscles",
    "profile": "curl"
+  },
+  "back-lever": {
+   "mode": "technique",
+   "profile": "back_lever"
+  },
+  "tuck-back-lever": {
+   "mode": "technique",
+   "profile": "back_lever"
+  },
+  "tuck-planche": {
+   "mode": "technique",
+   "profile": "planche"
+  },
+  "straddle-planche": {
+   "mode": "technique",
+   "profile": "planche"
+  },
+  "full-planche": {
+   "mode": "technique",
+   "profile": "planche"
+  },
+  "bridge": {
+   "mode": "angles",
+   "profile": "generic"
+  },
+  "pancake-stretch": {
+   "mode": "angles",
+   "profile": "split"
   }
  },
  "extras": [
@@ -821,6 +849,109 @@
    ],
    "secondary": [
     "shoulders"
+   ]
+  },
+  {
+   "id": "tuck-back-lever",
+   "category": "calisthenics",
+   "name": "Tuck Back Lever",
+   "nameHi": "टक बैक लीवर",
+   "nameGu": "ટક બેક લિવર",
+   "primary": [
+    "chest",
+    "shoulders",
+    "biceps"
+   ],
+   "secondary": [
+    "glutes",
+    "lower_back",
+    "abs"
+   ]
+  },
+  {
+   "id": "tuck-planche",
+   "category": "calisthenics",
+   "name": "Tuck Planche",
+   "nameHi": "टक प्लांश",
+   "nameGu": "ટક પ્લાંશ",
+   "primary": [
+    "shoulders",
+    "chest"
+   ],
+   "secondary": [
+    "triceps",
+    "biceps",
+    "abs",
+    "forearms"
+   ]
+  },
+  {
+   "id": "straddle-planche",
+   "category": "calisthenics",
+   "name": "Straddle Planche",
+   "nameHi": "स्ट्रैडल प्लांश",
+   "nameGu": "સ્ટ્રેડલ પ્લાંશ",
+   "primary": [
+    "shoulders",
+    "chest"
+   ],
+   "secondary": [
+    "triceps",
+    "biceps",
+    "abs",
+    "glutes",
+    "forearms"
+   ]
+  },
+  {
+   "id": "full-planche",
+   "category": "calisthenics",
+   "name": "Full Planche",
+   "nameHi": "फुल प्लांश",
+   "nameGu": "ફુલ પ્લાંશ",
+   "primary": [
+    "shoulders",
+    "chest"
+   ],
+   "secondary": [
+    "triceps",
+    "biceps",
+    "abs",
+    "glutes",
+    "lower_back",
+    "forearms"
+   ]
+  },
+  {
+   "id": "bridge",
+   "category": "mobility",
+   "name": "Bridge (Wheel / Backbend)",
+   "nameHi": "ब्रिज (व्हील / बैकबेंड)",
+   "nameGu": "બ્રિજ (વ્હીલ / બેકબેન્ડ)",
+   "primary": [
+    "lower_back",
+    "glutes",
+    "shoulders"
+   ],
+   "secondary": [
+    "triceps",
+    "hamstrings",
+    "quads"
+   ]
+  },
+  {
+   "id": "pancake-stretch",
+   "category": "mobility",
+   "name": "Pancake Stretch",
+   "nameHi": "पैनकेक स्ट्रेच",
+   "nameGu": "પેનકેક સ્ટ્રેચ",
+   "primary": [
+    "hamstrings",
+    "adductors"
+   ],
+   "secondary": [
+    "lower_back",
+    "glutes"
    ]
   }
  ],

@@ -888,6 +888,265 @@
    "stabilizer": [
     "rectus_abdominis"
    ]
+  },
+  "back-lever": {
+   "primary": [
+    "delt_ant",
+    "pec_major",
+    "biceps"
+   ],
+   "secondary": [
+    "glute_max",
+    "erectors",
+    "hamstrings"
+   ],
+   "stabilizer": [
+    "triceps",
+    "forearm_flexors",
+    "rectus_abdominis"
+   ]
+  },
+  "tuck-back-lever": {
+   "primary": [
+    "delt_ant",
+    "pec_major",
+    "biceps"
+   ],
+   "secondary": [
+    "glute_max",
+    "erectors",
+    "hamstrings"
+   ],
+   "stabilizer": [
+    "triceps",
+    "forearm_flexors",
+    "rectus_abdominis"
+   ]
+  },
+  "tuck-front-lever": {
+   "primary": [
+    "lats",
+    "teres_major",
+    "delt_post",
+    "rectus_abdominis"
+   ],
+   "secondary": [
+    "triceps",
+    "traps_mid",
+    "rhomboids",
+    "obliques"
+   ],
+   "stabilizer": [
+    "forearm_flexors",
+    "glute_max",
+    "serratus"
+   ]
+  },
+  "adv-tuck-front-lever": {
+   "primary": [
+    "lats",
+    "teres_major",
+    "delt_post",
+    "rectus_abdominis"
+   ],
+   "secondary": [
+    "triceps",
+    "traps_mid",
+    "rhomboids",
+    "obliques"
+   ],
+   "stabilizer": [
+    "forearm_flexors",
+    "glute_max",
+    "serratus"
+   ]
+  },
+  "one-leg-front-lever": {
+   "primary": [
+    "lats",
+    "teres_major",
+    "delt_post",
+    "rectus_abdominis"
+   ],
+   "secondary": [
+    "triceps",
+    "traps_mid",
+    "rhomboids",
+    "obliques"
+   ],
+   "stabilizer": [
+    "forearm_flexors",
+    "glute_max",
+    "serratus"
+   ]
+  },
+  "straddle-front-lever": {
+   "primary": [
+    "lats",
+    "teres_major",
+    "delt_post",
+    "rectus_abdominis"
+   ],
+   "secondary": [
+    "triceps",
+    "traps_mid",
+    "rhomboids",
+    "obliques"
+   ],
+   "stabilizer": [
+    "forearm_flexors",
+    "glute_max",
+    "serratus"
+   ]
+  },
+  "full-front-lever": {
+   "primary": [
+    "lats",
+    "teres_major",
+    "delt_post",
+    "rectus_abdominis"
+   ],
+   "secondary": [
+    "triceps",
+    "traps_mid",
+    "rhomboids",
+    "obliques"
+   ],
+   "stabilizer": [
+    "forearm_flexors",
+    "glute_max",
+    "serratus"
+   ]
+  },
+  "front-lever-raise": {
+   "primary": [
+    "lats",
+    "teres_major",
+    "delt_post",
+    "rectus_abdominis"
+   ],
+   "secondary": [
+    "triceps",
+    "traps_mid",
+    "rhomboids",
+    "obliques"
+   ],
+   "stabilizer": [
+    "forearm_flexors",
+    "glute_max",
+    "serratus"
+   ]
+  },
+  "tuck-planche": {
+   "primary": [
+    "delt_ant",
+    "pec_major",
+    "serratus"
+   ],
+   "secondary": [
+    "biceps",
+    "triceps",
+    "rectus_abdominis",
+    "forearm_flexors"
+   ],
+   "stabilizer": [
+    "glute_max",
+    "erectors",
+    "traps_upper"
+   ]
+  },
+  "straddle-planche": {
+   "primary": [
+    "delt_ant",
+    "pec_major",
+    "serratus"
+   ],
+   "secondary": [
+    "biceps",
+    "triceps",
+    "rectus_abdominis",
+    "forearm_flexors"
+   ],
+   "stabilizer": [
+    "glute_max",
+    "erectors",
+    "traps_upper"
+   ]
+  },
+  "full-planche": {
+   "primary": [
+    "delt_ant",
+    "pec_major",
+    "serratus"
+   ],
+   "secondary": [
+    "biceps",
+    "triceps",
+    "rectus_abdominis",
+    "forearm_flexors"
+   ],
+   "stabilizer": [
+    "glute_max",
+    "erectors",
+    "traps_upper"
+   ]
+  },
+  "front-split": {
+   "primary": [
+    "hamstrings",
+    "rectus_femoris",
+    "glute_max"
+   ],
+   "secondary": [
+    "adductors"
+   ],
+   "stabilizer": [
+    "glute_med",
+    "obliques"
+   ]
+  },
+  "middle-split": {
+   "primary": [
+    "adductors",
+    "hamstrings"
+   ],
+   "secondary": [
+    "glute_med",
+    "glute_max"
+   ],
+   "stabilizer": [
+    "erectors",
+    "rectus_abdominis"
+   ]
+  },
+  "pancake-stretch": {
+   "primary": [
+    "hamstrings",
+    "adductors"
+   ],
+   "secondary": [
+    "erectors",
+    "glute_max"
+   ],
+   "stabilizer": [
+    "rectus_abdominis"
+   ]
+  },
+  "bridge": {
+   "primary": [
+    "erectors",
+    "glute_max",
+    "delt_ant"
+   ],
+   "secondary": [
+    "triceps",
+    "hamstrings",
+    "rectus_femoris"
+   ],
+   "stabilizer": [
+    "serratus",
+    "forearm_flexors"
+   ]
   }
  },
  "profileStabilizers": {
@@ -977,6 +1236,16 @@
    "glute_med",
    "rectus_abdominis",
    "obliques"
+  ],
+  "back_lever": [
+   "triceps",
+   "forearm_flexors",
+   "rectus_abdominis"
+  ],
+  "planche": [
+   "glute_max",
+   "erectors",
+   "traps_upper"
   ]
  },
  "variants": {

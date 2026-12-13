@@ -236,24 +236,74 @@ export function buildPose(lm: Pt[] | null | undefined, W: number, H: number): Po
 }
 
 // ---------- exercise guess from pose geometry ----------
+/** sure = the geometry leaves ONE answer (shown as "Detected"); otherwise the UI asks the user to pick among the list. */
 export type Guess = { id: string; sure: boolean }
+
+const avgY = (ps: P[]) => ps.reduce((s, q) => s + q.y, 0) / ps.length
+
+/**
+ * Which way the body's FRONT (face · chest · toes) points while the body is horizontal.
+ * +1 votes = prone (front toward the floor: back lever, planche, push-up); -1 = supine (face up: front lever, bench).
+ * Independent signals, each only from clearly visible points, symmetric for head-left and head-right:
+ *  - face: the nose sticks out of the face, so it sits BELOW the ears when the face points down and ABOVE when it points up;
+ *  - feet: the heel is on the back of the leg, so (pointed or not) the toes sit BELOW the heel when prone and ABOVE when supine.
+ * strong = at least one signal far past its threshold. Conflicting / missing signals → not sure (never a confident guess).
+ */
+export function bodyFacing(p: Pose): { score: number; votes: number; conflict: boolean; strong: boolean } {
+  const P = p.pts, T = p.torsoLen || 1
+  const v: number[] = []
+  let strong = false
+  const ears = [P[7], P[8]].filter(Boolean)
+  if (P[0] && ears.length) {
+    const d = (P[0].y - avgY(ears)) / T
+    if (Math.abs(d) > 0.04) { v.push(Math.sign(d)); if (Math.abs(d) > 0.08) strong = true }
+  }
+  const feet: number[] = []
+  for (const sd of SIDES) if (P[sd.toe] && P[sd.heel]) feet.push((P[sd.toe].y - P[sd.heel].y) / T)
+  if (feet.length) {
+    const d = feet.reduce((a, b) => a + b, 0) / feet.length
+    if (Math.abs(d) > 0.06) { v.push(Math.sign(d)); if (Math.abs(d) > 0.12) strong = true }
+  }
+  const score = v.reduce((a, b) => a + b, 0)
+  return { score, votes: v.length, conflict: v.includes(1) && v.includes(-1), strong }
+}
+
+/** shoulder→wrist along the torso, in torso lengths: + = hands toward the hips, − = hands beyond the head (overhead) */
+function armAlong(p: Pose): number | undefined {
+  const n = p.named, wr = n.wrM
+  if (!wr) return undefined
+  const ax = sub(n.hipM, n.shM), l = len(ax) || 1
+  return ((wr.x - n.shM.x) * ax.x + (wr.y - n.shM.y) * ax.y) / (l * (p.torsoLen || 1))
+}
+
 export function guessExercise(p: Pose): Guess[] {
   if (!p.ok || !p.named.shM || !p.named.hipM) return []
   const m = p.metrics, n = p.named, P = p.pts, T = p.torsoLen
   const out: Guess[] = []
   const wrists = [P[15], P[16]].filter(Boolean)
+  const ankles = [P[27], P[28]].filter(Boolean)
   const bothWr = P[15] && P[16]
   const vertStack = bothWr && Math.abs(P[15].x - P[16].x) < 0.5 * Math.abs(P[15].y - P[16].y) && Math.abs(P[15].y - P[16].y) > 0.6 * T
   const torsoH = vsHorizontal(sub(n.shM, n.hipM))
   const line = m.bodyLine?.v ?? torsoH
   const wrAboveSh = wrists.length > 0 && wrists.every((w) => w.y < n.shM.y - 0.25 * T)
-  const wrBelowSh = wrists.length > 0 && wrists.every((w) => w.y > n.shM.y)
   const nose = P[0]
   const wrM = n.wrM
+  const kneeMin = m.kneeMin?.v
+  const elbowMin = m.elbowMin?.v
+  const along = armAlong(p)
+  // a standing leg: an ankle a full leg below the hips (standing hinge / row / single-leg RDL — not a floor or bar hold)
+  const standingLeg = ankles.some((a) => a.y - n.hipM.y > 1.3 * T)
 
   // both hands stacked on a vertical pole with the body held out to the side = flag family
   const awayFromPole = wrM && Math.abs(n.hipM.x - wrM.x) > 0.6 * T
   if (vertStack && awayFromPole) {
+    // side plank: the bottom hand and the feet are both on the floor (lowest points), shoulders above them — not a flag
+    const botWr = P[15].y > P[16].y ? P[15] : P[16]
+    if (ankles.length && ankles.every((q) => Math.abs(q.y - botWr.y) < 0.35 * T && q.y > n.shM.y + 0.5 * T)) {
+      out.push({ id: 'side-plank', sure: true }, { id: 'human-flag-progression', sure: false })
+      return out
+    }
     const tuck = m.knee && m.knee.v < 120
     if (torsoH < 60) out.push({ id: tuck ? 'human-flag-progression' : 'full-human-flag', sure: true })
     else out.push({ id: 'vertical-flag', sure: false }, { id: tuck ? 'human-flag-progression' : 'full-human-flag', sure: false })
@@ -261,61 +311,204 @@ export function guessExercise(p: Pose): Guess[] {
     if (!out.some((g) => g.id === 'vertical-flag')) out.push({ id: 'vertical-flag', sure: false })
     return out
   }
+
   if (p.inverted) {
+    const feetDown = ankles.length > 0 && ankles.every((a) => a.y > n.hipM.y + 0.5 * T)
+    if (feetDown) {
+      // hips above the shoulders but the feet on the floor: a standing forward fold or a bridge — never a handstand
+      const handsAtFeet = wrists.length > 0 && ankles.length > 0 && Math.min(...wrists.flatMap((w) => ankles.map((a) => dist(w, a)))) < 1.0 * T
+      if (handsAtFeet) out.push({ id: 'standing-hamstring-stretch', sure: false }, { id: 'jefferson-curl', sure: false }, { id: 'seated-forward-fold', sure: false })
+      else {
+        const handsDown = wrists.length > 0 && wrists.every((w) => w.y > n.shM.y - 0.1 * T)
+        out.push({ id: 'bridge', sure: handsDown && (kneeMin ?? 180) < 150 }, { id: 'hip-thrust', sure: false })
+      }
+      return out
+    }
+    // dragon flag: shoulders on the bench, hands gripping behind the head, straight body rising toward the feet
+    if (along !== undefined && along < -0.2 && wrists.length && !wrists.some((w) => w.y > n.shM.y + 0.6 * T) && line < 75) {
+      out.push({ id: 'dragon-flag', sure: (m.hipLine?.v ?? 0) > 150 }, { id: 'tuck-dragon-flag', sure: false }, { id: 'freestanding-handstand', sure: false })
+      return out
+    }
     const headLow = nose && wrists.length > 0 && wrists.every((w) => nose.y > w.y - 0.15 * T)
-    if (headLow) out.push({ id: 'headstand', sure: true }, { id: 'freestanding-handstand', sure: false })
-    else if (wrists.length && m.elbowMin && m.elbowMin.v > 140) out.push({ id: 'freestanding-handstand', sure: true }, { id: 'headstand', sure: false })
-    else out.push({ id: 'headstand', sure: false }, { id: 'freestanding-handstand', sure: false })
+    if (headLow) {
+      // head clearly below the hands = deficit handstand push-up (head between parallettes); level = tripod headstand
+      const deficit = wrists.every((w) => nose.y > w.y + 0.15 * T)
+      if (deficit) out.push({ id: 'handstand-push-up', sure: false }, { id: 'headstand', sure: false }, { id: 'freestanding-handstand', sure: false })
+      else out.push({ id: 'headstand', sure: true }, { id: 'handstand-push-up', sure: false }, { id: 'freestanding-handstand', sure: false })
+    } else if (wrists.length && elbowMin && elbowMin > 140) out.push({ id: 'freestanding-handstand', sure: true }, { id: 'handstand-push-up', sure: false }, { id: 'headstand', sure: false })
+    else out.push({ id: 'handstand-push-up', sure: false }, { id: 'headstand', sure: false }, { id: 'freestanding-handstand', sure: false })
     return out
   }
   // hip thrust: shoulders (on the bench) about level with the knees, hips at/below knee height, feet planted below
-  if (m.knee && n.kneeM && n.ankM && Math.abs(n.shM.y - n.kneeM.y) < 0.5 * T && n.hipM.y > n.kneeM.y - 0.1 * T && n.ankM.y > n.kneeM.y + 0.4 * T && torsoH < 60) {
+  if (m.knee && n.kneeM && n.ankM && Math.abs(n.shM.y - n.kneeM.y) < 0.5 * T && n.hipM.y > n.kneeM.y - 0.1 * T && n.ankM.y > n.kneeM.y + 0.4 * T && torsoH < 60 && !wrAboveSh) {
     out.push({ id: 'hip-thrust', sure: true }, { id: 'push-up', sure: false })
     return out
   }
-  if (line < 30 && torsoH < 40) {
-    if (wrAboveSh) out.push({ id: 'full-front-lever', sure: true }, { id: 'tuck-front-lever', sure: false })
-    else if (wrBelowSh && m.elbow && m.elbow.v < 120 && P[13] && P[15] && Math.abs(P[13].y - P[15].y) < 0.2 * T) out.push({ id: 'plank', sure: true }, { id: 'push-up', sure: false })
-    else out.push({ id: 'push-up', sure: true }, { id: 'plank', sure: false })
+
+  // ---- body horizontal, not standing on a leg: bar statics, floor holds, bench ----
+  if (torsoH < 40 && (line < 35 || (kneeMin !== undefined && kneeMin < 120)) && !standingLeg) {
+    const face = bodyFacing(p)
+    const prone = face.score > 0 && !face.conflict, supine = face.score < 0 && !face.conflict
+    const tuck = kneeMin !== undefined && kneeMin < 120
+    if (wrAboveSh) {
+      // hands above the head end (arms overhead along the body) = dragon flag on a bench, not a lever
+      if (along !== undefined && along < -0.3) {
+        out.push({ id: 'dragon-flag', sure: false }, { id: 'tuck-dragon-flag', sure: false }, { id: 'full-front-lever', sure: false })
+        return out
+      }
+      // lying on a bench pressing: hips open, knees bent, feet planted well below the knees
+      const benchLegs = !!(m.hip && m.hip.v > 120 && kneeMin !== undefined && kneeMin < 130 && n.kneeM && n.ankM && n.ankM.y > n.kneeM.y + 0.4 * T)
+      if (benchLegs && !prone) {
+        out.push({ id: 'bench-press', sure: true }, { id: 'dumbbell-bench-press', sure: false }, { id: 'tuck-front-lever', sure: false })
+        return out
+      }
+      // straight-arm lever under a bar: prone (face/toes down) = BACK lever, supine (face/toes up) = FRONT lever
+      const back = { id: tuck ? 'tuck-back-lever' : 'back-lever' }, frontL = { id: tuck ? 'tuck-front-lever' : 'full-front-lever' }
+      const backAlt = { id: tuck ? 'back-lever' : 'tuck-back-lever' }, frontAlt = { id: tuck ? 'full-front-lever' : 'tuck-front-lever' }
+      const sure = face.strong || face.votes >= 2
+      if (prone) out.push({ ...back, sure }, { ...frontL, sure: false }, { ...backAlt, sure: false })
+      else if (supine) out.push({ ...frontL, sure }, { ...back, sure: false }, { ...frontAlt, sure: false })
+      else out.push({ ...frontL, sure: false }, { ...back, sure: false }, { ...frontAlt, sure: false }, { ...backAlt, sure: false })
+      return out
+    }
+    const support = wrists.length > 0 && wrists.every((w) => w.y > n.shM.y + 0.4 * T)
+    const feetHigh = support && ankles.length > 0 && ankles.every((a) => wrists.every((w) => a.y < w.y - (tuck ? 0.25 : 0.5) * T))
+    if (feetHigh && elbowMin && elbowMin > 150 && !supine) {
+      // planche: on straight arms with the feet off the floor (a push-up keeps the feet on the floor, level with the hands)
+      const straddle = m.legSplit && m.legSplit.v > 45
+      const id = tuck ? 'tuck-planche' : straddle ? 'straddle-planche' : 'full-planche'
+      out.push({ id, sure: line < 25 || tuck }, ...['tuck-planche', 'straddle-planche', 'full-planche'].filter((x) => x !== id).map((x) => ({ id: x, sure: false })), { id: 'push-up', sure: false })
+      return out
+    }
+    // kneeling with the shins flat on the floor and the hands NOT holding the body up = nordic curl
+    const shinFlat = !!(n.kneeM && n.ankM && Math.abs(n.kneeM.y - n.ankM.y) < 0.3 * T && Math.abs(n.kneeM.x - n.ankM.x) > 0.4 * T)
+    if (shinFlat && kneeMin !== undefined && kneeMin < 170 && (m.hip?.v ?? 0) > 120 && !support) {
+      out.push({ id: 'nordic-curl', sure: true }, { id: 'nordic-negative', sure: false }, { id: 'band-nordic', sure: false })
+      return out
+    }
+    if (support && m.elbow && m.elbow.v < 120 && P[13] && P[15] && Math.abs(P[13].y - P[15].y) < 0.2 * T) {
+      out.push({ id: 'plank', sure: !supine }, { id: 'push-up', sure: false }, { id: 'side-plank', sure: false })
+      return out
+    }
+    if (support && !supine && (kneeMin ?? 180) > 150) {
+      out.push({ id: 'push-up', sure: prone || face.votes === 0 }, { id: 'plank', sure: false }, { id: 'tuck-planche', sure: false })
+      return out
+    }
+    out.push({ id: 'push-up', sure: false }, { id: 'plank', sure: false }, { id: 'nordic-curl', sure: false })
     return out
   }
+
+  const upright = m.trunkLean.v < 40
+  const thighsLevel = n.kneeM ? Math.abs(n.kneeM.y - n.hipM.y) < 0.5 * T : false
   // upright-ish with the hands overhead (works without a visible face — back views have no nose)
   const wrAboveHead = wrists.length > 0 && (nose ? wrists.every((w) => w.y < nose.y) : false)
   const armsOverhead = wrAboveHead || (wrists.length > 0 && wrists.every((w) => w.y < n.shM.y - 0.2 * T))
   if (armsOverhead) {
     // seated = hips flexed (thighs forward); a pulldown/press machine seat, not a split
-    const thighsLevel = n.kneeM ? Math.abs(n.kneeM.y - n.hipM.y) < 0.5 * T : false
     const seated = !!m.hip && m.hip.v < 130 && (thighsLevel || !m.knee || m.knee.v < 150 || m.hip.v < 125)
+    const straightArms = !!elbowMin && elbowMin > 155
     if (seated && p.view === 'back') out.push({ id: 'lat-pulldown', sure: true }, { id: 'overhead-press', sure: false }, { id: 'pull-up', sure: false })
-    else if (seated) out.push({ id: 'overhead-press', sure: true }, { id: 'lat-pulldown', sure: false }, { id: 'pull-up', sure: false })
-    else out.push({ id: 'pull-up', sure: false }, { id: 'overhead-press', sure: false }, { id: 'lat-pulldown', sure: false })
+    // straight arms overhead with the hips flexed: a press lockout, a pulldown top or a hanging knee raise look alike → ask
+    else if (seated && p.view === 'front') out.push({ id: 'overhead-press', sure: !straightArms }, { id: 'lat-pulldown', sure: false }, { id: 'hanging-knee-raise', sure: false })
+    else if (seated) out.push({ id: 'lat-pulldown', sure: false }, { id: 'overhead-press', sure: false }, { id: 'hanging-knee-raise', sure: false })
+    else {
+      const wide = bothWr && P[11] && P[12] && Math.abs(P[15].x - P[16].x) > 2.2 * dist(P[11], P[12])
+      out.push({ id: 'pull-up', sure: false }, { id: 'chin-up', sure: false }, { id: 'overhead-press', sure: false })
+      if (wide && straightArms) out.splice(1, 0, { id: 'band-pass-through', sure: false })
+    }
     return out
   }
-  if (m.kickHeight && m.kickHeight.v > -20 && m.baseKnee && m.baseKnee.v > 140) {
+  // seated machine work with the hands about shoulder height (back view, hands wide outside the shoulders) = pulldown
+  const footUnderHip = p.view === 'side' && n.ankM && Math.abs(n.ankM.x - n.hipM.x) < 0.5 * T // squat bottom, not a seat
+  if (thighsLevel && m.hip && m.hip.v < 130 && (kneeMin ?? 180) < 140 && upright && wrists.length === 2 && !footUnderHip) {
+    const wideOut = bothWr && P[11] && P[12] && Math.min(P[15].x, P[16].x) < Math.min(P[11].x, P[12].x) - 0.2 * T && Math.max(P[15].x, P[16].x) > Math.max(P[11].x, P[12].x) + 0.2 * T
+    const handsAtShoulders = wrists.every((w) => Math.abs(w.y - n.shM.y) < 0.45 * T)
+    if (wideOut && handsAtShoulders) { out.push({ id: 'lat-pulldown', sure: p.view === 'back' }, { id: 'overhead-press', sure: false }, { id: 'seated-cable-row', sure: false }); return out }
+    if (p.view === 'side') { out.push({ id: 'seated-cable-row', sure: false }, { id: 'lat-pulldown', sure: false }, { id: 'overhead-press', sure: false }); return out }
+  }
+  // splits / pancake: both knees straight, legs spread wide, hips down near the floor
+  if (m.legSplit && m.legSplit.v > 110 && (kneeMin ?? 0) > 150 && n.ankM && n.ankM.y - n.hipM.y < 0.7 * T) {
+    if (m.trunkLean.v > 45) out.push({ id: 'pancake-stretch', sure: m.legSplit.v > 80 }, { id: 'middle-split', sure: false }, { id: 'seated-forward-fold', sure: false })
+    else if (p.view === 'side') out.push({ id: 'front-split', sure: m.legSplit.v > 140 }, { id: 'middle-split', sure: false })
+    else out.push({ id: 'middle-split', sure: m.legSplit.v > 140 }, { id: 'front-split', sure: false })
+    return out
+  }
+  if (m.legSplit && m.legSplit.v > 80 && (kneeMin ?? 0) > 150 && n.ankM && Math.abs(n.ankM.y - n.hipM.y) < 0.5 * T && m.trunkLean.v > 30) {
+    out.push({ id: 'pancake-stretch', sure: false }, { id: 'seated-forward-fold', sure: false }, { id: 'middle-split', sure: false })
+    return out
+  }
+  // L-sit: upright torso on straight arms beside the hips, straight legs held out level with the hips
+  if (upright && support2(p) && (!m.legSplit || m.legSplit.v < 60) && m.hip && m.hip.v < 125 && (kneeMin ?? 0) > 150 && n.ankM && Math.abs(n.ankM.y - n.hipM.y) < 0.5 * T && elbowMin && elbowMin > 150) {
+    out.push({ id: 'l-sit', sure: true }, { id: 'seated-forward-fold', sure: false })
+    return out
+  }
+  if (m.kickHeight && m.kickHeight.v > -20 && m.baseKnee && m.baseKnee.v > 140 && standingLeg) {
     out.push({ id: 'front-kick', sure: false }, { id: 'roundhouse-kick', sure: false }, { id: 'side-kick', sure: false })
     return out
   }
-  if (m.legSplit && m.legSplit.v > 120) {
-    out.push({ id: 'front-split', sure: false }, { id: 'middle-split', sure: false })
+  const legOk = SIDES.filter((s) => P[s.hip] && P[s.knee] && P[s.ank])
+  const kneeOf = (s: (typeof SIDES)[number]) => angleAt(P[s.hip], P[s.knee], P[s.ank])
+  // pistol squat: one leg deeply bent, the other held straight out in front, off the floor
+  if (legOk.length === 2) {
+    const [a, b] = kneeOf(legOk[0]) < kneeOf(legOk[1]) ? legOk : [legOk[1], legOk[0]]
+    if (kneeOf(a) < 100 && kneeOf(b) > 150 && P[b.ank].y < P[a.ank].y - 0.4 * T && P[b.ank].y < P[a.knee].y + 0.3 * T) {
+      out.push({ id: 'pistol-squat', sure: true }, { id: 'bodyweight-squat', sure: false })
+      return out
+    }
+  }
+  // split stance (one foot forward, one back): rear foot up on a bench = Bulgarian split squat, else lunge
+  if (ankles.length === 2 && Math.abs(P[27].x - P[28].x) > 0.6 * T && m.trunkLean.v < 45 && (kneeMin ?? 180) < 160 && !thighsLevel) {
+    const rearUp = Math.abs(P[27].y - P[28].y) > 0.35 * T
+    if (rearUp) out.push({ id: 'bulgarian-split-squat', sure: false }, { id: 'forward-lunge', sure: false }, { id: 'back-squat', sure: false })
+    else out.push({ id: 'forward-lunge', sure: false }, { id: 'bulgarian-split-squat', sure: false }, { id: 'back-squat', sure: false })
     return out
   }
   if (m.knee && m.knee.v < 140 && m.hip && m.hip.v < 140) {
-    const asym = m.kneeMin && P[27] && P[28] && Math.abs(P[27].x - P[28].x) > 0.9 * T
-    if (asym) out.push({ id: 'forward-lunge', sure: false }, { id: 'bulgarian-split-squat', sure: false }, { id: 'back-squat', sure: false })
-    else out.push({ id: 'back-squat', sure: true }, { id: 'bodyweight-squat', sure: false }, { id: 'goblet-squat', sure: false })
+    // front rack: elbows up high in front, level with the shoulders; back squat: elbows point down/back
+    const rack = SIDES.some((s) => P[s.el] && P[s.sh] && P[s.wr] && Math.abs(P[s.el].y - P[s.sh].y) < 0.25 * T && dist(P[s.wr], P[s.sh]) < 0.45 * T)
+    if (rack) out.push({ id: 'front-squat', sure: false }, { id: 'back-squat', sure: false }, { id: 'goblet-squat', sure: false })
+    else out.push({ id: 'back-squat', sure: p.view === 'side' }, { id: 'front-squat', sure: false }, { id: 'bodyweight-squat', sure: false }, { id: 'goblet-squat', sure: false })
+    if ((kneeMin ?? 180) < 70) out.push({ id: 'deep-squat-hold', sure: false })
     return out
   }
   if (m.trunkLean.v > 30 && m.trunkLean.v < 100 && (!m.knee || m.knee.v >= 140)) {
-    out.push({ id: 'romanian-deadlift', sure: true }, { id: 'deadlift', sure: false }, { id: 'standing-hamstring-stretch', sure: false })
+    // one leg lifted back toward hip height = single-leg RDL
+    const oneLegUp = ankles.length === 2 && Math.abs(P[27].y - P[28].y) > 0.9 * T
+    if (oneLegUp) out.push({ id: 'single-leg-rdl', sure: true }, { id: 'single-leg-rdl-loaded', sure: false }, { id: 'romanian-deadlift', sure: false })
+    else if (elbowMin && elbowMin < 125) out.push({ id: 'barbell-row', sure: true }, { id: 'dumbbell-row', sure: false }, { id: 'romanian-deadlift', sure: false })
+    // straight arms in a hinge: RDL and the bottom of a bent-over row look the same in 2-D → ask
+    else out.push({ id: 'romanian-deadlift', sure: false }, { id: 'barbell-row', sure: false }, { id: 'deadlift', sure: false })
+    return out
+  }
+  // dips: upright, elbows bent, hands at chest height beside the body, knees bent (feet off the floor)
+  if (upright && (!standingLeg || (kneeMin ?? 180) < 120) && elbowMin && elbowMin < 110 && wrists.length && wrists.every((w) => w.y > n.shM.y - 0.15 * T && w.y < n.hipM.y) && !(nose && bothWr && wrists.every((w) => dist(w, nose) < 0.6 * T))) {
+    out.push({ id: 'dips', sure: false }, { id: 'overhead-press', sure: false }, { id: 'front-squat', sure: false })
+    return out
+  }
+  // straight-arm support above bars / the top of a muscle-up
+  if (upright && support2(p) && elbowMin && elbowMin > 150 && kneeMin !== undefined && kneeMin < 140) {
+    out.push({ id: 'dips', sure: false }, { id: 'muscle-up', sure: false })
+    return out
+  }
+  // boxing guard: both fists up by the chin, elbows bent tight
+  if (nose && bothWr && upright && wrists.every((w) => dist(w, nose) < 0.75 * T) && elbowMin && elbowMin < 100) {
+    out.push({ id: 'boxing-jab', sure: false }, { id: 'boxing-cross', sure: false }, { id: 'boxing-hook', sure: false })
     return out
   }
   if (m.elbowLead && m.elbowLead.v > 150 && m.shoulderLead && m.shoulderLead.v > 60 && m.shoulderLead.v < 120) {
-    out.push({ id: 'boxing-jab', sure: false }, { id: 'boxing-cross', sure: false })
+    out.push({ id: 'boxing-jab', sure: false }, { id: 'boxing-cross', sure: false }, { id: 'lateral-raise', sure: false })
     return out
   }
   // standing tall — could be the top of many lifts: ask
   out.push({ id: 'deadlift', sure: false }, { id: 'back-squat', sure: false }, { id: 'overhead-press', sure: false })
   return out
+}
+
+/** hands planted beside / just below the hips on straight-ish arms (parallettes, dip bars, floor) */
+function support2(p: Pose): boolean {
+  const P = p.pts, n = p.named, T = p.torsoLen
+  const w = [P[15], P[16]].filter(Boolean)
+  return w.length > 0 && w.every((q) => q.y > n.shM.y + 0.5 * T && Math.abs(q.y - n.hipM.y) < 0.5 * T)
 }
 
 // ---------- rules ----------

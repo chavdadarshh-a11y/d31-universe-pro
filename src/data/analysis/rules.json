@@ -2111,6 +2111,267 @@
      "gu": "ઊભો પગ ફેરવો, હાથ ઉપર રાખો"
     }
    ]
+  },
+  "back_lever": {
+   "focus": {
+    "en": "Front delts · chest · biceps — chest down",
+    "hi": "फ्रंट डेल्ट्स · छाती · बाइसेप्स — छाती नीचे",
+    "gu": "ફ્રન્ટ ડેલ્ટ્સ · છાતી · બાઇસેપ્સ — છાતી નીચે"
+   },
+   "angles": [
+    "elbow",
+    "bodyLine"
+   ],
+   "checks": [
+    {
+     "metric": "bodyLine",
+     "bands": [
+      {
+       "r": [
+        0,
+        10
+       ],
+       "s": "ok",
+       "en": "Body {v}° from horizontal — level lever.",
+       "hi": "शरीर {v}° — सीधा लीवर।",
+       "gu": "શરીર {v}° — સીધો લિવર."
+      },
+      {
+       "r": [
+        10,
+        25
+       ],
+       "s": "warn",
+       "en": "Body {v}° from horizontal — legs a bit low. Squeeze the glutes and press the bar back.",
+       "hi": "शरीर {v}° — पैर थोड़े नीचे। ग्लूट्स टाइट करें, बार को पीछे दबाएँ।",
+       "gu": "શરીર {v}° — પગ થોડા નીચે. ગ્લુટ્સ ટાઇટ કરો, બાર પાછળ દબાવો."
+      },
+      {
+       "r": [
+        25,
+        91
+       ],
+       "s": "fix",
+       "en": "Body {v}° from horizontal — too steep. Use an easier tuck to hold it level.",
+       "hi": "शरीर {v}° — बहुत तिरछा। आसान टक से सीधा होल्ड करें।",
+       "gu": "શરીર {v}° — બહુ ત્રાંસું. સહેલા ટકથી સીધું હોલ્ડ કરો."
+      }
+     ]
+    },
+    {
+     "metric": "torsoLine",
+     "onlyIfMissing": "bodyLine",
+     "bands": [
+      {
+       "r": [
+        0,
+        10
+       ],
+       "s": "ok",
+       "en": "Torso {v}° from horizontal — level (legs not clearly visible).",
+       "hi": "धड़ {v}° — सीधा (पैर साफ़ नहीं दिखे)।",
+       "gu": "ધડ {v}° — સીધું (પગ સ્પષ્ટ ન દેખાયા)."
+      },
+      {
+       "r": [
+        10,
+        91
+       ],
+       "s": "warn",
+       "en": "Torso {v}° from horizontal. Depress the shoulders to level it.",
+       "hi": "धड़ {v}°। कंधे नीचे दबाकर सीधा करें।",
+       "gu": "ધડ {v}°. ખભા નીચે દબાવી સીધું કરો."
+      }
+     ]
+    },
+    {
+     "metric": "elbowMin",
+     "bands": [
+      {
+       "r": [
+        165,
+        181
+       ],
+       "s": "ok",
+       "en": "Arms {v}° — locked straight (protects the biceps tendon).",
+       "hi": "हाथ {v}° — सीधे लॉक (बाइसेप्स टेंडन सुरक्षित)।",
+       "gu": "હાથ {v}° — સીધા લૉક (બાઇસેપ્સ ટેન્ડન સુરક્ષિત)."
+      },
+      {
+       "r": [
+        0,
+        165
+       ],
+       "s": "fix",
+       "en": "Arm bent ({v}°). Back lever = straight arms; bent arms load the biceps tendon — use a tuck instead.",
+       "hi": "हाथ मुड़ा ({v}°)। बैक लीवर = सीधे हाथ; मुड़े हाथ बाइसेप्स टेंडन पर ज़ोर डालते हैं — टक करें।",
+       "gu": "હાથ વળેલો ({v}°). બેક લિવર = સીધા હાથ; વળેલા હાથ બાઇસેપ્સ ટેન્ડન પર ભાર આપે — ટક કરો."
+      }
+     ]
+    }
+   ],
+   "technique": [
+    {
+     "type": "arrow",
+     "from": "wrM",
+     "to": "hipM",
+     "label": {
+      "en": "PRESS BAR BACK",
+      "hi": "बार पीछे दबाएँ",
+      "gu": "બાર પાછળ દબાવો"
+     }
+    },
+    {
+     "type": "extend",
+     "from": "shM",
+     "to": "far",
+     "label": {
+      "en": "CHEST DOWN · LEVEL",
+      "hi": "छाती नीचे · सीधा",
+      "gu": "છાતી નીચે · સીધું"
+     }
+    }
+   ],
+   "cues": [
+    {
+     "en": "Chest down, glutes squeezed",
+     "hi": "छाती नीचे, ग्लूट्स टाइट",
+     "gu": "છાતી નીચે, ગ્લુટ્સ ટાઇટ"
+    },
+    {
+     "en": "Arms locked behind you",
+     "hi": "हाथ पीछे लॉक",
+     "gu": "હાથ પાછળ લૉક"
+    }
+   ]
+  },
+  "planche": {
+   "focus": {
+    "en": "Front delts · chest · serratus — lean forward",
+    "hi": "फ्रंट डेल्ट्स · छाती · सेराटस — आगे झुकें",
+    "gu": "ફ્રન્ટ ડેલ્ટ્સ · છાતી · સેરેટસ — આગળ ઝૂકો"
+   },
+   "angles": [
+    "elbow",
+    "bodyLine"
+   ],
+   "checks": [
+    {
+     "metric": "bodyLine",
+     "bands": [
+      {
+       "r": [
+        0,
+        10
+       ],
+       "s": "ok",
+       "en": "Body {v}° from horizontal — level lever.",
+       "hi": "शरीर {v}° — सीधा लीवर।",
+       "gu": "શરીર {v}° — સીધો લિવર."
+      },
+      {
+       "r": [
+        10,
+        25
+       ],
+       "s": "warn",
+       "en": "Body {v}° from horizontal — hips/legs a bit low. Lean further forward and protract.",
+       "hi": "शरीर {v}° — कूल्हे/पैर नीचे। और आगे झुकें, कंधे आगे धकेलें।",
+       "gu": "શરીર {v}° — થાપા/પગ નીચે. વધુ આગળ ઝૂકો, ખભા આગળ ધકેલો."
+      },
+      {
+       "r": [
+        25,
+        91
+       ],
+       "s": "fix",
+       "en": "Body {v}° from horizontal — too steep. Use an easier tuck to hold it level.",
+       "hi": "शरीर {v}° — बहुत तिरछा। आसान टक से सीधा होल्ड करें।",
+       "gu": "શરીર {v}° — બહુ ત્રાંસું. સહેલા ટકથી સીધું હોલ્ડ કરો."
+      }
+     ]
+    },
+    {
+     "metric": "torsoLine",
+     "onlyIfMissing": "bodyLine",
+     "bands": [
+      {
+       "r": [
+        0,
+        10
+       ],
+       "s": "ok",
+       "en": "Torso {v}° from horizontal — level (legs not clearly visible).",
+       "hi": "धड़ {v}° — सीधा (पैर साफ़ नहीं दिखे)।",
+       "gu": "ધડ {v}° — સીધું (પગ સ્પષ્ટ ન દેખાયા)."
+      },
+      {
+       "r": [
+        10,
+        91
+       ],
+       "s": "warn",
+       "en": "Torso {v}° from horizontal. Depress the shoulders to level it.",
+       "hi": "धड़ {v}°। कंधे नीचे दबाकर सीधा करें।",
+       "gu": "ધડ {v}°. ખભા નીચે દબાવી સીધું કરો."
+      }
+     ]
+    },
+    {
+     "metric": "elbowMin",
+     "bands": [
+      {
+       "r": [
+        165,
+        181
+       ],
+       "s": "ok",
+       "en": "Arms {v}° — locked straight.",
+       "hi": "हाथ {v}° — सीधे लॉक।",
+       "gu": "હાથ {v}° — સીધા લૉક."
+      },
+      {
+       "r": [
+        0,
+        165
+       ],
+       "s": "fix",
+       "en": "Arm bent ({v}°). Planche = straight arms — regress the leg position instead.",
+       "hi": "हाथ मुड़ा ({v}°)। प्लांश = सीधे हाथ — पैरों का आसान वर्ज़न करें।",
+       "gu": "હાથ વળેલો ({v}°). પ્લાંશ = સીધા હાથ — પગનું સહેલું વર્ઝન કરો."
+      }
+     ]
+    }
+   ],
+   "technique": [
+    {
+     "type": "arrow",
+     "from": "hipM",
+     "to": "shM",
+     "label": {
+      "en": "LEAN FORWARD",
+      "hi": "आगे झुकें",
+      "gu": "આગળ ઝૂકો"
+     }
+    },
+    {
+     "type": "extend",
+     "from": "shM",
+     "to": "far",
+     "label": {
+      "en": "LEVEL LINE",
+      "hi": "सीधी लाइन",
+      "gu": "સીધી લાઇન"
+     }
+    }
+   ],
+   "cues": [
+    {
+     "en": "Protract — push the floor away",
+     "hi": "कंधे आगे — ज़मीन को धकेलें",
+     "gu": "ખભા આગળ — જમીનને ધકેલો"
+    }
+   ]
   }
  }
 }

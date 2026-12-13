@@ -47,10 +47,10 @@
   "popular": "gold_30",
   "_popular_note": "design label only — never a count or a claim. Golden is the recommended main subscription.",
   "anatomyPosters": {
-    "free": 1,
-    "pro": 5,
-    "gold": 15,
-    "platinum": 40
+    "free": 5,
+    "pro": 31,
+    "gold": 99,
+    "platinum": 231
   },
   "analyses": {
     "free": 3,

@@ -43,7 +43,7 @@ ok(ap.includes('PRIMARY movers: Gluteus maximus.') && ap.includes('SECONDARY mus
 ok(buildAnalyzePrompt({ lang: 'hi', angles: { knee: 92.4 } }).includes('NEVER write an accuracy or confidence percentage') && buildAnalyzePrompt({ lang: 'hi', angles: { knee: 92.4 } }).includes('knee 92°'), 'analyze prompt: measured angles only, no accuracy %')
 ok(VISION_MODEL_DEFAULT === 'gemini-3.5-flash-lite' && IMAGE_MODEL_DEFAULT === 'gemini-3.1-flash-lite-image', 'model defaults per INTEGRATION.md (env-overridable)')
 const pricing = JSON.parse(read('../supabase/functions/_shared/pricing.json'))
-ok(pricing.anatomyPosters.free === 1 && pricing.anatomyPosters.pro === 5 && pricing.anatomyPosters.gold === 15 && pricing.anatomyPosters.platinum === 40 && PLAN_POSTERS.premium === 40, 'proposed AI poster quotas configurable in pricing.json (1/5/15/40)')
+ok(pricing.anatomyPosters.free === 5 && pricing.anatomyPosters.pro === 31 && pricing.anatomyPosters.gold === 99 && pricing.anatomyPosters.platinum === 231 && PLAN_POSTERS.premium === 231, 'AI poster quotas configured in pricing.json (5/31/99/231)')
 const af = read('../supabase/functions/analyze-form/index.ts'), ra = read('../supabase/functions/render-anatomy/index.ts')
 ok(/requireUser/.test(af) && /PLAN_ANALYSES/.test(af) && /GEMINI_VISION_MODEL/.test(af), 'analyze-form uses requireUser + PLAN_ANALYSES + env model')
 ok(/requireUser/.test(ra) && /PLAN_POSTERS/.test(ra) && /GEMINI_IMAGE_MODEL/.test(ra), 'render-anatomy uses requireUser + PLAN_POSTERS + env model')

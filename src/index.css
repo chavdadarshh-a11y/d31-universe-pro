@@ -864,7 +864,7 @@ html.light .sbx-glow { opacity: .7; }
 }
 .hero-tape-strip span { font-family: var(--font-mono, ui-monospace, monospace); font-size: 9px; font-weight: 800; letter-spacing: 0.32em; color: rgba(255, 236, 180, 0.92); text-shadow: 0 0 6px rgba(247, 197, 72, 0.6); padding-left: 8px; animation: tape-run 26s linear infinite; }
 .hero-tape-strip::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.28) 46%, transparent 58%); transform: translateX(-70%); animation: tape-shine 6.5s ease-in-out infinite; }
-@keyframes tape-run { to { transform: translateX(-50%); } }
+@keyframes tape-run { from { transform: translateX(-50%); } to { transform: translateX(0); } } /* t341u: left → right (anticlockwise), seamless over two identical halves */
 @keyframes tape-shine { 0%, 55% { transform: translateX(-70%); } 100% { transform: translateX(70%); } }
 .hero-savage { font-family: var(--font-display); font-weight: 900; text-transform: uppercase; letter-spacing: 0.05em; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.55), 0 0 22px rgba(34, 211, 238, 0.45), 0 0 2px rgba(247, 197, 72, 0.6); }
 .hero-savage-sub { font-weight: 900; letter-spacing: -0.01em; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85), 0 0 18px rgba(247, 197, 72, 0.28); }

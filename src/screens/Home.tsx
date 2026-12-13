@@ -42,7 +42,7 @@ function HomeClient() {
   return (
     <section data-testid="home-client">
       <HudTitle action={<button className="text-[11px] font-semibold text-cyan" onClick={() => navigate('/client')}>{t('seeAll')}</button>}>{t('clientHome')}</HudTitle>
-      <PostPanels posts={posts} />
+      <PostPanels posts={posts} reverse />
     </section>
   )
 }

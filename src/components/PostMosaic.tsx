@@ -136,9 +136,9 @@ function packVaried(ars: number[], H: number, level: number, variant: number) {
 }
 
 /** embed = inside a scrolling page (Today / Library Learn): a fixed-height window instead of filling the screen down to the bottom bar. */
-type Props = { posts: KPost[]; lang: KLang; sub: (p: KPost) => string; embed?: boolean; glow?: boolean }
+type Props = { posts: KPost[]; lang: KLang; sub: (p: KPost) => string; embed?: boolean; glow?: boolean; reverse?: boolean }
 
-export function PostMosaic({ posts: raw, lang, sub, embed = false, glow = false }: Props) {
+export function PostMosaic({ posts: raw, lang, sub, embed = false, glow = false, reverse = false }: Props) {
   const t = useT()
   const seen = useSeesBlurredPhotos()
   const frame = useRef<HTMLDivElement>(null)
@@ -216,7 +216,10 @@ export function PostMosaic({ posts: raw, lang, sub, embed = false, glow = false 
     el.scrollLeft = Math.max(0, sl)
     el.scrollTop = Math.max(0, a.fy * gridH - a.cy)
   }, [colW, loopW, gridH])
-  useEffect(() => { if (frame.current) frame.current.scrollLeft = 2 }, [tag])
+  // reverse (t341u, Home CLIENT mosaic): drift left → right, so start near the end of the first copy — never at 0, which would stall
+  const reverseRef = useRef(reverse)
+  reverseRef.current = reverse
+  useEffect(() => { const el = frame.current; if (!el) return; el.scrollLeft = reverse && loopsRef.current && loopRef.current > 4 ? loopRef.current - 2 : 2 }, [tag, reverse])
   // first paint (and each tab): start on the clean size nearest the default
   useLayoutEffect(() => { if (Math.abs(snapRef.current - colRef.current) > 0.5) { colRef.current = snapRef.current; setColW(snapRef.current) } }, [tag, frameH, posts.length]) // 2, not 0: 0 would trip the seam-wrap and jump a whole loop
 
@@ -236,8 +239,8 @@ export function PostMosaic({ posts: raw, lang, sub, embed = false, glow = false 
       else {
         const target = AUTO_SPEED * window.innerHeight
         vel += (target - vel) * Math.min(1, dt / (AUTO_RAMP_S / 3))
-        pos += vel * dt
-        if (pos >= L) pos -= L
+        if (reverseRef.current) { pos -= vel * dt; if (pos <= 0) pos += L }
+        else { pos += vel * dt; if (pos >= L) pos -= L }
         el.scrollLeft = pos
         mine = el.scrollLeft
         el.dataset.auto = '1'

@@ -99,10 +99,10 @@ export function LibraryLinks() {
 }
 
 /** Knowledge posts on Today: the same sideways mosaic as Knowledge / Library Learn (the old upward one-by-one cascade is gone). */
-export function PostPanels({ posts }: { posts: KPost[] }) {
+export function PostPanels({ posts, reverse = false }: { posts: KPost[]; reverse?: boolean }) {
   const t = useT()
   const lang = useApp((s) => s.lang) as KLang
-  return <PostMosaic posts={posts} lang={lang} sub={(p) => counts(t, p, lang)} embed glow />
+  return <PostMosaic posts={posts} lang={lang} sub={(p) => counts(t, p, lang)} embed glow reverse={reverse} />
 }
 
 /** Every post as a clean horizontal 16:9 card, title below, tilting in as it scrolls into view. */

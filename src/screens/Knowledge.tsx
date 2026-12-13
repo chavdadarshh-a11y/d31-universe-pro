@@ -27,6 +27,7 @@ import { postPhotoBlurred } from '../config/postBlur'
 import { useSeesBlurredPhotos } from '../lib/postBlur'
 import { SearchBox } from '../components/SearchBox'
 import { SplitWorkoutCard } from '../components/SplitWorkoutCard'
+import { matchSplit } from '../lib/splitWorkouts'
 import { PdfViewer } from '../components/PdfViewer'
 import { canSaveType, sortPosts, isViewablePost, fileTitle, kImg, kPreview, kStream, langsWith, pick, postDesc, postTitle, realTitle, useKnowledge, visiblePosts, neighbours, type KFile, type KLang, type KPost } from '../lib/knowledge'
 import { IN_APP } from '../lib/appMode'
@@ -60,6 +61,7 @@ export function KnowledgeGrid({ query = '', mosaic = false, scope = 'main' }: { 
 
   if (loading) return <div className="mt-6 grid place-items-center text-muted"><RefreshCw size={18} className="animate-spin" /></div>
   if (!data && error) return <Empty icon={<BookOpen size={28} />} text={t('kOffline')} />
+  if (!posts.length && q && matchSplit(q)) return null // the split workout card above already answers it
   if (!posts.length) return <Empty icon={<BookOpen size={28} />} text={q ? t('kNoMatch') : scope === 'client' ? t('clientLibEmpty') : t('kNoPosts')} />
   return (
     <div data-testid="knowledge-grid">

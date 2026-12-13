@@ -144,7 +144,7 @@ export function Library() {
             </div>
           )}
           <div className="mb-2 mt-4 flex items-center justify-between">
-            <span className="label" data-testid="lib-count">{nSoon ? t('libCount', { n: list.length - nSoon, m: nSoon }) : t('results', { n: list.length })}</span>
+            {list.length === 0 && matchSplit(q) ? <span /> : <span className="label" data-testid="lib-count">{nSoon ? t('libCount', { n: list.length - nSoon, m: nSoon }) : t('results', { n: list.length })}</span>}
             <button onClick={() => setCreate(true)} className="flex items-center gap-1 text-[12px] font-semibold text-gold"><Plus size={14} /> {t('createExercise')}</button>
           </div>
           {nSoon > 0 && <p className="mb-2 text-[12px] leading-snug text-dim" data-testid="lib-soon-note">{t('libSoonNote')}</p>}

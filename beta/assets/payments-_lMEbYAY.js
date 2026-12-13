@@ -1,0 +1,1 @@
+export{n as payWithRazorpay}from"./boot-Dj-aLz6q.js";

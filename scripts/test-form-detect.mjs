@@ -139,5 +139,15 @@ for (const id of ['tuck-back-lever', 'tuck-planche', 'straddle-planche', 'full-p
 for (const id of ['back-lever', 'tuck-back-lever', 'full-planche']) for (const t of m.exerciseSetup(id).profile.technique ?? []) ok(t.label.en && t.label.hi && t.label.gu, id + ': technique label in 3 languages')
 const r2 = m.rolesFor('human-flag-progression'); ok(r2.obliques === 'primary' && r2.lats === 'primary', 'Human Flag: obliques + lats primary')
 const r3 = m.rolesFor('middle-split'); ok(r3.adductors === 'primary' && r3.hamstrings === 'primary', 'Middle split: adductors + hamstrings primary')
+// D31 NotebookLM palette: primary red · secondary orange · stabiliser electric blue (shape fill + label text)
+const rgb = (c) => c.startsWith('#') ? [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)) : c.match(/[\d.]+/g).slice(0, 3).map(Number)
+for (const k of ['fill', 'text']) {
+  const [pr, pg, pb] = rgb(m.ROLE_COLOR.primary[k]), [sr, sg, sb] = rgb(m.ROLE_COLOR.secondary[k]), [br, bg, bb] = rgb(m.ROLE_COLOR.stabilizer[k])
+  ok(pr > 220 && pg < 100 && pb < 100, 'primary ' + k + ' is red')
+  ok(sr > 220 && sg > 110 && sg < 180 && sb < 80, 'secondary ' + k + ' is orange')
+  ok(bb > 220 && bg > 140 && br < 90, 'stabilizer ' + k + ' is electric blue')
+}
+const rbl = m.rolesFor('back-lever'); ok(rbl.delt_ant === 'primary' && rbl.biceps === 'primary' && rbl.pec_major === 'primary' && rbl.glute_max === 'secondary' && rbl.hamstrings === 'secondary' && rbl.erectors === 'secondary' && rbl.rectus_abdominis === 'stabilizer', 'Back Lever roles: delt/pec/biceps primary, glutes/hamstrings/erectors secondary, abs stabiliser')
+const rms = m.rolesFor('middle-split'); ok(rms.adductors === 'primary' && rms.hamstrings === 'primary', 'Middle Split roles: adductors + hamstrings primary')
 console.log('form-detect: ' + passed + ' passed, ' + failed + ' failed (' + realN + ' real photo landmark sets)')
 process.exit(failed ? 1 : 0)

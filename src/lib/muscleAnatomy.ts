@@ -217,8 +217,8 @@ const median = (a: number[]) => { const f = a.filter(Number.isFinite).sort((x, y
  * Turn a measurement into a frame — or null (= draw nothing) when the bone axis is not on the person.
  * Unmeasured samples: other side → interpolated along the bone → this segment's ratio → the person's ratio.
  */
-function toFrame(m: Meas, personRatio: number): Frame | null {
-  if (m.inside < 0.7) return null
+function toFrame(m: Meas, personRatio: number, minInside = 0.7): Frame | null {
+  if (m.inside < minInside) return null
   // a side whose contour is hidden (limb touching limb, bench pad, plate…) is NOT mirrored from the other
   // side (bone axes are rarely centred) — it uses the person's own measured build instead
   const fillSide = (a: number[]) => {
@@ -296,7 +296,9 @@ export function fitMuscles(pose: Pose, mask: Mask | null, roles: Partial<Record<
   // back views are left alone: the clothing cue is for shirts / tank tops over the chest and arms, and coloured gym
   // light on a bare back must never wipe out the lats
   const back = (pose.ok ? artView(pose, face) : null) === 'back' || pose.view === 'back'
-  if (!skinAt || !pose.ok || !sh || back || bottom <= sh.y + 1) return r
+  // horizontal bodies (levers, planche, nordic, bridge…): 'above the hips' means nothing, and a long-sleeve top says nothing about the muscle
+  const horizontal = (pose.metrics.torsoLine?.v ?? 90) < 55
+  if (!skinAt || !pose.ok || !sh || back || horizontal || bottom <= sh.y + 1) return r
   const drawn: DrawnMuscle[] = [], notDrawn = [...r.notDrawn]
   for (const m of r.drawn) {
     if (m.seg !== 'torso' && m.seg !== 'upperArm' && m.seg !== 'forearm') { drawn.push(m); continue }
@@ -328,6 +330,12 @@ function fitMusclesRaw(pose: Pose, mask: Mask | null, roles: Partial<Record<Fine
   // front / back views: the anatomical artwork (muscleArt) draws every muscle it covers; NO fallback to the
   // old outlines for those — if the artwork can't be fitted the muscle is simply not drawn.
   const av = pose.ok ? artView(pose, face) : null
+  // wide-legged floor splits seen from the front: the front/back artwork assumes upright legs, so the legs get their own fit
+  if (pose.ok && mask && !av && pose.view === 'front' && isWideSplit(pose)) {
+    const sp = fitSplitLegs(pose, mask, roles)
+    const nd: NotDrawn[] = (Object.keys(roles) as Fine[]).filter((id) => !sp.drawn.some((d) => d.id === id)).map((id) => ({ id, role: roles[id]!, reason: 'view' as const }))
+    return { drawn: sp.drawn, notDrawn: nd, occluders: [] }
+  }
   if (pose.ok && (pose.view === 'front' || pose.view === 'back') && !av) {
     // the view is uncertain: never put front artwork on a back (or vice versa) — those muscles are not drawn
     const cov = artCovers(pose.view), rest: Partial<Record<Fine, Role>> = {}, nd: NotDrawn[] = []
@@ -361,6 +369,50 @@ function fitMusclesRaw(pose: Pose, mask: Mask | null, roles: Partial<Record<Fine
 }
 export { ART, artCovers, artView }
 
+/** both knees straight, thighs spread wide and roughly level with the floor (middle split / straddle sit) */
+function isWideSplit(pose: Pose): boolean {
+  const P = pose.pts, m = pose.metrics
+  if (!P[23] || !P[24] || !P[25] || !P[26] || !m.legSplit || m.legSplit.v < 110 || (m.kneeMin?.v ?? 0) < 150) return false
+  const flat = (h: P, k: P) => Math.abs(Math.atan2(k.y - h.y, k.x - h.x) * 180 / Math.PI) % 180
+  const lvl = (a: number) => Math.min(a, 180 - a) < 40
+  return lvl(flat(P[23], P[25])) && lvl(flat(P[24], P[26]))
+}
+// inner-thigh side of a level thigh seen from the front = the camera-facing underside (s > 0 = down in the photo)
+const SPLIT_TPL: { id: Fine; poly: TS[]; fiber: Fiber }[] = [
+  { id: 'adductors', poly: [[0.0, 0.12], [0.04, 0.6], [0.16, 0.92], [0.34, 1.0], [0.5, 0.78], [0.54, 0.4], [0.4, 0.2], [0.2, 0.1]], fiber: { kind: 'dir', d: [1, 0.35] } },
+  { id: 'hamstrings', poly: [[0.46, 0.2], [0.52, 0.68], [0.7, 0.94], [0.9, 1.0], [1.0, 0.72], [0.98, 0.4], [0.82, 0.24], [0.64, 0.16]], fiber: { kind: 'along' } },
+]
+function fitSplitLegs(pose: Pose, mask: Mask, roles: Partial<Record<Fine, Role>>): { drawn: DrawnMuscle[] } {
+  const P = pose.pts, T = pose.torsoLen
+  const drawn = new Map<Fine, DrawnMuscle>()
+  const frames: Frame[] = []
+  for (const [a, b] of [[23, 25], [24, 26]] as const) {
+    const A = P[a], B = P[b]
+    if (!A || !B || len(sub(B, A)) < 0.45 * T) continue
+    const ax = norm(sub(B, A))
+    let n = { x: -ax.y, y: ax.x }
+    if (n.y < 0) n = mul(n, -1)                       // underside (towards the floor / camera)
+    const m = measure(A, B, n, mask, SEGS.thigh.L.lo, SEGS.thigh.L.hi, (t) => SEGS.thigh.L.prior(t) * T)
+    const f = toFrame(m, 1, 0.55)
+    if (f) frames.push(f)
+  }
+  for (const tpl of SPLIT_TPL) {
+    const role = roles[tpl.id]
+    if (!role) continue
+    const dense = densify(tpl.poly), fibers = fiberLines({ id: tpl.id, seg: 'thigh', view: 'front', poly: tpl.poly, fiber: tpl.fiber }, tpl.poly)
+    for (const f of frames) {
+      const map = (p: TS) => f.map(p[0], p[1])
+      const poly = dense.map(map)
+      if (primitiveScore(poly) > PRIMITIVE_MAX || triangleLikeness(poly) >= TRIANGLE_MAX) continue
+      const mm = drawn.get(tpl.id) ?? { id: tpl.id, role, seg: 'thigh' as const, polys: [], fibers: [], anchor: { x: 0, y: 0 } }
+      mm.polys.push(poly); mm.fibers.push(...fibers.map((l) => l.map(map)))
+      drawn.set(tpl.id, mm)
+    }
+  }
+  for (const m of drawn.values()) { const first = m.polys[0]; m.anchor = mul(first.reduce((a, b) => add(a, b), { x: 0, y: 0 }), 1 / first.length) }
+  return { drawn: [...drawn.values()] }
+}
+
 function fitTemplates(pose: Pose, mask: Mask | null, roles: Partial<Record<Fine, Role>>): FitResult {
   const wanted = Object.keys(roles) as Fine[]
   fitDebug.length = 0
@@ -369,6 +421,8 @@ function fitTemplates(pose: Pose, mask: Mask | null, roles: Partial<Record<Fine,
   if (!pose.ok || !mask) return { drawn: [], notDrawn: wanted.map((id) => ({ id, role: roles[id]!, reason: 'fit' })), occluders: [] }
   const P = pose.pts, T = pose.torsoLen, view = pose.view
   const shM = pose.named.shM, hipM = pose.named.hipM
+  // a lever / planche / nordic: body level with the floor, seen from the side with the chest turned a little to the camera
+  const horizBody = view === 'side' && (pose.metrics.torsoLine?.v ?? 90) < 35 && !!pose.front
   // side view: only the limb nearer to the camera (smaller z / higher score); front/back: both
   const sidesFor = (seg: Exclude<Seg, 'torso'>) => {
     const d = SEGS[seg]
@@ -404,7 +458,7 @@ function fitTemplates(pose: Pose, mask: Mask | null, roles: Partial<Record<Fine,
     const ax = norm(sub(hipM, shM))
     let n = { x: -ax.y, y: ax.x }
     // three-quarter views (shoulder spread between side and front) are ambiguous for trunk muscles: not drawn
-    if (view === 'side' && (pose.spread ?? 0) > 0.3) { /* trunk not clearly front, back or side */ }
+    if (view === 'side' && (pose.spread ?? 0) > (horizBody ? 0.52 : 0.3)) { /* trunk not clearly front, back or side */ }
     else if (view === 'side') {
       if (pose.front) {
         if (dot(n, pose.front) < 0) n = mul(n, -1)
@@ -419,7 +473,7 @@ function fitTemplates(pose: Pose, mask: Mask | null, roles: Partial<Record<Fine,
   // the person's own build: median limb width ratio over everything that was measured
   const personRatio = (() => { const r = median([...meas.values()].filter((m): m is Meas => !!m && m.inside >= 0.7).flatMap((m) => [...m.wp, ...m.wn])); return Number.isFinite(r) ? Math.max(0.7, Math.min(1.5, r)) : 1 })()
   const frames = new Map<string, Frame | null>()
-  for (const [k, m] of meas) frames.set(k, m ? toFrame(m, personRatio) : null)
+  for (const [k, m] of meas) frames.set(k, m ? toFrame(m, personRatio, horizBody && /^(upperArm|forearm)/.test(k) ? 0.55 : 0.7) : null)
   const torso = torsoM ? toFrame(torsoM, 1) : null
   const limbFrame = (seg: Exclude<Seg, 'torso'>, d: SegDef) => frames.get(limbKey(seg, d)) ?? null
   const torsoFrame = () => torso

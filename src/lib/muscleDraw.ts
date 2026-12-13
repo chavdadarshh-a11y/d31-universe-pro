@@ -10,9 +10,10 @@ import type { DrawnMuscle, Mask, Role } from './muscleAnatomy'
 import { fineName, ROLE_ORDER, roleWord } from './muscleRoles'
 
 export const ROLE_COLOR: Record<Role, { fill: string; line: string; fibre: string; text: string }> = {
+  // D31 NotebookLM standard (00_SYSTEM_INSTRUCTIONS_D31): red = primary, orange = secondary, electric blue = stabiliser
   primary: { fill: 'rgba(255,45,38,0.86)', line: 'rgba(120,10,6,0.95)', fibre: 'rgba(90,0,0,0.38)', text: '#ff4a3d' },
-  secondary: { fill: 'rgba(255,206,46,0.84)', line: 'rgba(120,86,0,0.95)', fibre: 'rgba(110,70,0,0.36)', text: '#ffd23a' },
-  stabilizer: { fill: 'rgba(46,214,122,0.8)', line: 'rgba(0,92,44,0.95)', fibre: 'rgba(0,70,30,0.36)', text: '#3ee08a' },
+  secondary: { fill: 'rgba(255,138,20,0.86)', line: 'rgba(122,56,0,0.95)', fibre: 'rgba(110,48,0,0.38)', text: '#ff9a2e' },
+  stabilizer: { fill: 'rgba(30,170,255,0.84)', line: 'rgba(0,50,110,0.95)', fibre: 'rgba(0,40,100,0.38)', text: '#3fc2ff' },
 }
 const FONT_MONO = '"JetBrains Mono", "Noto Sans Devanagari", "Noto Sans Gujarati", ui-monospace, monospace'
 
@@ -201,11 +202,11 @@ const strokeLines = (c: CanvasRenderingContext2D, lines: P[][]) => {
 }
 const centroid = (poly: P[]) => poly.reduce((a, b) => ({ x: a.x + b.x / poly.length, y: a.y + b.y / poly.length }), { x: 0, y: 0 })
 
-/** heat ramps (core → edge): primary = red-dominant, secondary = amber/yellow, stabilizer = green */
+/** heat ramps (core → edge): D31 NotebookLM palette — primary = red, secondary = orange, stabilizer = electric blue */
 const HEAT: Record<Role, [number, string][]> = {
-  primary: [[0, 'rgba(255,214,92,0.86)'], [0.17, 'rgba(255,122,30,0.8)'], [0.45, 'rgba(236,34,24,0.62)'], [0.75, 'rgba(214,30,30,0.22)'], [1, 'rgba(214,30,30,0)']],
-  secondary: [[0, 'rgba(255,246,168,0.82)'], [0.3, 'rgba(255,202,40,0.68)'], [0.66, 'rgba(255,172,30,0.26)'], [1, 'rgba(255,172,30,0)']],
-  stabilizer: [[0, 'rgba(206,255,196,0.74)'], [0.34, 'rgba(72,222,122,0.58)'], [0.7, 'rgba(40,190,110,0.22)'], [1, 'rgba(40,190,110,0)']],
+  primary: [[0, 'rgba(255,130,110,0.88)'], [0.17, 'rgba(255,52,42,0.84)'], [0.45, 'rgba(232,24,20,0.64)'], [0.75, 'rgba(214,30,30,0.22)'], [1, 'rgba(214,30,30,0)']],
+  secondary: [[0, 'rgba(255,214,150,0.84)'], [0.3, 'rgba(255,140,20,0.72)'], [0.66, 'rgba(255,120,10,0.28)'], [1, 'rgba(255,120,10,0)']],
+  stabilizer: [[0, 'rgba(196,240,255,0.8)'], [0.34, 'rgba(40,180,255,0.62)'], [0.7, 'rgba(20,140,240,0.24)'], [1, 'rgba(20,140,240,0)']],
 }
 /** principal axes of an outline (for an elongated heat core that follows the muscle belly) */
 function axes(poly: P[]) {

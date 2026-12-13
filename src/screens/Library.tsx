@@ -15,8 +15,10 @@ import { ladderStatus } from '../lib/training'
 import { hashQuery } from '../lib/router'
 import { KnowledgeGrid, LibraryLinks } from './Knowledge'
 import { SearchBox } from '../components/SearchBox'
+import { SplitWorkoutCard } from '../components/SplitWorkoutCard'
 import { navigate } from '../lib/router'
 import { gifBlurred, libLocked } from '../config/library'
+import { matchSplit } from '../lib/splitWorkouts'
 import type { Category, Equipment, Exercise, MuscleId } from '../types'
 
 const MUSCLES: MuscleId[] = ['chest', 'shoulders', 'biceps', 'triceps', 'forearms', 'abs', 'obliques', 'traps', 'lats', 'upper_back', 'lower_back', 'glutes', 'quads', 'hamstrings', 'adductors', 'calves', 'rear_delts']
@@ -129,6 +131,7 @@ export function Library() {
 
       {tab === 'ex' && (
         <>
+          <SplitWorkoutCard query={q} />
           <div className="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4">
             <Chip active={!cat} onClick={() => setCat(null)}>{t('all')}</Chip>
             {CATS.map((c, i) => <Chip key={c} color={CHIP_COLORS[i % CHIP_COLORS.length]} active={cat === c} onClick={() => setCat(cat === c ? null : c)}>{t(`cat_${c}`)}</Chip>)}
@@ -145,7 +148,7 @@ export function Library() {
             <button onClick={() => setCreate(true)} className="flex items-center gap-1 text-[12px] font-semibold text-gold"><Plus size={14} /> {t('createExercise')}</button>
           </div>
           {nSoon > 0 && <p className="mb-2 text-[12px] leading-snug text-dim" data-testid="lib-soon-note">{t('libSoonNote')}</p>}
-          {list.length === 0 && <Empty text={t('noResults')} />}
+          {list.length === 0 && !matchSplit(q) && <Empty text={t('noResults')} />}
           <div className="space-y-2">
             {list.map((e) => libLocked(e) ? (
               <div key={e.id} className="card relative flex select-none items-center gap-3 overflow-hidden p-2.5 pr-4" aria-disabled="true" data-testid={`lib-soon-${e.id}`} data-locked="1">
@@ -178,7 +181,7 @@ export function Library() {
         </>
       )}
 
-      {tab === 'kn' && <div className="mt-3"><LibraryLinks /><KnowledgeGrid query={q} /></div>}
+      {tab === 'kn' && <div className="mt-3"><SplitWorkoutCard query={q} className="mb-3" /><LibraryLinks /><KnowledgeGrid query={q} /></div>}
 
       <CustomExerciseSheet open={create} onClose={() => setCreate(false)} onSaved={(e) => navigate(`/library/${e.id}`)} />
 

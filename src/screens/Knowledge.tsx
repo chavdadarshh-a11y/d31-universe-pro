@@ -26,6 +26,7 @@ import { PostImg } from '../components/PostPhoto'
 import { postPhotoBlurred } from '../config/postBlur'
 import { useSeesBlurredPhotos } from '../lib/postBlur'
 import { SearchBox } from '../components/SearchBox'
+import { SplitWorkoutCard } from '../components/SplitWorkoutCard'
 import { PdfViewer } from '../components/PdfViewer'
 import { canSaveType, sortPosts, isViewablePost, fileTitle, kImg, kPreview, kStream, langsWith, pick, postDesc, postTitle, realTitle, useKnowledge, visiblePosts, neighbours, type KFile, type KLang, type KPost } from '../lib/knowledge'
 import { IN_APP } from '../lib/appMode'
@@ -129,6 +130,7 @@ export function Knowledge() {
     <div>
       <Header title={t('knowledge')} sub={t('kSub')} back />
       <SearchBox wrapClass="mb-3" testid="k-search" placeholder={t('kSearchPh')} value={q} onValue={setQ} />
+      <SplitWorkoutCard query={q} className="mb-3" />
       <LibraryLinks />
       <KnowledgeGrid query={q} mosaic />
     </div>

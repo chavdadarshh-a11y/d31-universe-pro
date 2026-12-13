@@ -6,7 +6,7 @@ export type GeminiTurn = { role: "user" | "model"; text?: string; inline?: { dat
 export async function geminiText(opts: { system: string; turns: GeminiTurn[]; temperature?: number; maxTokens?: number }): Promise<{ text: string; model: string }> {
   const key = Deno.env.get("GEMINI_API_KEY");
   if (!key) throw new AiNotConfigured("AI coach is not switched on yet.");
-  const model = (Deno.env.get("GEMINI_MODEL") ?? "").trim() || "gemini-2.5-flash";
+  const model = (Deno.env.get("GEMINI_MODEL") ?? "").trim() || "gemini-3.5-flash-lite";
   const base = Deno.env.get("GEMINI_BASE_URL") || "https://generativelanguage.googleapis.com";
   const contents = opts.turns.map((t) => ({ role: t.role, parts: [t.inline ? { inlineData: t.inline } : { text: t.text ?? "" }] }));
   const res = await fetch(`${base}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {

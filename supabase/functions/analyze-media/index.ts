@@ -39,7 +39,7 @@ export class AiNotConfigured extends Error {}
 export async function analyzeMovementMedia(media: Media[], userPrompt: string, extraKnowledge?: string, rules?: string): Promise<{ text: string; model: string }> {
   const apiKey = Deno.env.get("GEMINI_API_KEY");
   if (!apiKey) throw new AiNotConfigured("AI coach is not switched on yet — the on-phone check above still works.");
-  const model = Deno.env.get("GEMINI_MODEL") || "gemini-2.5-flash";
+  const model = (Deno.env.get("GEMINI_MODEL") ?? "").trim() || "gemini-3.5-flash-lite";
   const ai = new GoogleGenAI({ apiKey });
 
   const totalBytes = media.reduce((n, m) => n + Math.ceil((m.mediaBase64.length * 3) / 4), 0);

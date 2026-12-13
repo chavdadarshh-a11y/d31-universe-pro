@@ -496,9 +496,9 @@ function VisualCoachView({ v2, base, aiImage, pose, title, fileId }: { v2: FormV
   return (
     <div className="card overflow-hidden p-0" data-testid="vc-visual">
       <div ref={box} className="bg-[#05070b]" />
-      <div className="flex items-center justify-between gap-2 px-3 py-2">
-        <span className="text-[11px] leading-snug text-dim">{aiImage ? t('vcAiPaint') : t('vcOriginal')}</span>
-        <Button size="sm" variant="outline" data-testid="vc-save" disabled={!cv} onClick={saveHd}><Save size={14} /> {t('vcSave')}</Button>
+      <div className="px-3 py-2.5">
+        <Button className="w-full" variant="outline" data-testid="vc-save" disabled={!cv} onClick={saveHd}><Save size={15} /> {t('vcSave')}</Button>
+        <p className="mt-1.5 text-center text-[11px] leading-snug text-dim">{aiImage ? t('vcAiPaint') : t('vcOriginal')}</p>
       </div>
       {msg && <p className="px-3 pb-2 text-[11.5px] text-ok">{msg}</p>}
     </div>

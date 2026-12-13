@@ -21,3 +21,9 @@ verify_jwt = true
 
 [functions.ai-coach]
 verify_jwt = true
+
+[functions.analyze-form]
+verify_jwt = true
+
+[functions.render-anatomy]
+verify_jwt = true

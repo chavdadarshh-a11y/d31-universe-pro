@@ -83,7 +83,7 @@ Deno.serve(async (req) => {
     const plan = (planRow as string) ?? "free";
     const limit = PLAN_ANALYSES[plan] ?? 3;
     const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString();
-    const { count } = await db.from("form_analyses").select("id", { count: "exact", head: true }).eq("user_id", user.id).not("model", "like", "coach:%").gte("created_at", monthStart);
+    const { count } = await db.from("form_analyses").select("id", { count: "exact", head: true }).eq("user_id", user.id).not("model", "like", "coach:%").not("model", "like", "anatomy:%").gte("created_at", monthStart);
     const used = count ?? 0;
     if (used >= limit) return json({ error: `Monthly limit reached (${limit} on ${plan}). Upgrade for more form checks.`, remaining: 0 }, 402);
 

@@ -23,3 +23,29 @@ export async function geminiText(opts: { system: string; turns: GeminiTurn[]; te
   const text = (body.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? "").join("").trim();
   return { text, model };
 }
+
+/** Raw generateContent call (structured JSON / image output). Same key + base URL as geminiText; one retry on 429/5xx/timeout. */
+export type GeminiRaw = { candidates?: { content?: { parts?: { text?: string; inlineData?: { data?: string; mimeType?: string } }[] } }[] };
+export async function geminiRaw(model: string, body: unknown, timeoutMs = 45000): Promise<GeminiRaw> {
+  const key = Deno.env.get("GEMINI_API_KEY");
+  if (!key) throw new AiNotConfigured("AI is not switched on yet.");
+  const base = Deno.env.get("GEMINI_BASE_URL") || "https://generativelanguage.googleapis.com";
+  let last: Error & { status?: number } = new Error("AI request failed.");
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), timeoutMs);
+    try {
+      const res = await fetch(`${base}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+        method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body), signal: ctl.signal,
+      });
+      const j = await res.json().catch(() => ({})) as GeminiRaw & { error?: { message?: string } };
+      if (res.ok) return j;
+      last = Object.assign(new Error("AI service error (" + res.status + ")" + (j.error?.message ? ": " + j.error.message.slice(0, 160) : "")), { status: res.status === 429 ? 429 : 502 });
+      if (res.status !== 429 && res.status < 500) break;
+    } catch (e) {
+      last = Object.assign(new Error((e as Error).name === "AbortError" ? "AI took too long. Try again." : "AI request failed."), { status: 504 });
+    } finally { clearTimeout(timer); }
+    await new Promise((r) => setTimeout(r, 600));
+  }
+  throw last;
+}

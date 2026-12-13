@@ -39,14 +39,7 @@ export async function runAnalysis(opts: { files: File[]; prompt: string; exercis
     },
   })
   if (error) {
-    let msg = error.message
-    let code = ''
-    try {
-      const ctx = (error as { context?: Response }).context
-      if (ctx && typeof ctx.json === 'function') { const j = (await ctx.json()) as { error?: string; code?: string }; msg = j.error ?? msg; code = j.code ?? '' }
-    } catch {
-      /* keep message */
-    }
+    const { msg, code } = await invokeErrorInfo(error)
     if (code === 'ai_not_configured') throw new AiNotConfiguredError(msg)
     throw new Error(msg)
   }
@@ -54,6 +47,20 @@ export async function runAnalysis(opts: { files: File[]; prompt: string; exercis
   if (d.error) throw new Error(d.error)
   if (!d.analysis) throw new Error('Empty analysis')
   return { ...parseD31Analysis(d.analysis), remaining: d.remaining }
+}
+
+/** Read { error, code } from a failed supabase.functions.invoke (shared by the AI coach and Analyze v2). */
+export async function invokeErrorInfo(error: unknown): Promise<{ msg: string; code: string; status: number }> {
+  let msg = error instanceof Error ? error.message : String(error)
+  let code = ''
+  let status = 0
+  try {
+    const ctx = (error as { context?: Response }).context
+    if (ctx && typeof ctx.json === 'function') { status = ctx.status ?? 0; const j = (await ctx.json()) as { error?: string; code?: string }; msg = j.error ?? msg; code = j.code ?? '' }
+  } catch {
+    /* keep message */
+  }
+  return { msg, code, status }
 }
 
 export const HEADER_KEYS = {

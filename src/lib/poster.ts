@@ -8,6 +8,8 @@ import { l3, metricLabel, type CheckResult, type Pose, type Profile } from './fo
 import type { DrawnMuscle, Fine, NotDrawn, Role } from './muscleAnatomy'
 import { ROLE_COLOR } from './muscleDraw'
 import { fineName, ROLE_ORDER, roleWord } from './muscleRoles'
+import { drawWatermark } from './watermark'
+import { EXPORT_FORMATS } from './formV2Core'
 
 export const ROLE_LEVEL: Record<Role, number> = { primary: 1, secondary: 2 / 3, stabilizer: 1 / 3 }
 
@@ -81,6 +83,10 @@ export type PosterInput = {
   lang: Lang
   t: (k: string) => string
   date: string
+  /** v2: the photo is an AI illustration → the app stamps this label on it (the AI never draws text) */
+  aiLabel?: string
+  /** v2: AI-estimated 0–100 load per fine muscle id (feed poster bars); absent → typical-role bars */
+  loads?: Record<string, number>
 }
 
 export function renderPoster(p: PosterInput): HTMLCanvasElement {
@@ -91,11 +97,7 @@ export function renderPoster(p: PosterInput): HTMLCanvasElement {
   const ctx = c.getContext('2d')!
   ctx.scale(hdK, hdK)
   ctx.imageSmoothingQuality = 'high'
-  ctx.fillStyle = '#05070b'; ctx.fillRect(0, 0, W, H)
-  // HUD grid
-  ctx.strokeStyle = 'rgba(255,255,255,0.035)'; ctx.lineWidth = 1
-  for (let x = 0; x <= W; x += 54) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke() }
-  for (let y = 0; y <= H; y += 54) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke() }
+  drawBg(ctx, W, H)
   // header
   ctx.textBaseline = 'top'
   ctx.font = `700 24px ${FM}`
@@ -117,6 +119,7 @@ export function renderPoster(p: PosterInput): HTMLCanvasElement {
   ctx.fillStyle = '#000'; ctx.fillRect(48, boxY, boxW, boxH)
   ctx.drawImage(o, dx, dy, dw, dh)
   ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 2; ctx.strokeRect(48, boxY, boxW, boxH)
+  if (p.aiLabel) aiBadge(ctx, p.aiLabel, 64, boxY + 16)
 
   // panels
   const py = 1080, gap = 20, colW = (W - 96 - gap) / 2
@@ -211,6 +214,97 @@ export function renderPoster(p: PosterInput): HTMLCanvasElement {
   ctx.fillText(p.t('posterFooter').toUpperCase(), 48, H - 34)
   ctx.textAlign = 'right'; ctx.fillText(p.date, W - 48, H - 34); ctx.textAlign = 'left'
   void roleWord
+  return c
+}
+
+function drawBg(ctx: CanvasRenderingContext2D, W: number, H: number) {
+  ctx.fillStyle = '#05070b'; ctx.fillRect(0, 0, W, H)
+  // HUD grid
+  ctx.strokeStyle = 'rgba(255,255,255,0.035)'; ctx.lineWidth = 1
+  for (let x = 0; x <= W; x += 54) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke() }
+  for (let y = 0; y <= H; y += 54) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke() }
+}
+
+/** "AI ILLUSTRATION" tag drawn by the app on an AI-rendered photo */
+function aiBadge(ctx: CanvasRenderingContext2D, label: string, x: number, y: number) {
+  ctx.save()
+  ctx.font = '700 22px ' + FM
+  ctx.textBaseline = 'middle'
+  const tw = ctx.measureText(label.toUpperCase()).width
+  ctx.fillStyle = 'rgba(6,8,12,0.82)'; ctx.fillRect(x, y, tw + 32, 40)
+  ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, tw + 30, 38)
+  ctx.fillStyle = '#e9e3ff'; ctx.fillText(label.toUpperCase(), x + 16, y + 21)
+  ctx.restore()
+}
+
+/** v2: 4:5 Feed poster (1080×1350) — same look as the 9:16 story: header, photo + overlay, target muscles, key form points, footer.
+ *  The D31 Universe emblem stays bottom-right on the photo overlay (drawn by renderAnalysis); for an AI photo the app adds it here. */
+export function renderFeedPoster(p: PosterInput): HTMLCanvasElement {
+  const { w: W, h: H } = EXPORT_FORMATS.feed
+  const hdK = Math.min(3, Math.max(1, p.overlay.width / (W - 96), p.overlay.height / 700))
+  const c = document.createElement('canvas'); c.width = Math.round(W * hdK); c.height = Math.round(H * hdK)
+  const ctx = c.getContext('2d')!
+  ctx.scale(hdK, hdK)
+  ctx.imageSmoothingQuality = 'high'
+  drawBg(ctx, W, H)
+  ctx.textBaseline = 'top'
+  ctx.font = '700 22px ' + FM
+  ctx.fillStyle = RED
+  ctx.fillText('D31.UNIVERSE', 48, 36)
+  ctx.fillStyle = '#9aa4b5'
+  ctx.fillText(' · ' + p.t('posterTag').toUpperCase(), 48 + ctx.measureText('D31.UNIVERSE').width, 36)
+  ctx.font = '700 58px ' + FT
+  ctx.fillStyle = '#ffffff'
+  wrap(ctx, p.title.toUpperCase(), W - 96, 1).forEach((l) => ctx.fillText(l, 48, 70))
+  ctx.fillStyle = RED; ctx.fillRect(48, 140, 120, 5)
+  // photo (contain)
+  const boxY = 162, boxH = 720, boxW = W - 96
+  const o = p.overlay, k = Math.min(boxW / o.width, boxH / o.height)
+  const dw = o.width * k, dh = o.height * k, dx = 48 + (boxW - dw) / 2, dy = boxY + (boxH - dh) / 2
+  ctx.fillStyle = '#000'; ctx.fillRect(48, boxY, boxW, boxH)
+  ctx.drawImage(o, dx, dy, dw, dh)
+  if (p.aiLabel) {
+    // the AI image has no emblem of its own: put the D31 Universe watermark bottom-right of the photo
+    ctx.save(); ctx.translate(dx, dy); drawWatermark(ctx, dw, dh); ctx.restore()
+    aiBadge(ctx, p.aiLabel, 64, boxY + 16)
+  }
+  ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 2; ctx.strokeRect(48, boxY, boxW, boxH)
+  // panels
+  const py = boxY + boxH + 20, gap = 20, colW = (W - 96 - gap) / 2, ph = 330
+  panel(ctx, 48, py, colW, ph, p.t('hudTarget'), '01')
+  p.hud.muscles.slice(0, 6).forEach((m, i) => {
+    const by = py + 62 + i * 42, bw = colW - 48
+    ctx.font = '600 17px ' + FM; ctx.fillStyle = '#e9eef6'
+    let nm = m.name.toUpperCase()
+    while (nm.length > 4 && ctx.measureText(nm).width > bw - 70) nm = nm.slice(0, -1)
+    ctx.fillText(nm, 66, by)
+    const load = p.loads?.[m.id]
+    const lvl = typeof load === 'number' ? load / 100 : ROLE_LEVEL[m.role]
+    if (typeof load === 'number') { ctx.textAlign = 'right'; ctx.fillStyle = ROLE_COLOR[m.role].text; ctx.fillText(String(load), 48 + colW - 20, by); ctx.textAlign = 'left' }
+    ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fillRect(66, by + 23, bw - 18, 7)
+    ctx.fillStyle = ROLE_COLOR[m.role].text; ctx.fillRect(66, by + 23, (bw - 18) * Math.max(0, Math.min(1, lvl)), 7)
+  })
+  const gx = 48 + colW + gap
+  panel(ctx, gx, py, colW, ph, p.t('hudForm'), '04')
+  let yy = py + 62
+  ctx.font = '500 18px ' + FM
+  if (!p.hud.form.length) { ctx.fillStyle = '#9aa4b5'; wrap(ctx, p.t('hudNoForm'), colW - 48, 3).forEach((l) => { ctx.fillText(l, gx + 24, yy); yy += 28 }) }
+  for (const f of p.hud.form) {
+    if (yy > py + ph - 40) break
+    ctx.fillStyle = f.ok ? '#34d399' : '#f5b942'
+    ctx.font = '700 21px ' + FM
+    ctx.fillText(f.ok ? '✓' : '!', gx + 24, yy)
+    ctx.font = '500 17px ' + FM
+    ctx.fillStyle = '#e9eef6'
+    for (const l of wrap(ctx, f.text, colW - 80, 3)) { if (yy > py + ph - 30) break; ctx.fillText(l, gx + 54, yy); yy += 23 }
+    yy += 10
+  }
+  // footer: estimate wording (never a measured %) + date
+  ctx.font = '600 15px ' + FM; ctx.fillStyle = '#7d8798'
+  wrap(ctx, (p.loads ? p.t('v2EstimateNote') : p.t('typicalRole')).toUpperCase(), W - 96, 1).forEach((l) => ctx.fillText(l, 48, H - 66))
+  ctx.font = '700 19px ' + FM; ctx.fillStyle = '#9aa4b5'
+  ctx.fillText(p.t('posterFooter').toUpperCase(), 48, H - 40)
+  ctx.textAlign = 'right'; ctx.fillText(p.date, W - 48, H - 40); ctx.textAlign = 'left'
   return c
 }
 

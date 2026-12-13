@@ -150,6 +150,8 @@ export type AnalysisRecord = {
   /** hash of the analysed pixels — identical image ⇒ identical result */
   imgHash?: string
   poseFound?: boolean
+  /** Analyze v2: structured AI form verdict (sanitised; muscle load = estimate, never measured) */
+  v2?: import('../supabase/functions/_shared/formV2.ts').FormV2Analysis
   detected?: boolean
 }
 

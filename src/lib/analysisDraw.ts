@@ -9,6 +9,7 @@ import { l3, metricLabel, type Mode, type P, type Pose, type Profile } from './f
 import type { DrawnMuscle, Mask, Role } from './muscleAnatomy'
 import { drawLegend, drawMuscleLabels, drawMuscleLayer } from './muscleDraw'
 import { drawWatermark, watermarkReady, watermarkRect } from './watermark'
+import { gravityLines } from './formV2Core'
 
 const BONES: [number, number][] = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28], [27, 31], [28, 32]]
 const sub = (a: P, b: P): P => ({ x: a.x - b.x, y: a.y - b.y })
@@ -38,6 +39,8 @@ export type RenderOpts = {
   /** black & white photo underneath */
   /** muscle labels + legend even without chrome (poster) */
   labels?: boolean
+  /** v2: vertical gravity line through mid-foot + bar / hand line (drawn by the app, measured points only) */
+  gravity?: boolean
 }
 
 export function renderAnalysis(canvas: HTMLCanvasElement, src: CanvasImageSource, pose: Pose, o: RenderOpts) {
@@ -59,6 +62,7 @@ export function renderAnalysis(canvas: HTMLCanvasElement, src: CanvasImageSource
       }
     } else drawAngles(ctx, pose, o)
   }
+  if (o.gravity) drawGravity(ctx, pose, W, H, o.lang)
   const chrome = o.chrome !== false
   if (chrome) drawTitle(ctx, W, H, o.title, o.subtitle)
   if ((chrome || o.labels) && o.mode === 'muscles' && drawn.length) {
@@ -76,6 +80,32 @@ export function renderAnalysis(canvas: HTMLCanvasElement, src: CanvasImageSource
 /** text scales with the photo (HD photos keep the same look as a 540 px one) */
 const hd = (W: number, H: number) => Math.max(1, Math.min(W, H) / 700)
 const fsBase = (W: number, H: number) => Math.round(Math.max(11, Math.min(22 * hd(W, H), Math.min(W, H) / 32)))
+
+// ---------------- v2 gravity / bar line ----------------
+const G_TAG: Record<'gravity' | 'bar', Record<Lang, string>> = { gravity: { en: 'GRAVITY', hi: 'ग्रेविटी', gu: 'ગ્રેવિટી' }, bar: { en: 'BAR', hi: 'बार', gu: 'બાર' } }
+function drawGravity(ctx: CanvasRenderingContext2D, pose: Pose, W: number, H: number, lang: Lang) {
+  const g = gravityLines(pose)
+  if (!g) return
+  const k = hd(W, H), fs = Math.round(fsBase(W, H) * 0.62)
+  const line = (x: number, color: string, tag: string, side: 1 | -1) => {
+    ctx.save()
+    ctx.strokeStyle = color
+    ctx.lineWidth = 2.2 * k
+    ctx.setLineDash([10 * k, 7 * k])
+    ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 3 * k
+    ctx.beginPath(); ctx.moveTo(x, H * 0.06); ctx.lineTo(x, H * 0.96); ctx.stroke()
+    ctx.setLineDash([])
+    ctx.font = '700 ' + fs + 'px ' + FONT_MONO
+    ctx.textBaseline = 'middle'
+    const tw = ctx.measureText(tag).width, pad = fs * 0.45
+    const bx = Math.max(2, Math.min(W - tw - pad * 2 - 2, side > 0 ? x + 6 * k : x - tw - pad * 2 - 6 * k)), by = H * 0.9
+    ctx.fillStyle = 'rgba(6,8,12,0.78)'; ctx.fillRect(bx, by - fs * 0.75, tw + pad * 2, fs * 1.5)
+    ctx.fillStyle = color; ctx.fillText(tag, bx + pad, by)
+    ctx.restore()
+  }
+  if (g.gravityX != null) line(g.gravityX, 'rgba(34,211,238,0.9)', G_TAG.gravity[lang] ?? G_TAG.gravity.en, -1)
+  if (g.barX != null && !g.aligned) line(g.barX, 'rgba(247,197,72,0.92)', G_TAG.bar[lang] ?? G_TAG.bar.en, 1)
+}
 
 // ---------------- title + spec ----------------
 function drawTitle(ctx: CanvasRenderingContext2D, W: number, H: number, title: string, subtitle: string) {

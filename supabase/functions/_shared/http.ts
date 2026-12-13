@@ -44,6 +44,7 @@ export const UNLOCKS_OFFERED = Boolean((pricing as { unlocks: { offered?: boolea
 export const UNLOCK_PAISE: Record<string, number> = { video: pricing.unlocks.video.inr * 100, pdf: pricing.unlocks.pdf.inr * 100, pack: pricing.unlocks.pack.inr * 100 };
 export const PACK_LIMITS = { videos: pricing.unlocks.pack.videos, pdfs: pricing.unlocks.pack.pdfs };
 export const UNLOCK_KEY_RE = /^\d{1,6}:(video|pdf):\d{1,3}$/;
+export { PLAN_POSTERS } from "./formV2.ts";
 export const PLAN_ANALYSES: Record<string, number> = { ...pricing.analyses, premium: pricing.analyses.platinum, coaching: pricing.analyses.platinum };
 
 /** Server-side check of what an unlock purchase may contain (never trust the browser). */

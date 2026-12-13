@@ -84,7 +84,7 @@ for (const f of files) {
 }
 const d = dups(allKeys)
 ok(k62.every((k) => allKeys.filter((x) => x === k).length === 1), 'no Aura i18n key collides with an existing key')
-ok(strSrc.includes('...en62 }') && strSrc.includes('...hi62 }') && strSrc.includes('...gu62 }'), 'strings62 merged into EN / HI / GU dictionaries')
+ok(/\.\.\.en62\b/.test(strSrc) && /\.\.\.hi62\b/.test(strSrc) && /\.\.\.gu62\b/.test(strSrc), 'strings62 merged into EN / HI / GU dictionaries')
 console.log(`  (i18n scan: ${allKeys.length} EN keys across en0 + ${files.length} files; pre-existing overrides: ${d.filter((k) => !k62.includes(k)).length})`)
 
 // programs + routes: no collisions

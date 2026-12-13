@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react'
+import { Trash2 } from 'lucide-react'
 import { Beam } from '../components/Beam'
 import { Moon, Sun, MonitorSmartphone, Languages, Ruler, Timer, Volume2, Vibrate, Bell, Film, Shield, Download, Upload, Info, Mail, FileText, AlertTriangle, Receipt, Smartphone, Mic, Users, Ticket, BarChart3 } from 'lucide-react'
 import { useApp } from '../store/app'
 import { useSettings, resolvedTheme } from '../store/settings'
 import { useT, LANGS } from '../i18n'
-import { Button, Card, Header, Stepper } from '../components/ui'
+import { Button, Card, Header, Sheet, Stepper } from '../components/ui'
 import { navigate } from '../lib/router'
 import { APP_VERSION, env, isLive } from '../lib/env'
 import { exportBackup, importBackup } from '../lib/backup'
@@ -14,6 +15,7 @@ import { cloud } from '../lib/cloud'
 import { IN_APP } from '../lib/appMode'
 import { isOwner } from '../lib/owner'
 import { Switch } from '../components/Switch'
+import { deleteAccount } from '../lib/accounts'
 
 /** All on/off switches use the v4.1 pill switch. */
 export function Toggle({ on, onChange, label, testid }: { on: boolean; onChange: (v: boolean) => void; label: string; testid?: string }) {
@@ -65,6 +67,8 @@ export function Settings() {
   const dark = resolvedTheme(st.theme) === 'night'
   const file = useRef<HTMLInputElement>(null)
   const installable = useInstallable()
+  const [del, setDel] = useState(false)
+  const [confirmText, setConfirmText] = useState('')
   const [perm, setPerm] = useState<string>(typeof Notification !== 'undefined' ? Notification.permission : 'unsupported')
 
   const dayName = (d: number) => new Date(2026, 10, 1 + d).toLocaleDateString(s.lang === 'en' ? 'en-IN' : s.lang === 'hi' ? 'hi-IN' : 'gu-IN', { weekday: 'narrow' })
@@ -76,6 +80,15 @@ export function Settings() {
       if (p !== 'granted') return s.showToast(t('notifDenied'))
     }
     setReminder({ enabled: on })
+  }
+
+  const doDelete = async () => {
+    const r = await deleteAccount()
+    setDel(false)
+    setConfirmText('')
+    if (!r.ok) return s.showToast(r.error ?? 'Error')
+    s.showToast(t('accountDeleted'))
+    navigate('/')
   }
 
   return (
@@ -165,7 +178,26 @@ export function Settings() {
         {!IN_APP && <Row icon={<Users size={18} />} label={t('refTitle')} onClick={() => navigate('/referral')} />}
         <Row icon={<Mail size={18} />} label={t('contactSupport')} sub={env.supportEmail || t('supportPending')} onClick={env.supportEmail ? () => { window.location.href = `mailto:${env.supportEmail}?subject=D31.UNIVERSE%20support` } : () => navigate('/legal/contact')} />
       </Section>
+
       <p className="mt-8 text-center font-mono text-[11px] text-dim">D31.UNIVERSE · v{APP_VERSION}</p>
+
+      {/* Delete account — very bottom of Settings, white (t349u) */}
+      <Card className="mt-6 overflow-hidden">
+        <button data-testid="delete-account" onClick={() => { setConfirmText(''); setDel(true) }} className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-white hover:bg-white/[0.02]">
+          <span className="text-white"><Trash2 size={18} /></span>
+          <span className="flex-1 text-[14.5px] text-white">{s.user ? t('deleteAccount') : t('resetData')}</span>
+        </button>
+      </Card>
+
+      <Sheet open={del} onClose={() => setDel(false)} title={s.user ? t('deleteAccount') : t('resetData')}>
+        <p className="text-[14px] leading-relaxed">{s.user ? t('deleteQ') : t('resetQ')}</p>
+        <p className="mt-3 text-[12.5px] text-muted">{t('typeDelete')}</p>
+        <input data-testid="delete-confirm-input" className="field mt-2" value={confirmText} onChange={(e) => setConfirmText(e.target.value)} placeholder="DELETE" autoCapitalize="characters" />
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          <Button variant="ghost" onClick={() => setDel(false)}>{t('cancel')}</Button>
+          <Button variant="danger" data-testid="delete-confirm" disabled={confirmText.trim().toUpperCase() !== 'DELETE'} onClick={doDelete}><Trash2 size={15} /> {t('deleteLbl')}</Button>
+        </div>
+      </Sheet>
     </div>
   )
 }

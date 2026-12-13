@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Hexagon, HeartPulse } from 'lucide-react'
 import { TrialLabel } from '../components/LimitHit'
-import { ChevronRight, Crown, LogIn, LogOut, Trash2, Settings as Cog, UserCog, BookOpen, Users, Download, Lock, UserPlus } from 'lucide-react'
+import { ChevronRight, Crown, LogIn, LogOut, Settings as Cog, UserCog, BookOpen, Users, Download, Lock, UserPlus } from 'lucide-react'
 import { useApp, effectivePlan } from '../store/app'
 import { useT } from '../i18n'
 import { SocialSection } from '../components/Social'
@@ -11,7 +11,7 @@ import { navigate, hashQuery } from '../lib/router'
 import { isLive } from '../lib/env'
 import { fmtDate } from '../lib/util'
 import { Avatar, AvatarPicker } from '../components/Avatar'
-import { deleteAccount, logOut, updateAccount, validEmail } from '../lib/accounts'
+import { logOut, updateAccount, validEmail } from '../lib/accounts'
 import { useCan } from '../lib/entitlements'
 import { useIsFounding } from '../lib/founding'
 import { useWallet } from '../lib/wallet'
@@ -39,8 +39,6 @@ export function Profile() {
   const canDl = useCan('downloads.inApp')
   const [edit, setEdit] = useState(hashQuery().get('edit') === '1')
   const [acct, setAcct] = useState(false)
-  const [del, setDel] = useState(false)
-  const [confirmText, setConfirmText] = useState('')
   const [nm, setNm] = useState(s.user?.name || s.profile.name)
   const [em, setEm] = useState(s.user?.email || '')
   const [err, setErr] = useState<string | null>(null)
@@ -59,15 +57,6 @@ export function Profile() {
     setAcct(false)
     s.showToast('✓')
   }
-  const doDelete = async () => {
-    const r = await deleteAccount()
-    setDel(false)
-    setConfirmText('')
-    if (!r.ok) return s.showToast(r.error ?? 'Error')
-    s.showToast(t('accountDeleted'))
-    navigate('/')
-  }
-
   return (
     <div>
       <Header title={t('navProfile')} right={<button data-testid="open-settings" aria-label={t('settings')} onClick={() => navigate('/settings')} className="grid h-9 w-9 place-items-center rounded-xl border border-white/[0.08] text-muted hover:text-frost"><Cog size={18} /></button>} />
@@ -123,7 +112,6 @@ export function Profile() {
         <Row icon={<Cog size={18} />} label={t('settings')} onClick={() => navigate('/settings')} />
         <Row icon={<BookOpen size={18} />} label={t('knowledge')} onClick={() => navigate('/knowledge')} />
         {s.user && <Row testid="logout" icon={<LogOut size={18} />} label={t('signOut')} onClick={async () => { await logOut(); s.showToast(t('loggedOut')); navigate('/') }} />}
-        <Row testid="delete-account" icon={<Trash2 size={18} />} label={s.user ? t('deleteAccount') : t('resetData')} onClick={() => { setConfirmText(''); setDel(true) }} danger />
       </Card>
 
       <SocialSection className="mt-6" />
@@ -140,15 +128,6 @@ export function Profile() {
           {err && <p className="text-[13px] text-gold">{err}</p>}
           <Button className="w-full" onClick={saveAcct} data-testid="acct-save">{t('save')}</Button>
           {s.user?.avatar && <Button variant="ghost" className="w-full" onClick={() => updateAccount({ avatar: undefined })}>{t('removePhoto')}</Button>}
-        </div>
-      </Sheet>
-      <Sheet open={del} onClose={() => setDel(false)} title={s.user ? t('deleteAccount') : t('resetData')}>
-        <p className="text-[14px] leading-relaxed">{s.user ? t('deleteQ') : t('resetQ')}</p>
-        <p className="mt-3 text-[12.5px] text-muted">{t('typeDelete')}</p>
-        <input data-testid="delete-confirm-input" className="field mt-2" value={confirmText} onChange={(e) => setConfirmText(e.target.value)} placeholder="DELETE" autoCapitalize="characters" />
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          <Button variant="ghost" onClick={() => setDel(false)}>{t('cancel')}</Button>
-          <Button variant="danger" data-testid="delete-confirm" disabled={confirmText.trim().toUpperCase() !== 'DELETE'} onClick={doDelete}><Trash2 size={15} /> {t('deleteLbl')}</Button>
         </div>
       </Sheet>
     </div>

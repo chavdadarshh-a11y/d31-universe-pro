@@ -53,6 +53,7 @@ const VideoMoments = lazy(() => import('./screens/VideoMoments'))
 const AskImage = lazy(() => import('./screens/AskImage'))
 const Coach = lazy(() => import('./screens/Coach'))
 const MediaSearch = lazy(() => import('./screens/MediaSearch'))
+const Aura = lazy(() => import('./screens/Aura'))
 
 const NAV = [
   { id: 'home', icon: HomeIcon, key: 'navHome' },
@@ -182,6 +183,7 @@ export default function App() {
       else if (a === 'builder') screen = <Builder editId={b} />
       else if (a === 'run') screen = <RunScreen />
       else if (a === 'game') screen = b ? <GamePlay id={b} /> : <GameHub />
+      else if (a === 'aura') screen = <Suspense fallback={<div className="h-64 w-full animate-pulse rounded-[22px] border border-white/10 bg-white/[0.04]" />}><Aura id={b} /></Suspense>
       else screen = <Train />
       break
     case 'player': screen = <Player />; showNav = false; break

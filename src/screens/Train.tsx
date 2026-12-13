@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Plus, Play, Pencil, Trash2, Dumbbell, CalendarDays, CheckCircle2, Zap, Footprints, Gamepad2 } from 'lucide-react'
+import { Plus, Play, Pencil, Trash2, Dumbbell, CalendarDays, CheckCircle2, Zap, Footprints, Gamepad2, Sparkles, ChevronRight } from 'lucide-react'
 import { progDesc } from '../data/programTr'
 import { useApp, effectivePlan } from '../store/app'
 import { useT } from '../i18n'
@@ -52,6 +52,16 @@ export function Train() {
           </button>
         ))}
       </div>
+      <button data-testid="train-aura" onClick={() => navigate('/train/aura')} className="card holo-sweep relative mb-3 flex w-full items-center gap-3 overflow-hidden p-3 text-left" style={{ borderColor: '#a78bfa55' }}>
+        <span className="absolute inset-x-0 top-0 h-[2px]" style={{ background: 'linear-gradient(90deg, #a78bfa, transparent)', boxShadow: '0 0 12px #a78bfa' }} />
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border" style={{ borderColor: '#a78bfa66', background: '#a78bfa14', color: '#a78bfa' }}><Sparkles size={19} strokeWidth={2.3} /></span>
+        <span className="min-w-0 flex-1">
+          <span className="title-hud block text-[13.5px]" style={{ color: '#a78bfa' }}>{t('auraCard')}</span>
+          <span className="mt-0.5 block text-[11.5px] leading-snug text-muted">{t('auraCardSub')}</span>
+        </span>
+        <ChevronRight size={18} className="shrink-0 text-muted" />
+        <span className="absolute right-2 top-2 rounded bg-[linear-gradient(90deg,#22d3ee,#a78bfa)] px-1 font-mono text-[8.5px] font-bold text-[#04060c]">{t('newTag')}</span>
+      </button>
       <Tabs value={tab} onChange={setTab} items={[{ id: 'programs', label: t('programs') }, { id: 'mine', label: t('routines') }]} />
 
       {tab === 'programs' && (

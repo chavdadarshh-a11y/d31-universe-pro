@@ -28,39 +28,76 @@ export function Train() {
   const [del, setDel] = useState<string | null>(null)
   const lv = useLevel()
   const forYou = lv.taken ? pickProgram(s.profile.goal, s.profile.equipment, lv.overall) : ''
+  const L = { sigBadge: t('trSigBadge'), explore: t('trExplore'), auraTap: t('trAuraTap'), modes: t('trModes').split('|'), freeShort: t('trFreeShort') }
   const list = PROGRAMS.filter((p) => kind === 'all' || p.kind === kind)
 
   return (
     <div>
       <Header title={t('navTrain')} right={<Button size="sm" variant="ghost" onClick={() => navigate('/train/builder')}><Plus size={16} /> {t('newWorkout')}</Button>} />
-      <button onClick={() => { if (!s.active) startEmpty(t('emptyWorkout')); navigate('/player') }} className="card hud-gold holo-sweep mb-3 flex w-full items-center gap-3 p-4 text-left">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-gold/50 bg-gold/10"><Zap size={20} color="url(#g-gold)" strokeWidth={2.4} /></span>
-        <span className="min-w-0 flex-1">
-          <span className="title-hud block text-[13.5px] text-gold">{s.active ? t('resume') : t('emptyWorkout')}</span>
-          <span className="mt-0.5 block text-[12px] leading-snug text-muted">{t('freeLog')}</span>
-        </span>
-        <Play size={18} className="text-gold" fill="currentColor" />
-      </button>
-      <div className="mb-3 grid grid-cols-2 gap-2">
-        {([['run', '/train/run', Footprints, '#22d3ee', 'runTitle', 'runCard'], ['game', '/train/game', Gamepad2, '#f472d0', 'gameTitle', 'gameCard']] as const).map(([id, to, Icon, c, title, sub]) => (
-          <button key={id} data-testid={`train-${id}`} onClick={() => navigate(to)} className="card holo-sweep relative overflow-hidden p-3 text-left" style={{ borderColor: `${c}55` }}>
-            <span className="absolute inset-x-0 top-0 h-[2px]" style={{ background: `linear-gradient(90deg, ${c}, transparent)`, boxShadow: `0 0 12px ${c}` }} />
-            <span className="grid h-10 w-10 place-items-center rounded-xl border" style={{ borderColor: `${c}66`, background: `${c}14`, color: c }}><Icon size={19} strokeWidth={2.3} /></span>
-            <span className="title-hud mt-2 block text-[13.5px]" style={{ color: c }}>{t(title)}</span>
-            <span className="mt-0.5 block text-[11.5px] leading-snug text-muted">{t(sub)}</span>
-            <span className="absolute right-2 top-2 rounded bg-[linear-gradient(90deg,#22d3ee,#a78bfa)] px-1 font-mono text-[8.5px] font-bold text-[#04060c]">{t('newTag')}</span>
-          </button>
-        ))}
+      {/* #1 HERO — AURA Signature Workouts, wrapped in the exact Search-box travelling outer light (.sbx-ring + .sbx-glow) */}
+      <div className="aura-hero-wrap relative mb-3">
+        <span className="sbx-ring aura-hero-ring" aria-hidden><i /></span>
+        <span className="sbx-glow aura-hero-glow" aria-hidden><i /></span>
+        <button data-testid="train-aura" onClick={() => navigate('/train/aura')} className="card holo-sweep aura-hero relative block w-full overflow-hidden p-3.5 text-left">
+          <span className="flex items-center gap-3">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border" style={{ borderColor: '#a78bfa88', background: 'linear-gradient(145deg, #a78bfa2e, #f7c5481a)', color: '#c4b5fd', boxShadow: '0 0 18px -6px #a78bfa' }}><Sparkles size={21} strokeWidth={2.3} /></span>
+            <span className="flex min-w-0 flex-1 items-center">
+              <span className="inline-flex items-center rounded-full border px-2 py-[3px] font-mono text-[9.5px] font-bold uppercase tracking-[.12em]" style={{ borderColor: '#f7c54877', color: '#f7c548', background: '#f7c54814' }}>{L.sigBadge}</span>
+            </span>
+            <span className="flex shrink-0 items-center gap-0.5 rounded-full px-2 py-1.5 font-mono text-[9.5px] font-bold uppercase tracking-[.04em] text-[#05080f]" style={{ background: 'linear-gradient(135deg, #f7c548, #22d3ee)', boxShadow: '0 0 16px -4px #22d3ee' }}>{L.explore}<ChevronRight size={12} strokeWidth={3} /></span>
+          </span>
+          <span className="title-hud mt-2.5 block text-[16px] leading-tight" style={{ color: '#c4b5fd' }}>{t('auraCard')}</span>
+          <span className="mt-1 block text-[12px] leading-snug text-frost/85">{L.auraTap}</span>
+          <span className="mt-2 flex flex-wrap gap-1.5">
+            {L.modes.map((m, i) => (
+              <span key={m} className="inline-flex items-center gap-1 rounded-lg border px-2 py-[3px] font-mono text-[10.5px] font-semibold" style={{ borderColor: i % 2 ? '#22d3ee55' : '#a78bfa66', background: i % 2 ? '#22d3ee0f' : '#a78bfa14', color: '#e6edf7' }}>
+                <span className="text-[8.5px] font-bold" style={{ color: '#f7c548' }}>{i + 1}</span>{m}
+              </span>
+            ))}
+          </span>
+        </button>
       </div>
-      <button data-testid="train-aura" onClick={() => navigate('/train/aura')} className="card holo-sweep relative mb-3 flex w-full items-center gap-3 overflow-hidden p-3 text-left" style={{ borderColor: '#a78bfa55' }}>
-        <span className="absolute inset-x-0 top-0 h-[2px]" style={{ background: 'linear-gradient(90deg, #a78bfa, transparent)', boxShadow: '0 0 12px #a78bfa' }} />
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border" style={{ borderColor: '#a78bfa66', background: '#a78bfa14', color: '#a78bfa' }}><Sparkles size={19} strokeWidth={2.3} /></span>
-        <span className="min-w-0 flex-1">
-          <span className="title-hud block text-[13.5px]" style={{ color: '#a78bfa' }}>{t('auraCard')}</span>
-          <span className="mt-0.5 block text-[11.5px] leading-snug text-muted">{t('auraCardSub')}</span>
-        </span>
-        <ChevronRight size={18} className="shrink-0 text-muted" />
-        <span className="absolute right-2 top-2 rounded bg-[linear-gradient(90deg,#22d3ee,#a78bfa)] px-1 font-mono text-[8.5px] font-bold text-[#04060c]">{t('newTag')}</span>
+      {/* #2 FUN MODE (game HUD) · #3 RUN (GPS telemetry) */}
+      <div className="mb-3 grid grid-cols-2 gap-2">
+        <button data-testid="train-game" onClick={() => navigate('/train/game')} className="card holo-sweep train-fun relative overflow-hidden p-3 text-left">
+          <span className="fun-corners" aria-hidden />
+          <span className="flex items-center justify-between">
+            <span className="grid h-9 w-9 place-items-center rounded-lg border" style={{ borderColor: '#f472d088', background: 'linear-gradient(145deg, #f472d02a, #f7c5481a)', color: '#f9a8d4', boxShadow: '0 0 14px -5px #f472d0' }}><Gamepad2 size={18} strokeWidth={2.3} /></span>
+            <span className="rounded border px-1.5 py-[2px] font-mono text-[8.5px] font-bold tracking-[.14em]" style={{ borderColor: '#f7c54877', color: '#f7c548', background: '#f7c54812' }}>▶ GAME</span>
+          </span>
+          <span className="title-hud mt-2 block text-[13.5px]" style={{ color: '#f9a8d4' }}>{t('gameTitle')}</span>
+          <span className="mt-0.5 block text-[11.5px] leading-snug text-muted">{t('gameCard')}</span>
+          <span className="mt-2 block">
+            <span className="flex items-end gap-[3px]" aria-hidden>
+              {[5, 8, 6, 11, 9, 13, 10, 15].map((h, i) => <span key={i} className="block w-full rounded-[1px]" style={{ height: h, background: i < 6 ? 'linear-gradient(180deg,#f7c548,#f472d0)' : '#f472d033' }} />)}
+            </span>
+            <span className="mt-1 block font-mono text-[8.5px] font-bold tracking-[.14em] text-muted">XP · COMBO · BOSS</span>
+          </span>
+        </button>
+        <button data-testid="train-run" onClick={() => navigate('/train/run')} className="card holo-sweep train-run relative overflow-hidden p-3 text-left">
+          <span className="absolute inset-x-0 top-0 h-[2px]" style={{ background: 'linear-gradient(90deg, #22d3ee, #3b82f6, transparent)', boxShadow: '0 0 12px #22d3ee' }} />
+          <span className="flex items-center justify-between">
+            <span className="grid h-9 w-9 place-items-center rounded-lg border" style={{ borderColor: '#22d3ee88', background: 'linear-gradient(145deg, #22d3ee26, #3b82f61a)', color: '#67e8f9', boxShadow: '0 0 14px -5px #22d3ee' }}><Footprints size={18} strokeWidth={2.3} /></span>
+            <span className="flex items-center gap-1 rounded border px-1.5 py-[2px] font-mono text-[8.5px] font-bold tracking-[.14em]" style={{ borderColor: '#22d3ee77', color: '#67e8f9', background: '#22d3ee12' }}><span className="run-dot" />GPS</span>
+          </span>
+          <span className="title-hud mt-2 block text-[13.5px]" style={{ color: '#67e8f9' }}>{t('runTitle')}</span>
+          <span className="mt-0.5 block text-[11.5px] leading-snug text-muted">{t('runCard')}</span>
+          <span className="mt-2 block">
+            <svg viewBox="0 0 150 18" className="block h-[18px] w-full" aria-hidden>
+              <path d="M2 14 C 22 2, 38 16, 56 9 S 92 2, 108 10 S 136 14, 148 4" fill="none" stroke="#22d3ee" strokeWidth="1.8" strokeLinecap="round" className="mg-dash" style={{ filter: 'drop-shadow(0 0 3px #22d3ee)' }} />
+              <circle cx="2" cy="14" r="2.4" fill="#f7c548" />
+              <circle cx="148" cy="4" r="2.6" fill="#22d3ee" />
+            </svg>
+            <span className="mt-1 block font-mono text-[8.5px] font-bold tracking-[.14em] text-muted">GPS · PACE · KM</span>
+          </span>
+        </button>
+      </div>
+      {/* Empty workout — compact 1-line quick start */}
+      <button onClick={() => { if (!s.active) startEmpty(t('emptyWorkout')); navigate('/player') }} className="card hud-gold holo-sweep mb-3 flex w-full items-center gap-2.5 px-3 py-2 text-left">
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-gold/50 bg-gold/10"><Zap size={16} color="url(#g-gold)" strokeWidth={2.4} /></span>
+        <span className="title-hud shrink-0 text-[12.5px] text-gold">{s.active ? t('resume') : t('emptyWorkout')}</span>
+        <span className="min-w-0 flex-1 truncate text-[11px] text-muted">· {L.freeShort}</span>
+        <Play size={16} className="shrink-0 text-gold" fill="currentColor" />
       </button>
       <Tabs value={tab} onChange={setTab} items={[{ id: 'programs', label: t('programs') }, { id: 'mine', label: t('routines') }]} />
 

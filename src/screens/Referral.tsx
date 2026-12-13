@@ -18,18 +18,18 @@ const TIERS = [
 function OfferTiers({ count }: { count: number }) {
   const t = useT()
   return (
-    <div className="card mt-3 p-4" data-testid="ref-offer">
+    <div className="card mt-3 p-3.5" data-testid="ref-offer">
       <div className="flex items-center gap-2">
         <span className="grid h-8 w-8 place-items-center rounded-lg bg-violet-400/15 text-violet-200"><Crown size={16} /></span>
         <div className="text-[15px] font-extrabold tracking-tight">{t('refOfferTitle')}</div>
       </div>
-      <div className="mt-3 space-y-2">
+      <div className="mt-2.5 space-y-2">
         {TIERS.map((tier) => {
           const done = count >= tier.target
           const left = tier.target - count
           const pct = Math.min(100, Math.round((count / tier.target) * 100))
           return (
-            <div key={tier.target} data-testid={`ref-tier-${tier.target}`} data-earned={done ? '1' : '0'} className={`rounded-xl border px-3 py-2.5 ${done ? 'border-gold/50 bg-gold/[0.08]' : 'border-white/10 bg-white/[0.03]'}`}>
+            <div key={tier.target} data-testid={`ref-tier-${tier.target}`} data-earned={done ? '1' : '0'} className={`rounded-xl border px-3 py-2 ${done ? 'border-gold/50 bg-gold/[0.08]' : 'border-white/10 bg-white/[0.03]'}`}>
               <div className="flex items-center gap-3">
                 <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full border font-mono text-[14px] font-extrabold ${done ? 'border-gold/60 bg-gold/15 text-gold' : 'border-white/15 text-frost'}`}>{tier.target}</span>
                 <div className="min-w-0 flex-1">
@@ -43,14 +43,14 @@ function OfferTiers({ count }: { count: number }) {
                   <span className="flex shrink-0 items-center gap-1 rounded-full border border-white/10 px-2 py-0.5 text-[11px] font-semibold text-muted"><Lock size={11} /> {left === 1 ? t('refMoreOne') : t('refMoreMany', { n: left })}</span>
                 )}
               </div>
-              <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/[0.08]">
+              <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-white/[0.08]">
                 <div className={`h-full rounded-full ${done ? 'bg-gold' : 'bg-cyan/70'}`} style={{ width: `${pct}%` }} />
               </div>
             </div>
           )
         })}
       </div>
-      <p className="mt-3 text-[11.5px] leading-snug text-muted" data-testid="ref-offer-track">{t('refOfferTrack')}</p>
+      <p className="mt-2.5 text-[11.5px] leading-snug text-muted" data-testid="ref-offer-track">{t('refOfferTrack')}</p>
     </div>
   )
 }
@@ -83,8 +83,8 @@ export function Referral() {
     <div>
       <Header title={t('refTitle')} back />
       <div className="text-center">
-        <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-cyan/12 text-cyan"><Users size={26} /></span>
-        <h1 className="mt-3 text-[24px] font-extrabold tracking-tight">{t('refTitle')}</h1>
+        <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-cyan/12 text-cyan"><Users size={24} /></span>
+        <h1 className="mt-2 text-[24px] font-extrabold tracking-tight">{t('refTitle')}</h1>
         {!IN_APP && user && <p className="mt-1 text-[13px] leading-snug text-muted">{t('refSub', { n: REFERRAL.rewardInr, m: REFERRAL.maxPerMember })}</p>}
         {user && <p className="mt-1.5 text-[13.5px] font-semibold leading-snug text-frost" data-testid="ref-plain">{t('refOfferHead')}</p>}
       </div>
@@ -109,12 +109,12 @@ export function Referral() {
       {user && <OfferTiers count={stats.attached} />}
 
       {link && (
-        <div className="card mt-3 p-4" data-testid="ref-link">
+        <div className="card mt-3 p-3.5" data-testid="ref-link">
           <div className="label">{t('refShare')}</div>
-          <div className="mt-2 break-all rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 font-mono text-[12px] leading-snug">
+          <div className="mt-1.5 break-all rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 font-mono text-[12px] leading-snug">
             {link.includes('?') ? <>{link.slice(0, link.indexOf('?'))}<wbr />{link.slice(link.indexOf('?'))}</> : link}
           </div>
-          <div className="mt-3 grid grid-cols-2 gap-2">
+          <div className="mt-2.5 grid grid-cols-2 gap-2">
             <Button size="sm" variant="outline" onClick={() => void copy()} data-testid="ref-copy"><Copy size={14} /> {copied ? t('refCopied') : t('refCopy')}</Button>
             <Button size="sm" onClick={() => void share()} data-testid="ref-share"><Share2 size={14} /> {t('refShare')}</Button>
           </div>

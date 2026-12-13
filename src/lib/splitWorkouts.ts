@@ -11,7 +11,8 @@ export type SplitLevel = 'beginner' | 'intermediate' | 'advanced' | 'ultra'
 export const SPLIT_LEVELS: SplitLevel[] = ['beginner', 'intermediate', 'advanced', 'ultra']
 export type SplitId = 'push' | 'pull' | 'legs' | 'chest' | 'back' | 'shoulders' | 'arms' | 'upper' | 'full' | 'core' | 'mobility' | 'skills'
   | 'chestTri' | 'backBi' | 'shoulderLegs' | 'chestBack' | 'shoulderArms' | 'lower' | 'vtaper' | 'home' | 'fatloss'
-export type ProgramId = 'ppl' | 'twoPart' | 'bro' | 'upperLower' | 'arnold' | 'hybrid'
+  | 'anterior' | 'posterior' | 'bicepTricep'
+export type ProgramId = 'ppl' | 'twoPart' | 'bro' | 'upperLower' | 'arnold' | 'hybrid' | 'anteriorPosterior' | 'pushPull'
 type L10n = Record<Lang, string>
 
 /** One prescription line: exId, sets, reps (number) or hold ('30s'), rest seconds, RPE, tempo (ecc-pause-con). */
@@ -143,6 +144,22 @@ export const SPLITS: SplitDef[] = [
     [['burpee', 4, 10, 45], ['kettlebell-swing', 4, 15, 45], ['jump-rope', 4, '60s', 45], ['jump-squat', 3, 12, 45], ['battle-ropes', 4, '30s', 45], ['v-up', 3, 12, 45]],
     [['burpee', 5, 12, 40], ['kettlebell-swing', 5, 20, 40], ['battle-ropes', 5, '40s', 40], ['jump-squat', 4, 15, 40], ['jump-rope', 4, '90s', 30], ['toes-to-bar', 3, 10, 45]],
     [['burpee', 6, 15, 30, 9, 'X'], ['kettlebell-swing', 5, 25, 30, 9, 'X'], ['battle-ropes', 6, '45s', 30], ['broad-jump', 5, 5, 45, 8, 'X'], ['jump-rope', 5, '120s', 20], ['explosive-push-up', 4, 10, 45, 8, 'X']]),
+  // t320u: anterior / posterior chain + a dedicated Biceps + Triceps day (equal biceps and triceps sets at every level)
+  def('anterior', { en: 'Anterior Day', hi: 'एंटीरियर डे', gu: 'એન્ટીરિયર ડે' }, { en: 'Quads · Chest · Front delts · Core', hi: 'क्वाड्स · छाती · फ्रंट डेल्ट · कोर', gu: 'ક્વૉડ્સ · છાતી · ફ્રન્ટ ડેલ્ટ · કોર' }, '#22d3ee',
+    [['goblet-squat', 3, 10, 90], ['push-up', 3, 8, 75], ['dumbbell-bench-press', 3, 10, 90], ['forward-lunge', 3, 8, 75], ['plank', 3, '30s', 60]],
+    [['back-squat', 4, 8, 150], ['bench-press', 4, 8, 120], ['overhead-press', 3, 8, 120], ['bulgarian-split-squat', 3, 10, 90], ['hanging-knee-raise', 3, 10, 60]],
+    [['front-squat', 4, 6, 150], ['bench-press', 5, 5, 180], ['overhead-press', 4, 6, 150], ['bulgarian-split-squat', 3, 8, 90], ['dips', 3, 10, 90], ['hanging-leg-raise', 3, 10, 75]],
+    [['back-squat', 6, 3, 240, 9, '2-1-X'], ['bench-press', 5, 3, 210, 9, '2-1-X'], ['front-squat', 4, 5, 180], ['overhead-press', 4, 5, 150], ['pistol-squat', 4, 5, 90], ['pike-push-up', 3, 12, 90], ['dragon-flag', 3, 5, 120, 9, '4-0-1']]),
+  def('posterior', { en: 'Posterior Day', hi: 'पोस्टीरियर डे', gu: 'પોસ્ટીરિયર ડે' }, { en: 'Hamstrings · Glutes · Back · Rear delts', hi: 'हैमस्ट्रिंग · ग्लूट्स · पीठ · रियर डेल्ट', gu: 'હૅમસ્ટ્રિંગ · ગ્લૂટ્સ · પીઠ · રિયર ડેલ્ટ' }, '#a78bfa',
+    [['hip-thrust', 3, 12, 90], ['b-stance-rdl', 3, 10, 75], ['lat-pulldown', 3, 10, 90], ['seated-cable-row', 3, 10, 90], ['face-pull', 3, 15, 60]],
+    [['romanian-deadlift', 4, 8, 120], ['pull-up', 4, 6, 120], ['hip-thrust', 3, 10, 90], ['barbell-row', 3, 8, 120], ['nordic-negative', 3, 4, 90, 7, '5-0-0'], ['face-pull', 3, 15, 60]],
+    [['deadlift', 4, 4, 210], ['weighted-pull-up', 4, 6, 180], ['romanian-deadlift', 3, 8, 120], ['barbell-row', 4, 6, 150], ['nordic-negative', 3, 5, 90, 8, '5-0-0'], ['face-pull', 3, 20, 45]],
+    [['deadlift', 5, 3, 240, 9, '2-1-X'], ['weighted-pull-up', 5, 3, 210, 9, '2-1-X'], ['romanian-deadlift', 4, 6, 150], ['barbell-row', 4, 6, 120], ['nordic-curl', 4, 4, 120], ['face-pull', 3, 20, 45]]),
+  def('bicepTricep', { en: 'Biceps + Triceps Day', hi: 'बाइसेप्स + ट्राइसेप्स डे', gu: 'બાઇસેપ્સ + ટ્રાઇસેપ્સ ડે' }, { en: 'Biceps ⇄ Triceps supersets', hi: 'बाइसेप्स ⇄ ट्राइसेप्स सुपरसेट', gu: 'બાઇસેપ્સ ⇄ ટ્રાઇસેપ્સ સુપરસેટ' }, '#f472d0',
+    [['barbell-curl', 3, 10, 75], ['triceps-pushdown', 3, 12, 60], ['preacher-curl', 2, 12, 60], ['push-up', 3, 8, 60], ['hammer-curl', 2, 12, 60]],
+    [['barbell-curl', 4, 10, 75], ['skull-crusher', 4, 10, 75], ['hammer-curl', 3, 12, 60], ['triceps-pushdown', 3, 12, 60], ['preacher-curl', 3, 12, 60], ['dips', 3, 8, 90]],
+    [['barbell-curl', 4, 8, 75], ['skull-crusher', 4, 8, 75], ['chin-up', 4, 6, 120, 8, '3-1-1'], ['dips', 4, 8, 120], ['preacher-curl', 3, 10, 60], ['triceps-pushdown', 3, 12, 60]],
+    [['barbell-curl', 5, 8, 75, 9, '3-1-X'], ['skull-crusher', 5, 8, 75, 9, '3-1-X'], ['chin-up', 4, 8, 90], ['dips', 5, 12, 90], ['preacher-curl', 3, 12, 45, 10, '2-1-1'], ['triceps-pushdown', 3, 20, 30, 10, '1-0-1'], ['hammer-curl', 2, 15, 30, 10, '2-0-1']]),
 ]
 export const SPLIT_BY_ID: Record<SplitId, SplitDef> = Object.fromEntries(SPLITS.map((s) => [s.id, s])) as Record<SplitId, SplitDef>
 
@@ -189,6 +206,7 @@ export const SPLIT_SHORT: Record<SplitId, L10n> = {
   shoulderLegs: { en: 'Shoulders + Legs', hi: 'शोल्डर + लेग्स', gu: 'શોલ્ડર + લેગ્સ' }, chestBack: { en: 'Chest + Back', hi: 'चेस्ट + बैक', gu: 'ચેસ્ટ + બૅક' },
   shoulderArms: { en: 'Shoulders + Arms', hi: 'शोल्डर + आर्म्स', gu: 'શોલ્ડર + આર્મ્સ' }, lower: { en: 'Lower Body', hi: 'लोअर बॉडी', gu: 'લોઅર બોડી' },
   vtaper: { en: 'V-Taper', hi: 'वी-टेपर', gu: 'વી-ટેપર' }, home: { en: 'Home', hi: 'होम', gu: 'હોમ' }, fatloss: { en: 'HIIT', hi: 'HIIT', gu: 'HIIT' },
+  anterior: { en: 'Anterior', hi: 'एंटीरियर', gu: 'એન્ટીરિયર' }, posterior: { en: 'Posterior', hi: 'पोस्टीरियर', gu: 'પોસ્ટીરિયર' }, bicepTricep: { en: 'Biceps + Triceps', hi: 'बाइसेप्स + ट्राइसेप्स', gu: 'બાઇસેપ્સ + ટ્રાઇસેપ્સ' },
 }
 
 /** Multi-day programs (t311u). Every day IS one of the split workouts above — zero copied exercise lists. */
@@ -200,6 +218,8 @@ export const PROGRAMS_SPLIT: ProgramDef[] = [
   { id: 'upperLower', name: { en: 'Upper / Lower Split', hi: 'अपर / लोअर स्प्लिट', gu: 'અપર / લોઅર સ્પ્લિટ' }, sub: { en: '4 days — Upper, Lower, rest, Upper, Lower', hi: '4 दिन — अपर, लोअर, रेस्ट, अपर, लोअर', gu: '4 દિવસ — અપર, લોઅર, રેસ્ટ, અપર, લોઅર' }, days: ['upper', 'lower'] },
   { id: 'arnold', name: { en: 'Arnold Split', hi: 'अर्नोल्ड स्प्लिट', gu: 'આર્નોલ્ડ સ્પ્લિટ' }, sub: { en: 'Classic 3 days × 2 = 6/week', hi: 'क्लासिक 3 दिन × 2 = हफ़्ते में 6', gu: 'ક્લાસિક 3 દિવસ × 2 = અઠવાડિયે 6' }, days: ['chestBack', 'shoulderArms', 'legs'] },
   { id: 'hybrid', name: { en: 'PPL × Upper-Lower Hybrid', hi: 'PPL × अपर-लोअर हाइब्रिड', gu: 'PPL × અપર-લોઅર હાઇબ્રિડ' }, sub: { en: '5 days — strength + size (PHUL / powerbuilding style)', hi: '5 दिन — स्ट्रेंथ + साइज़ (PHUL / पावरबिल्डिंग)', gu: '5 દિવસ — સ્ટ્રેન્થ + સાઇઝ (PHUL / પાવરબિલ્ડિંગ)' }, days: ['push', 'pull', 'legs', 'upper', 'lower'] },
+  { id: 'anteriorPosterior', name: { en: 'Anterior / Posterior Split', hi: 'एंटीरियर / पोस्टीरियर स्प्लिट', gu: 'એન્ટીરિયર / પોસ્ટીરિયર સ્પ્લિટ' }, sub: { en: 'Front chain / back chain — 4 days (A, P, rest, A, P)', hi: 'आगे की चेन / पीछे की चेन — 4 दिन (A, P, रेस्ट, A, P)', gu: 'આગળની ચેન / પાછળની ચેન — 4 દિવસ (A, P, રેસ્ટ, A, P)' }, days: ['anterior', 'posterior'] },
+  { id: 'pushPull', name: { en: 'Push / Pull Split', hi: 'पुश / पुल स्प्लिट', gu: 'પુશ / પુલ સ્પ્લિટ' }, sub: { en: '2 days — alternate Push and Pull, 4/week', hi: '2 दिन — पुश और पुल बारी-बारी, हफ़्ते में 4', gu: '2 દિવસ — પુશ અને પુલ વારાફરતી, અઠવાડિયે 4' }, days: ['push', 'pull'] },
 ]
 export const PROGRAM_BY_ID_SPLIT: Record<ProgramId, ProgramDef> = Object.fromEntries(PROGRAMS_SPLIT.map((p) => [p.id, p])) as Record<ProgramId, ProgramDef>
 export const dayLabel = (n: number, id: SplitId, lang: Lang) => tr(SPLIT_TXT.day, lang, { n }) + ' · ' + tr(SPLIT_SHORT[id], lang)
@@ -211,8 +231,8 @@ const LEVEL_WORDS: Record<SplitLevel, string[]> = {
   advanced: ['advanced', 'advance', 'advnced', 'adv', 'pro', 'hard', 'l4', 'l5', 'एडवांस', 'एडवांस्ड', 'एडवान्स', 'एडवांस्ड', 'એડવાન્સ', 'એડવાન્સ્ડ'],
   ultra: ['ultra', 'ultraa', 'elite', 'extreme', 'beast', 'hardcore', 'l6', 'अल्ट्रा', 'एलीट', 'અલ્ટ્રા', 'એલીટ'],
 }
-const FILLER = new Set(['day', 'days', 'dey', 'de', 'dy', 'workout', 'workouts', 'wrkout', 'routine', 'session', 'training', 'train', 'plan', 'split', 'program', 'level', 'for', 'my', 'me', 'the', 'a', 'ka', 'ki', 'ke', 'wala', 'vala', 'wali', 'vali', 'karo', 'do', 'and', 'n', '&', '+', 'aur', 'ane', 'today', 'aaj',
-  'दिन', 'डे', 'दे', 'वर्कआउट', 'का', 'की', 'के', 'वाला', 'वाली', 'और', 'आज', 'लेवल', 'ડે', 'દિવસ', 'વર્કઆઉટ', 'નો', 'ની', 'નું', 'વાળો', 'વાળું', 'અને', 'આજે', 'લેવલ'])
+const FILLER = new Set(['day', 'days', 'dey', 'de', 'dy', 'workout', 'workouts', 'wrkout', 'routine', 'session', 'training', 'train', 'plan', 'split', 'program', 'level', 'for', 'my', 'me', 'the', 'a', 'ka', 'ki', 'ke', 'wala', 'vala', 'wali', 'vali', 'karo', 'do', 'sath', 'saath', 'sathe', 'with', 'plus', 'and', 'n', '&', '+', 'aur', 'ane', 'today', 'aaj',
+  'दिन', 'डे', 'दे', 'वर्कआउट', 'का', 'की', 'के', 'वाला', 'वाली', 'और', 'आज', 'लेवल', 'साथ', 'सात', 'ડે', 'દિવસ', 'વર્કઆઉટ', 'નો', 'ની', 'નું', 'વાળો', 'વાળું', 'અને', 'આજે', 'લેવલ', 'સાથે'])
 /** Voice-typed / transliterated full phrases that are only safe WITH the "day" word ("पूछ" alone means "ask"). */
 const PHRASES: Record<string, SplitId> = {
   'पूछ दे': 'push', 'पूछ डे': 'push', 'पुश दे': 'push', 'पूश दे': 'push', 'पुल दे': 'pull', 'पूल दे': 'pull', 'पूल डे': 'pull',
@@ -226,7 +246,7 @@ const KEYS: Record<SplitId, string[]> = {
   chest: ['chest', 'chst', 'chesst', 'pec', 'pecs', 'chhati', 'chati', 'छाती', 'चेस्ट', 'છાતી', 'ચેસ્ટ'],
   back: ['back', 'bak', 'lats', 'backlats', 'pith', 'peeth', 'पीठ', 'बैक', 'પીઠ', 'બૅક', 'બેક'],
   shoulders: ['shoulder', 'shoulders', 'sholder', 'sholders', 'shoulde', 'delts', 'delt', 'kandhe', 'kandha', 'khabha', 'कंधे', 'कंधा', 'शोल्डर', 'શોલ્ડર', 'ખભા', 'ખભો'],
-  arms: ['arm', 'arms', 'biceps', 'bicep', 'triceps', 'tricep', 'bicepstriceps', 'bicepandtricep', 'bicepsandtriceps', 'baju', 'baaju', 'haath', 'hath', 'आर्म', 'आर्म्स', 'बाजू', 'बाइसेप्सट्राइसेप्स', 'બાજુ', 'હાથ', 'આર્મ', 'આર્મ્સ', 'બાઇસેપ્સટ્રાઇસેપ્સ'],
+  arms: ['arm', 'arms', 'biceps', 'bicep', 'triceps', 'tricep', 'baju', 'baaju', 'haath', 'hath', 'आर्म', 'आर्म्स', 'बाजू', 'બાજુ', 'હાથ', 'આર્મ', 'આર્મ્સ'],
   upper: ['upper', 'upperbody', 'uper', 'uperbody', 'upar', 'अपर', 'अपरबॉडी', 'अपरबोडी', 'ऊपरीशरीर', 'અપર', 'અપરબોડી', 'અપરબૉડી'],
   full: ['fullbody', 'full', 'fulbody', 'wholebody', 'totalbody', 'purabody', 'poorabody', 'puribody', 'poori body', 'फुलबॉडी', 'फुलबोडी', 'फ़ुलबॉडी', 'पूराशरीर', 'पूरीबॉडी', 'ફુલબોડી', 'ફુલબૉડી', 'આખુંશરીર'],
   core: ['core', 'abs', 'ab', 'coreabs', 'absandcore', 'abscore', 'sixpack', 'six pack', 'pet', 'pait', 'कोर', 'एब्स', 'पेट', 'सिक्सपैक', 'કોર', 'એબ્સ', 'પેટ', 'સિક્સપૅક'],
@@ -234,12 +254,15 @@ const KEYS: Record<SplitId, string[]> = {
   chestTri: ['chesttriceps', 'chesttricep', 'chesttri', 'chesttris', 'chestandtricep', 'छातीट्राइसेप्स', 'चेस्टट्राइसेप्स', 'छातीऔरट्राइसेप्स', 'છાતીટ્રાઇસેપ્સ', 'ચેસ્ટટ્રાઇસેપ્સ'],
   backBi: ['backbiceps', 'backbicep', 'backbi', 'backbis', 'पीठबाइसेप्स', 'बैकबाइसेप्स', 'પીઠબાઇસેપ્સ', 'બૅકબાઇસેપ્સ', 'બેકબાઇસેપ્સ'],
   shoulderLegs: ['shoulderslegs', 'shoulderlegs', 'shoulderleg', 'shouldersleg', 'legsshoulders', 'legshoulders', 'legshoulder', 'legsshoulder', 'शोल्डरलेग्स', 'लेग्सशोल्डर', 'शोल्डरलेग', 'શોલ્ડરલેગ્સ', 'લેગ્સશોલ્ડર'],
-  chestBack: ['chestback', 'backchest', 'चेस्टबैक', 'छातीपीठ', 'ચેસ્ટબૅક', 'ચેસ્ટબેક', 'છાતીપીઠ'],
+  chestBack: ['chestback', 'backchest', 'चेस्टबैक', 'बैकचेस्ट', 'छातीपीठ', 'पीठछाती', 'બૅકચેસ્ટ', 'બેકચેસ્ટ', 'ચેસ્ટબૅક', 'ચેસ્ટબેક', 'છાતીપીઠ'],
   shoulderArms: ['shouldersarms', 'shoulderarms', 'shoulderarm', 'shouldersarm', 'armsshoulders', 'armshoulders', 'शोल्डरआर्म्स', 'શોલ્ડરઆર્મ્સ'],
-  lower: ['lower', 'lowerbody', 'glute', 'glutes', 'glutesday', 'booty', 'butt', 'hamstring', 'hamstrings', 'gluteshamstrings', 'glutehamstring', 'gluteham', 'posteriorchain', 'लोअर', 'लोअरबॉडी', 'ग्लूट्स', 'हैमस्ट्रिंग', 'ग्लूट्सहैमस्ट्रिंग', 'લોઅર', 'લોઅરબોડી', 'લોઅરબૉડી', 'ગ્લૂટ્સ', 'હૅમસ્ટ્રિંગ'],
+  lower: ['lower', 'lowerbody', 'glute', 'glutes', 'glutesday', 'booty', 'butt', 'hamstring', 'hamstrings', 'gluteshamstrings', 'glutehamstring', 'gluteham', 'लोअर', 'लोअरबॉडी', 'ग्लूट्स', 'हैमस्ट्रिंग', 'ग्लूट्सहैमस्ट्रिंग', 'લોઅર', 'લોઅરબોડી', 'લોઅરબૉડી', 'ગ્લૂટ્સ', 'હૅમસ્ટ્રિંગ'],
   vtaper: ['vtaper', 'vshape', 'aesthetic', 'aesthetics', 'aesthetical', 'वीटेपर', 'वीशेप', 'एस्थेटिक', 'વીટેપર', 'એસ્થેટિક'],
   home: ['home', 'athome', 'noequipment', 'noequipments', 'withoutequipment', 'bodyweight', 'bodyweightonly', 'nogym', 'ghar', 'gharpe', 'gharpar', 'gharme', 'gharmein', 'घर', 'घरपर', 'घरपे', 'घरमें', 'होम', 'बिनाइक्विपमेंट', 'ઘર', 'ઘરે', 'ઘરમાં', 'હોમ'],
   fatloss: ['fatloss', 'weightloss', 'loseweight', 'losefat', 'fatburn', 'fatburning', 'hiit', 'conditioning', 'cardio', 'metcon', 'fatkam', 'vajankam', 'वजनकम', 'वज़नकम', 'फैटलॉस', 'वेटलॉस', 'फैटबर्न', 'कार्डियो', 'ચરબીઘટાડો', 'વજનઘટાડો', 'ફૅટલૉસ', 'વેટલૉસ', 'કાર્ડિયો'],
+  anterior: ['anterior', 'anteriorchain', 'interior', 'interiorchain', 'antirior', 'anteriour', 'एंटीरियर', 'इंटीरियर', 'एंटिरियर', 'एन्टीरियर', 'एंटीरियरचेन', 'इंटीरियरचेन', 'એન્ટીરિયર', 'ઇન્ટીરિયર'],
+  posterior: ['posterior', 'posteriorchain', 'postirior', 'posterier', 'पोस्टीरियर', 'पोस्टिरियर', 'पोस्टेरियर', 'पोस्टीरियरचेन', 'પોસ્ટીરિયર', 'પોસ્ટિરિયર'],
+  bicepTricep: ['biceptricep', 'bicepstriceps', 'bicepstricep', 'biceptriceps', 'tricepbicep', 'tricepsbiceps', 'tricepbiceps', 'tricepsbicep', 'bitri', 'bicepandtricep', 'बाइसेपट्राइसेप', 'बाइसेप्सट्राइसेप्स', 'बाइसेप्सट्राइसेप', 'ट्राइसेपबाइसेप', 'ट्राइसेप्सबाइसेप्स', 'બાઇસેપ્સટ્રાઇસેપ્સ', 'બાઇસેપટ્રાઇસેપ', 'ટ્રાઇસેપ્સબાઇસેપ્સ'],
   skills: ['calisthenics', 'calisthenic', 'calistenics', 'calesthenics', 'skill', 'skills', 'calisthenicsskill', 'calisthenicsskills', 'streetworkout', 'कैलिस्थेनिक्स', 'केलिस्थेनिक्स', 'स्किल', 'स्किल्स', 'કેલિસ્થેનિક્સ', 'કૅલિસ્થેનિક્સ', 'સ્કિલ', 'સ્કિલ્સ'],
 }
 /** Multi-day programs, matched on the query with only soft filler removed (so "3 day split" keeps its numbers). */
@@ -249,6 +272,8 @@ const PROGRAM_KEYS: Record<ProgramId, string[]> = {
   bro: ['onedayonepart', 'onedayoneparts', '1day1part', 'oneonepart', 'onepart', 'singlebodypart', 'singlepart', 'onebodypart', 'bro', 'brosplit', '5daysplit', 'fivedaysplit', 'ekdinekpart', 'एकदिनएकपार्ट', 'एकएकपार्ट', 'ब्रोस्प्लिट', 'એકદિવસએકપાર્ટ', 'એકએકપાર્ટ', 'બ્રોસ્પ્લિટ'],
   upperLower: ['upperlower', 'upperlowersplit', 'upperandlower', '4daysplit', 'fourdaysplit', 'uperlower', 'अपरलोअर', 'અપરલોઅર'],
   arnold: ['arnold', 'arnoldsplit', 'arnoldschwarzenegger', 'arnoldworkout', 'अर्नोल्ड', 'अर्नोल्डस्प्लिट', 'આર્નોલ્ડ', 'આર્નોલ્ડસ્પ્લિટ'],
+  anteriorPosterior: ['anteriorposterior', 'interiorposterior', 'anteriorposteriorsplit', 'interiorposteriorsplit', 'एंटीरियरपोस्टीरियर', 'इंटीरियरपोस्टीरियर', 'एंटीरियरपोस्टिरियर', 'इंटीरियरपोस्टिरियर', 'એન્ટીરિયરપોસ્ટીરિયર', 'ઇન્ટીરિયરપોસ્ટીરિયર'],
+  pushPull: ['pushpull', 'pushpullsplit', 'pushpul', 'pushandpull', 'पुशपुल', 'पुशपुल्ल', 'पूछपुल', 'पूशपुल', 'पशपल', 'पुशपुलस्प्लिट', 'પુશપુલ'],
   hybrid: ['pplupperlower', 'pplul', 'ulppl', '5dayhybrid', 'fivedayhybrid', 'hybrid', 'hybridsplit', 'hybridathlete', 'powerbuilding', 'powerbuilder', 'phul', 'phat', 'हाइब्रिड', 'पावरबिल्डिंग', 'હાઇબ્રિડ', 'પાવરબિલ્ડિંગ'],
 }
 type Hit = { split: SplitId; program?: ProgramId }
@@ -256,7 +281,7 @@ const KEY_TO_SPLIT = new Map<string, Hit>()
 for (const id of Object.keys(KEYS) as SplitId[]) for (const k of KEYS[id]) KEY_TO_SPLIT.set(k.replace(/\s+/g, ''), { split: id })
 for (const id of Object.keys(PROGRAM_KEYS) as ProgramId[]) for (const k of PROGRAM_KEYS[id]) KEY_TO_SPLIT.set(k, { split: PROGRAMS_SPLIT.find((p) => p.id === id)!.days[0], program: id })
 /** Filler that is safe to drop even before program matching (keeps "day" / "split" / numbers). */
-const SOFT = new Set(['workout', 'workouts', 'routine', 'session', 'training', 'plan', 'program', 'for', 'my', 'me', 'the', 'a', 'ka', 'ki', 'ke', 'wala', 'vala', 'and', 'n', '&', '+', 'aur', 'ane', 'वर्कआउट', 'का', 'की', 'के', 'और', 'वाला', 'વર્કઆઉટ', 'અને'])
+const SOFT = new Set(['workout', 'workouts', 'routine', 'session', 'training', 'plan', 'program', 'for', 'my', 'me', 'the', 'a', 'ka', 'ki', 'ke', 'wala', 'vala', 'and', 'n', '&', '+', 'aur', 'ane', 'sath', 'saath', 'with', 'plus', 'वर्कआउट', 'का', 'की', 'के', 'और', 'साथ', 'वाला', 'વર્કઆઉટ', 'અને', 'સાથે'])
 const PARTIAL_TAIL = ['day', 'workout', 'routine', 'दिन', 'वर्कआउट', 'વર્કઆઉટ', 'દિવસ'] // "leg d" while typing → still Leg Day
 
 export const normQuery = (q: string) => q.toLowerCase().normalize('NFC').replace(/[\u200b-\u200d]/g, '').replace(/[^\p{L}\p{N}\p{M}&+]+/gu, ' ').replace(/([&+])/g, ' $1 ').replace(/\s+/g, ' ').trim()

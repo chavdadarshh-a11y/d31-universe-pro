@@ -9,7 +9,7 @@ const body = exSrc.slice(exSrc.indexOf('= [') + 2, exSrc.lastIndexOf(']\n\nexpor
 const EXERCISES = Function('return ' + body)() as { id: string; tracking: string; equipment: string[] }[]
 const EX = new Map(EXERCISES.map((e) => [e.id, e]))
 
-ok(SPLITS.length === 21 && new Set(SPLITS.map((s) => s.id)).size === 21, '21 unique split days (' + SPLITS.map((s) => s.id).join(', ') + ')')
+ok(SPLITS.length === 24 && new Set(SPLITS.map((s) => s.id)).size === 24, '24 unique split days (' + SPLITS.map((s) => s.id).join(', ') + ')')
 // every id exists, no duplicate inside a workout, timed exercises get seconds, rep exercises get reps
 let bad: string[] = []
 for (const s of SPLITS) for (const l of SPLIT_LEVELS) {
@@ -56,17 +56,23 @@ Q.push(
   ['chest back', 'chestBack'], ['chest and back', 'chestBack'], ['chest & back', 'chestBack'], ['shoulders arms', 'shoulderArms'], ['shoulder arms', 'shoulderArms'], ['shoulders and arms', 'shoulderArms'],
   ['glute day', 'lower'], ['glutes', 'lower'], ['hamstrings', 'lower'], ['booty', 'lower'], ['v taper', 'vtaper'], ['vtaper', 'vtaper'], ['v-taper', 'vtaper'], ['aesthetic workout', 'vtaper'],
   ['home workout', 'home'], ['no equipment', 'home'], ['bodyweight', 'home'], ['ghar pe workout', 'home'], ['घर पर वर्कआउट', 'home'], ['ઘરે વર્કઆઉટ', 'home'],
+  ['anterior', 'anterior'], ['anterior day', 'anterior'], ['anterior chain', 'anterior'], ['interior', 'anterior'], ['interior day', 'anterior'], ['interior chain', 'anterior'], ['एंटीरियर', 'anterior'], ['इंटीरियर', 'anterior'], ['एंटिरियर', 'anterior'],
+  ['posterior', 'posterior'], ['posterior day', 'posterior'], ['posterior chain', 'posterior'], ['पोस्टीरियर', 'posterior'], ['पोस्टिरियर', 'posterior'],
+  ['bicep tricep', 'bicepTricep'], ['biceps triceps', 'bicepTricep'], ['bicep and tricep', 'bicepTricep'], ['biceps and triceps', 'bicepTricep'], ['bicep & tricep', 'bicepTricep'], ['biceps & triceps', 'bicepTricep'], ['tricep bicep', 'bicepTricep'], ['triceps biceps', 'bicepTricep'],
+  ['bicep ke sath tricep', 'bicepTricep'], ['biceps ke sath triceps', 'bicepTricep'], ['bicep aur tricep', 'bicepTricep'], ['बाइसेप ट्राइसेप', 'bicepTricep'], ['बाइसेप के साथ ट्राइसेप', 'bicepTricep'], ['बाइसेप्स ट्राइसेप्स', 'bicepTricep'],
+  ['chest ke sath back', 'chestBack'], ['chest ke saath back', 'chestBack'], ['chest aur back', 'chestBack'], ['back ke sath chest', 'chestBack'], ['back and chest', 'chestBack'], ['back chest', 'chestBack'], ['चेस्ट के साथ बैक', 'chestBack'], ['बैक के साथ चेस्ट', 'chestBack'], ['chest with back', 'chestBack'],
+  ['biceps', 'arms'], ['triceps', 'arms'],
   ['fat loss', 'fatloss'], ['weight loss', 'fatloss'], ['hiit', 'fatloss'], ['conditioning', 'fatloss'], ['cardio workout', 'fatloss'], ['ultra hiit', 'fatloss', 'ultra'],
 )
 const miss = Q.filter(([q, id, lv]) => { const m = matchSplit(q); return !m || m.program || m.split !== id || (lv ? m.level !== lv : m.level !== undefined) })
 ok(miss.length === 0, Q.length + ' EN / HI / GU / Hinglish / typo split queries resolve to the right split + level' + (miss.length ? ' — miss: ' + miss.map((x) => x[0]).join(', ') : ''))
-const NOT = ['push up', 'push-up', 'pull-up', 'back squat', 'bench press', 'squat', 'squats', 'pushup', 'pullup', 'barbell row', 'hip thrust', 'arnold press', 'dumbbell bench press', 'single leg rdl', 'jump rope', 'chest fly', '3', 'day', 'deadlift', 'legend', 'warm', 'पूछ', 'lower back', 'face pull', 'leg press machine', '']
+const NOT = ['sath', 'saath', 'के साथ', 'ke sath', 'with', 'push press', 'pull over', 'interior design', 'posterior pain', 'push up', 'push-up', 'pull-up', 'back squat', 'bench press', 'squat', 'squats', 'pushup', 'pullup', 'barbell row', 'hip thrust', 'arnold press', 'dumbbell bench press', 'single leg rdl', 'jump rope', 'chest fly', '3', 'day', 'deadlift', 'legend', 'warm', 'पूछ', 'lower back', 'face pull', 'leg press machine', '']
 const fp = NOT.filter((q) => matchSplit(q) !== null)
 ok(fp.length === 0, 'exercise searches (push-up, pull-up, back squat, …) do NOT trigger a split card' + (fp.length ? ' — false: ' + fp.join(', ') : ''))
 
 // multi-day programs (t311u)
-const PDAYS: Record<ProgramId, SplitId[]> = { ppl: ['push', 'pull', 'legs'], twoPart: ['chestTri', 'backBi', 'shoulderLegs'], bro: ['chest', 'back', 'shoulders', 'arms', 'legs'], upperLower: ['upper', 'lower'], arnold: ['chestBack', 'shoulderArms', 'legs'], hybrid: ['push', 'pull', 'legs', 'upper', 'lower'] }
-ok(PROGRAMS_SPLIT.length === 6 && PROGRAMS_SPLIT.every((p) => PDAYS[p.id].join() === p.days.join()), '6 programs with the exact day order (PPL 3 · 2-Part 3 · Bro 5 · Upper/Lower 2 · Arnold 3 · Hybrid 5)')
+const PDAYS: Record<ProgramId, SplitId[]> = { ppl: ['push', 'pull', 'legs'], twoPart: ['chestTri', 'backBi', 'shoulderLegs'], bro: ['chest', 'back', 'shoulders', 'arms', 'legs'], upperLower: ['upper', 'lower'], arnold: ['chestBack', 'shoulderArms', 'legs'], hybrid: ['push', 'pull', 'legs', 'upper', 'lower'], anteriorPosterior: ['anterior', 'posterior'], pushPull: ['push', 'pull'] }
+ok(PROGRAMS_SPLIT.length === 8 && PROGRAMS_SPLIT.every((p) => PDAYS[p.id].join() === p.days.join()), '8 programs with the exact day order (PPL 3 · 2-Part 3 · Bro 5 · Upper/Lower 2 · Arnold 3 · Hybrid 5 · Anterior/Posterior 2 · Push/Pull 2)')
 ok(PROGRAMS_SPLIT.every((p) => p.days.every((d) => SPLIT_BY_ID[d] && SPLIT_LEVELS.every((l) => SPLIT_BY_ID[d].levels[l].length >= 4))), 'every program day resolves to a full workout at all 4 levels (no copied lists)')
 const PQ: [string, ProgramId, string?][] = [
   ['push pull legs', 'ppl'], ['push pull leg', 'ppl'], ['ppl', 'ppl'], ['ppl split', 'ppl'], ['3 day split', 'ppl'], ['6 day ppl', 'ppl'], ['पुश पुल लेग्स', 'ppl'], ['पूछ पुल लेग', 'ppl'], ['PPL workout', 'ppl'],
@@ -75,6 +81,8 @@ const PQ: [string, ProgramId, string?][] = [
   ['upper lower', 'upperLower'], ['upper/lower', 'upperLower'], ['upper and lower', 'upperLower'], ['4 day split', 'upperLower'], ['upper lower split', 'upperLower'],
   ['arnold split', 'arnold'], ['arnold', 'arnold'],
   ['ppl upper lower', 'hybrid'], ['5 day hybrid', 'hybrid'], ['hybrid split', 'hybrid'], ['hybrid athlete', 'hybrid'], ['powerbuilding', 'hybrid'], ['phul', 'hybrid'], ['phat', 'hybrid'],
+  ['anterior posterior', 'anteriorPosterior'], ['anterior/posterior', 'anteriorPosterior'], ['anterior and posterior', 'anteriorPosterior'], ['interior posterior', 'anteriorPosterior'], ['interior and posterior', 'anteriorPosterior'], ['एंटीरियर पोस्टीरियर', 'anteriorPosterior'], ['इंटीरियर पोस्टीरियर', 'anteriorPosterior'], ['ultra interior posterior', 'anteriorPosterior', 'ultra'],
+  ['push pull', 'pushPull'], ['pushpull', 'pushPull'], ['push/pull', 'pushPull'], ['push and pull', 'pushPull'], ['push-pull', 'pushPull'], ['पुश पुल', 'pushPull'], ['पुशपुल', 'pushPull'], ['पुशपुल्ल', 'pushPull'], ['पूछ पुल', 'pushPull'], ['पश पल', 'pushPull'], ['પુશ પુલ', 'pushPull'], ['advanced push pull', 'pushPull', 'advanced'],
   ['ultra ppl', 'ppl', 'ultra'], ['beginner one day two part', 'twoPart', 'beginner'], ['advanced bro split', 'bro', 'advanced'], ['intermediate upper lower', 'upperLower', 'intermediate'],
 ]
 const pmiss = PQ.filter(([q, id, lv]) => { const m = matchSplit(q); return !m || m.program !== id || m.split !== PDAYS[id][0] || (lv ? m.level !== lv : m.level !== undefined) })
@@ -89,6 +97,15 @@ ok(dayLabel(2, 'backBi', 'en') === 'Day 2 · Back + Biceps' && dayLabel(1, 'push
 ok(Object.values(SPLIT_SHORT).every((v) => v.en && v.hi && v.gu) && PROGRAMS_SPLIT.every((p) => ['en', 'hi', 'gu'].every((l) => (p.name as any)[l] && (p.sub as any)[l])), 'all program names, subtitles and day labels exist in EN / HI / GU')
 ok(SPLIT_BY_ID.home.levels.beginner.concat(SPLIT_BY_ID.home.levels.intermediate, SPLIT_BY_ID.home.levels.advanced, SPLIT_BY_ID.home.levels.ultra).every((r) => EX.get(r.exId)?.equipment.includes('none')), 'Home workout uses only no-equipment exercises at every level')
 ok(SPLIT_BY_ID.fatloss.levels.ultra.every((r) => r.rest <= 45), 'Fat-loss HIIT keeps rests ≤ 45 s at Ultra')
+
+// t320u
+ok(['push pull legs', 'ppl', 'push pull leg'].every((q) => matchSplit(q)?.program === 'ppl') && matchSplit('push pull')?.program === 'pushPull', '"push pull" opens Push / Pull while "push pull legs" / "ppl" still open 3-day PPL')
+const BI = new Set(['barbell-curl', 'hammer-curl', 'preacher-curl', 'chin-up']), TRI = new Set(['triceps-pushdown', 'skull-crusher', 'dips', 'push-up'])
+ok(SPLIT_LEVELS.every((l) => { const r = SPLIT_BY_ID.bicepTricep.levels[l]; const b = r.filter((x) => BI.has(x.exId)).reduce((t, x) => t + x.sets, 0), t3 = r.filter((x) => TRI.has(x.exId)).reduce((t, x) => t + x.sets, 0); return r.every((x) => BI.has(x.exId) || TRI.has(x.exId)) && b >= 6 && t3 >= 6 && Math.abs(b - t3) <= 2 }), 'Biceps + Triceps day: only biceps / triceps moves, balanced sets (±2) at every level')
+ok(SPLIT_LEVELS.every((l) => sig(SPLIT_BY_ID.bicepTricep, l) !== sig(SPLIT_BY_ID.arms, l)), 'Biceps + Triceps day is its own program (not a copy of Arm Day)')
+const ANT = new Set(['quads', 'chest', 'shoulders', 'abs', 'triceps']), POST = new Set(['hamstrings', 'glutes', 'lats', 'upper_back', 'rear_delts', 'lower_back'])
+const exPrim = new Map((Function('return ' + body)() as { id: string; primary: string[] }[]).map((e) => [e.id, e.primary]))
+ok(SPLIT_LEVELS.every((l) => SPLIT_BY_ID.anterior.levels[l].every((r) => exPrim.get(r.exId)!.some((m) => ANT.has(m))) && SPLIT_BY_ID.posterior.levels[l].every((r) => exPrim.get(r.exId)!.some((m) => POST.has(m)))), 'Anterior day = front-chain moves only, Posterior day = back-chain moves only (by primary muscle)')
 
 // level resolution
 ok([1, 2, 3, 4, 5, 6].map(levelFromL).join() === 'beginner,beginner,intermediate,advanced,advanced,ultra', 'L1–L2 Beginner, L3 Intermediate, L4–L5 Advanced, L6 Ultra')

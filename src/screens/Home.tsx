@@ -5,12 +5,10 @@ import { HERO_ROTATION } from '../data/gallery'
 import { useT } from '../i18n'
 import { Button, Badge } from '../components/ui'
 import { LogoMark, Wordmark } from '../components/Brand'
-import { HudTitle, Photo, mediaUrl, openClip } from '../components/hud'
+import { HudTitle, Photo, mediaUrl } from '../components/hud'
 import { programWeekLocked } from '../lib/limits'
 import { navigate } from '../lib/router'
 import { PROGRAM_BY_ID } from '../data/programs'
-import { exOf, exName } from '../data/exercises'
-import { estimateMinutes } from '../lib/plan'
 import { startEmpty, startWorkout } from '../lib/workout'
 import { canProgram } from '../lib/entitlements'
 import { useKnowledge, visiblePosts } from '../lib/knowledge'
@@ -96,31 +94,10 @@ export function Home() {
           <div className="absolute left-4 top-4 z-[2]">
             <div className="font-mono text-[9.5px] font-bold uppercase tracking-[0.28em] text-gold">{t('scanLabel')} · {t('todayWorkout')}</div>
             <h1 className="hero-savage mt-1.5 text-[29px] leading-[1.02] text-white">{t('hello', { n: name })}</h1>
-            <p className="hero-glass-chip mt-2 inline-block max-w-[250px] rounded-md px-2 py-0.5 text-[12px] font-bold text-cyan">{t('heroKicker')}</p>
-          </div>
-          <div className="absolute inset-x-4 bottom-3 z-[2]">
-            {program && day ? (
-              <>
-                <div className="flex items-center gap-2">
-                  <span className="rounded-md border border-gold/60 bg-gold/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-gold shadow-[0_0_10px_-2px_rgba(247,197,72,0.7)]">{dayIdx + 1}/{program.days.length}</span>
-                  <span className="truncate text-[12px] font-medium text-frost/85">{program.name} · ~{estimateMinutes(day.items)} {t('min')}</span>
-                </div>
-                <h2 className="hero-savage-sub mt-1 truncate text-[25px] leading-tight text-white">{day.name}</h2>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {day.items.map((it, k) => { const ex = exOf(it.exId); return ex.clip ? (
-                    <button key={k} onClick={() => openClip({ name: ex.clip!, title: exName(ex, s.lang), exId: ex.id })} className="hero-glass-chip shrink-0 rounded-lg !border-gold/55 px-2 py-1 text-[11.5px] font-medium text-frost shadow-[0_0_12px_-4px_rgba(247,197,72,0.75)]">
-                      <span className="text-gold">▶</span> {exName(ex, s.lang)} <span className="text-cyan">{it.sets}×{it.target ?? it.reps ?? `${it.secs}s`}</span>
-                    </button>
-                  ) : (
-                    <span key={k} className="hero-glass-chip shrink-0 rounded-lg px-2 py-1 text-[11.5px] font-medium text-frost">
-                      {exName(ex, s.lang)} <span className="text-cyan">{it.sets}×{it.target ?? it.reps ?? `${it.secs}s`}</span>
-                    </span>
-                  ) })}
-                </div>
-              </>
-            ) : (
-              <p className="text-[14px] font-medium text-frost">{t('noProgram')}</p>
-            )}
+            {/* t341u: inside the hero only 3 things — name + today's workout, the REAL BIOMECHANICS tape, Darshan's photos */}
+            {program && day
+              ? <h2 className="hero-savage-sub mt-1.5 truncate text-[22px] leading-tight text-white" data-testid="hero-today">{day.name}</h2>
+              : <p className="mt-1.5 text-[14px] font-medium text-frost" data-testid="hero-today">{t('noProgram')}</p>}
           </div>
         </div>
         <div className="relative z-[2] flex gap-2 p-3">

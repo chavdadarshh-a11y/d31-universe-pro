@@ -1,0 +1,1 @@
+export{n as payWithRazorpay}from"./boot-1g012at7.js";

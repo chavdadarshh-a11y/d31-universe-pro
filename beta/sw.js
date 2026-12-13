@@ -1,5 +1,5 @@
 /* D31.UNIVERSE service worker — app-shell caching so the app opens offline. */
-const VERSION = 'd31-beta-v4.5.0-ed103d1'
+const VERSION = 'd31-beta-v4.5.0-b9bca6f'
 const OFFLINE = 'd31-offline-clips' // Platinum "save offline" clips — never deleted on update
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg?v=d31u', './icons/icon-192.png', './icons/icon-512.png', './icons/universe-192.png?v=d31u', './icons/universe-512.png?v=d31u',
   './media/bg/shiva-v2-1440.avif', './media/bg/shiva-v2-2160.avif', './media/bg/shiva-v2-1440.webp', './media/bg/shiva-v2-2160.webp', './media/bg/shiva-live-poster.jpg']

@@ -5,7 +5,7 @@ import { isLive } from './env'
 import { invokeErrorInfo } from './analyze'
 import { sanitizeAnalysis, type FormV2Analysis, type RenderMuscle, type RoleV2 } from '../../supabase/functions/_shared/formV2.ts'
 
-export type V2Code = 'offline_build' | 'offline' | 'auth' | 'ai_not_configured' | 'limit' | 'error'
+export type V2Code = 'offline_build' | 'offline' | 'auth' | 'ai_not_configured' | 'ai_quota' | 'limit' | 'error'
 export class FormV2Error extends Error {
   code: V2Code
   constructor(code: V2Code, message: string) { super(message); this.code = code }
@@ -18,7 +18,7 @@ async function call<T>(fn: 'analyze-form' | 'render-anatomy', body: unknown): Pr
   try { res = await supabase.functions.invoke(fn, { body: body as Record<string, unknown> }) } catch (e) { throw new FormV2Error('error', e instanceof Error ? e.message : String(e)) }
   if (res.error) {
     const { msg, code, status } = await invokeErrorInfo(res.error)
-    const c: V2Code = code === 'auth' || status === 401 ? 'auth' : code === 'ai_not_configured' ? 'ai_not_configured' : code === 'limit' || status === 402 ? 'limit' : 'error'
+    const c: V2Code = code === 'auth' || status === 401 ? 'auth' : code === 'ai_not_configured' ? 'ai_not_configured' : code === 'ai_quota' || status === 429 ? 'ai_quota' : code === 'limit' || status === 402 ? 'limit' : 'error'
     throw new FormV2Error(c, msg)
   }
   const d = (res.data ?? {}) as T & { error?: string }
@@ -33,9 +33,9 @@ export async function requestFormV2(body: { image: string; mimeType: string; lan
   return { analysis: sanitizeAnalysis(d.analysis), remaining: d.remaining }
 }
 
-export async function requestAnatomyRender(body: { image: string; mimeType: string; exerciseName?: string; view?: string; muscles: Record<RoleV2, RenderMuscle[]> }): Promise<{ dataUrl: string; remaining?: number }> {
-  const d = await call<{ image?: string; mimeType?: string; remaining?: number }>('render-anatomy', body)
+export async function requestAnatomyRender(body: { image: string; mimeType: string; aspect?: number; exerciseName?: string; view?: string; muscles: Record<RoleV2, RenderMuscle[]> }): Promise<{ dataUrl: string; remaining?: number; limit?: number; model?: string }> {
+  const d = await call<{ image?: string; mimeType?: string; remaining?: number; limit?: number; model?: string }>('render-anatomy', body)
   if (!d.image) throw new FormV2Error('error', 'No image')
   const mt = /^image\/(png|jpeg|webp)$/.test(d.mimeType ?? '') ? d.mimeType : 'image/png'
-  return { dataUrl: 'data:' + mt + ';base64,' + d.image, remaining: d.remaining }
+  return { dataUrl: 'data:' + mt + ';base64,' + d.image, remaining: d.remaining, limit: d.limit, model: d.model }
 }

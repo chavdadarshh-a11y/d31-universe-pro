@@ -31,6 +31,7 @@ import { matchExercises, mentionedExercise, parseQuery, resolveExercise, type Gr
 import { hudData, renderFeedPoster, renderPoster, sharePoster, svgToImage, ROLE_LEVEL, type Hud } from '../lib/poster'
 import { anglesForAi, exportFileName, hudWithV2, l3v, loadsFromV2, rolesFromV2, type ExportFormat } from '../lib/formV2Core'
 import { FormV2Error, requestAnatomyRender, requestFormV2 } from '../lib/formV2'
+import { composeVisual } from '../lib/visualCoach'
 import { sanitizeAnalysis, type FormV2Analysis, type RoleV2 } from '../../supabase/functions/_shared/formV2.ts'
 import type { Fine, Role } from '../lib/muscleAnatomy'
 
@@ -181,7 +182,7 @@ function hdCanvas(src: HTMLCanvasElement | HTMLImageElement | null): HTMLCanvasE
   return c
 }
 
-function ResultView({ rec, src, mask, onChangeEx, guesses, aiImage }: { rec: AnalysisRecord; src?: HTMLCanvasElement | null; mask?: RawMask | null; onChangeEx?: (id: string, grip?: Grip) => void; guesses?: Guess[]; aiImage?: string | null }) {
+function ResultView({ rec, src, mask, onChangeEx, guesses, aiImage, aiLeft }: { rec: AnalysisRecord; src?: HTMLCanvasElement | null; mask?: RawMask | null; onChangeEx?: (id: string, grip?: Grip) => void; guesses?: Guess[]; aiImage?: string | null; aiLeft?: number | null }) {
   const t = useT()
   const lang = useApp((s) => s.lang)
   const [img, setImg] = useState<HTMLCanvasElement | HTMLImageElement | null>(src ?? null)
@@ -378,8 +379,13 @@ function ResultView({ rec, src, mask, onChangeEx, guesses, aiImage }: { rec: Ana
         </div>
       )}
 
-      {rec.v2 && <FormV2Card v2={rec.v2} />}
-      {aiImage && (
+      {rec.v2 && rec.v2.mechanics ? (
+        <>
+          <VisualCoachView v2={rec.v2} base={hdImg} aiImage={aiImage ?? null} pose={pose} title={l3v(rec.v2.exercise.name, 'en') || name} fileId={rec.id} />
+          <VisualAnalysisCard v2={rec.v2} left={aiLeft ?? null} />
+        </>
+      ) : rec.v2 && <FormV2Card v2={rec.v2} />}
+      {aiImage && !rec.v2?.mechanics && (
         <div className="card overflow-hidden p-0" data-testid="v2-ai-image">
           <div className="relative">
             <img src={aiImage} alt={t('aiIllustration')} className="block w-full" />
@@ -460,13 +466,88 @@ function FormV2Card({ v2 }: { v2: FormV2Analysis }) {
   )
 }
 
+/** Visual Exercise Coach composite (Gem-style): AI-painted muscle photo (or the original photo) + app-drawn title, cyan
+ *  alignment lines, leader-line callouts, FORM CUE, legend and the D31 emblem. Save / Download HD exports this canvas. */
+function VisualCoachView({ v2, base, aiImage, pose, title, fileId }: { v2: FormV2Analysis; base: HTMLCanvasElement | HTMLImageElement | null; aiImage: string | null; pose: Pose | null; title: string; fileId: string }) {
+  const t = useT()
+  const box = useRef<HTMLDivElement>(null)
+  const [cv, setCv] = useState<HTMLCanvasElement | null>(null)
+  const [msg, setMsg] = useState('')
+  useEffect(() => {
+    let stop = false
+    ;(async () => {
+      await loadWatermark().catch(() => null)
+      try { await (document as unknown as { fonts?: { load: (f: string) => Promise<unknown> } }).fonts?.load('700 40px Oswald') } catch { /* system font */ }
+      const src = aiImage ? await loadImg(aiImage).catch(() => null) : base
+      if (stop || !src) return
+      const c = composeVisual(src as HTMLCanvasElement, { title, v2, pose, name: (id) => fineName(id as Fine, 'en') })
+      c.className = 'block w-full'
+      c.setAttribute('data-testid', 'vc-canvas')
+      box.current?.replaceChildren(c)
+      setCv(c)
+      ;(window as unknown as { __d31Visual?: string }).__d31Visual = c.toDataURL('image/jpeg', 0.92)
+    })()
+    return () => { stop = true }
+  }, [v2, base, aiImage, pose, title])
+  const saveHd = async () => {
+    if (!cv) return
+    try { const how = await sharePoster(cv, 'd31-visual-' + fileId.slice(0, 6) + '.png'); setMsg(how === 'downloaded' ? t('vcSaved') : '') } catch (e) { setMsg(t('posterFail', { e: e instanceof Error ? e.message : String(e) })) }
+  }
+  return (
+    <div className="card overflow-hidden p-0" data-testid="vc-visual">
+      <div ref={box} className="bg-[#05070b]" />
+      <div className="flex items-center justify-between gap-2 px-3 py-2">
+        <span className="text-[11px] leading-snug text-dim">{aiImage ? t('vcAiPaint') : t('vcOriginal')}</span>
+        <Button size="sm" variant="outline" data-testid="vc-save" disabled={!cv} onClick={saveHd}><Save size={14} /> {t('vcSave')}</Button>
+      </div>
+      {msg && <p className="px-3 pb-2 text-[11.5px] text-ok">{msg}</p>}
+    </div>
+  )
+}
+
+/** Exact D31.UNIVERSE VISUAL ANALYSIS card (Darshan's Gem layout). Confidence is only High / Medium / Low — never a %. */
+function VisualAnalysisCard({ v2, left }: { v2: FormV2Analysis; left: number | null }) {
+  const t = useT()
+  const lang = useApp((s) => s.lang)
+  if (!v2.person_visible) return <div className="card p-3.5 text-[13px] text-gold" data-testid="vc-card">{t('v2NoPerson')}</div>
+  const confRaw = t(CONF_KEY[v2.exercise.confidence])
+  const conf = confRaw.charAt(0).toUpperCase() + confRaw.slice(1)
+  const Row = ({ k, children }: { k: string; children: React.ReactNode }) => (
+    <div className="border-t border-white/10 py-2.5">
+      <div className="font-mono text-[10.5px] font-bold uppercase tracking-[0.16em] text-cyan">{k}</div>
+      <div className="mt-1 text-[13.5px] leading-snug text-frost/95">{children}</div>
+    </div>
+  )
+  const list = (xs: string[]) => xs.length ? <ul className="space-y-1">{xs.map((x, i) => <li key={i}>• {x}</li>)}</ul> : <span className="text-dim">{t('vcNone')}</span>
+  return (
+    <div className="card p-4" data-testid="vc-card">
+      <div className="flex items-center gap-2"><span className="h-px flex-1 bg-white/25" /><span className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-white">{t('vcHeader')}</span><span className="h-px flex-1 bg-white/25" /></div>
+      <div className="mt-2">
+        <Row k={t('vcExercise')}><b className="title-hud text-[15px] text-white">{l3v(v2.exercise.name, lang)}</b></Row>
+        <Row k={t('vcConfidence')}>{conf}</Row>
+        <Row k={t('vcPhase')}>{l3v(v2.movement_phase_label, lang) || v2.phase}</Row>
+        <Row k={t('vcMechanics')}>{l3v(v2.mechanics, lang)}</Row>
+        <Row k={t('vcGood')}>{list(v2.form.appreciation.map((a) => l3v(a, lang)))}</Row>
+        <Row k={t('vcOkay')}>{list((v2.okay ?? []).map((a) => l3v(a, lang)))}</Row>
+        <Row k={t('vcAttention')}>{v2.form.warnings.length ? <ul className="space-y-1.5">{v2.form.warnings.map((w, i) => <li key={i}><span className={w.severity === 'major' ? 'text-bad' : 'text-warn'}>• {l3v(w.issue, lang)}</span><span className="block text-frost/90"><b className="text-cyan">{t('v2Fix')}:</b> {l3v(w.fix, lang)}</span></li>)}</ul> : <span className="text-dim">{t('vcNone')}</span>}</Row>
+        <Row k={t('vcNext')}>{list((v2.next_step ?? []).map((a) => l3v(a, lang)))}</Row>
+        <Row k={t('vcVerdict')}><b className="text-gold">{l3v(v2.verdict, lang)}</b></Row>
+      </div>
+      <div className="mt-1 flex items-center justify-between border-t border-white/10 pt-2 text-[10.5px] text-dim">
+        <span>{t('v2EstimateNote')}</span>
+        {left !== null && <Badge tone={left > 0 ? 'violet' : 'bad'} data-testid="vc-left">{t('vcLeft', { n: left })}</Badge>}
+      </div>
+    </div>
+  )
+}
+
 /** v2 controls under the result: consent note, step 1 (AI verdict) and step 2 (AI illustration). Guest / offline / not configured
  *  → a friendly note; the on-device check keeps working and nothing can crash the screen. */
-function FormV2Panel({ rec, base, aiImage, onAiImage }: { rec: AnalysisRecord; base: HTMLCanvasElement; aiImage: string | null; onAiImage: (u: string | null) => void }) {
+function FormV2Panel({ rec, base, aiImage, onAiImage, onAiLeft }: { rec: AnalysisRecord; base: HTMLCanvasElement; aiImage: string | null; onAiImage: (u: string | null) => void; onAiLeft?: (n: number | null) => void }) {
   const t = useT()
   const lang = useApp((s) => s.lang)
   const user = useApp((s) => s.user)
-  const [busy, setBusy] = useState<'' | 'form' | 'render'>('')
+  const [busy, setBusy] = useState<'' | 'form' | 'render' | 'vc1' | 'vc2'>('')
   const [note, setNote] = useState('')
   const [left, setLeft] = useState<number | null>(null)
   const save = (v2: FormV2Analysis) => useApp.setState((st) => ({ analyses: st.analyses.map((a) => (a.id === rec.id ? { ...a, v2 } : a)) }))
@@ -484,6 +565,7 @@ function FormV2Panel({ rec, base, aiImage, onAiImage }: { rec: AnalysisRecord; b
     if (c === 'auth') return t('v2SignIn')
     if (c === 'ai_not_configured') return t('v2NotOn')
     if (c === 'limit') return t('v2Limit')
+    if (c === 'ai_quota') return t('vcQuota')
     return t('aiFailed', { e: e instanceof Error ? e.message : String(e) })
   }
   const photo = () => toCanvas(base, 1024).toDataURL('image/jpeg', 0.85)
@@ -501,6 +583,32 @@ function FormV2Panel({ rec, base, aiImage, onAiImage }: { rec: AnalysisRecord; b
       save(r.analysis)
       onAiImage(null)
       if (typeof r.remaining === 'number') setLeft(r.remaining)
+    } catch (e) { setNote(errText(e)) } finally { setBusy('') }
+  }
+  // 1-tap Visual Exercise Coach: analyze-form (1/2) → render-anatomy (2/2); the app draws every label on top
+  const photoHD = () => toCanvas(base, 1536).toDataURL('image/jpeg', 0.9)
+  const runAll = async () => {
+    if (busy) return
+    setNote('')
+    if (!isLive) { setNote(t('v2Offline')); return }
+    if (!user) { setNote(t('v2SignIn')); return }
+    let v2 = rec.v2 && rec.v2.mechanics ? rec.v2 : null
+    try {
+      if (!v2) {
+        setBusy('vc1')
+        const p = pose()
+        const ex = analysisEx(rec.exId)
+        const r = await requestFormV2({ image: photo(), mimeType: 'image/jpeg', lang, angles: p.ok ? anglesForAi(p.metrics) : {}, exerciseHint: ex ? exLabel(ex, 'en') : undefined, view: p.ok ? p.view : undefined, exerciseId: rec.exId })
+        save(r.analysis); onAiImage(null); v2 = r.analysis
+        if (typeof r.remaining === 'number') setLeft(r.remaining)
+      }
+      if (!v2.person_visible || (!v2.muscles.primary.length && !v2.muscles.secondary.length)) return
+      setBusy('vc2')
+      const nm = (r: RoleV2) => v2!.muscles[r].map((m) => ({ id: m.id, load: m.load, name: fineName(m.id as Fine, 'en') }))
+      const ex = analysisEx(rec.exId)
+      const r = await requestAnatomyRender({ image: photoHD(), mimeType: 'image/jpeg', aspect: base.width / base.height, exerciseName: l3v(v2.exercise.name, 'en') || (ex ? exLabel(ex, 'en') : ''), view: v2.view, muscles: { primary: nm('primary'), secondary: nm('secondary'), stabilizer: nm('stabilizer') } })
+      onAiImage(r.dataUrl)
+      if (typeof r.remaining === 'number') onAiLeft?.(r.remaining)
     } catch (e) { setNote(errText(e)) } finally { setBusy('') }
   }
   const runRender = async () => {
@@ -523,6 +631,12 @@ function FormV2Panel({ rec, base, aiImage, onAiImage }: { rec: AnalysisRecord; b
         </div>
         {left !== null && <Badge tone={left > 0 ? 'violet' : 'bad'}>{t('v2Left', { n: left })}</Badge>}
       </div>
+      <Button className="mt-3 w-full" size="lg" data-testid="vc-run" disabled={!!busy} onClick={runAll}>
+        {busy === 'vc1' || busy === 'vc2'
+          ? <><span className="h-4 w-4 animate-spin rounded-full border-2 border-black/30 border-t-black" /> {t(busy === 'vc1' ? 'vcStep1' : 'vcStep2')}</>
+          : <><Sparkles size={16} /> {t('vcRun')}</>}
+      </Button>
+      <p className="mt-1 px-1 text-[11px] leading-snug text-dim">{t('vcRunSub')}</p>
       <p className="mt-3 flex gap-1.5 rounded-xl border border-cyan/20 bg-cyan/[0.05] px-3 py-2 text-[11.5px] leading-snug text-frost/85" data-testid="v2-consent">
         <ShieldCheck size={14} className="mt-[1px] shrink-0 text-cyan" /> <span>{t('v2Consent')}</span>
       </p>
@@ -675,6 +789,7 @@ function FormCheck({ initialEx }: { initialEx: string }) {
   const [scanHit, setScanHit] = useState(false)
   const [current, setCurrent] = useState<{ id: string; base: HTMLCanvasElement; guesses: Guess[]; mask: RawMask | null } | null>(null)
   const [aiImage, setAiImage] = useState<string | null>(null)
+  const [aiLeft, setAiLeft] = useState<number | null>(null)
   const [view, setView] = useState<AnalysisRecord | null>(null)
   const [previewUrl, setPreviewUrl] = useState('')
   const input = useRef<HTMLInputElement>(null)
@@ -870,8 +985,8 @@ function FormCheck({ initialEx }: { initialEx: string }) {
 
       {rec && current && (
         <div id="result" className="mt-6 scroll-mt-24">
-          <ResultView key={rec.id} rec={rec} src={current.base} mask={current.mask} guesses={current.guesses} onChangeEx={changeEx} aiImage={aiImage} />
-          <FormV2Panel rec={rec} base={current.base} aiImage={aiImage} onAiImage={setAiImage} />
+          <ResultView key={rec.id} rec={rec} src={current.base} mask={current.mask} guesses={current.guesses} onChangeEx={changeEx} aiImage={aiImage} aiLeft={aiLeft} />
+          <FormV2Panel rec={rec} base={current.base} aiImage={aiImage} onAiImage={setAiImage} onAiLeft={setAiLeft} />
           {busy === 'ai' && <p className="mt-3 text-[12.5px] text-muted">{t('aiRunning')}</p>}
           {aiNote && <p className="mt-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-[12px] text-muted" data-testid="ai-note">{aiNote}</p>}
           {rec.raw && (

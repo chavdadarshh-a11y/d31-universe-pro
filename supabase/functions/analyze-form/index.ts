@@ -10,7 +10,7 @@
  */
 import { admin, json, corsHeaders, PLAN_ANALYSES, requireUser } from "../_shared/http.ts";
 import { AiNotConfigured, geminiRaw } from "../_shared/gemini.ts";
-import { ANALYSIS_SCHEMA, approxBytes, buildAnalyzePrompt, LANGS3, MAX_IMAGE_BYTES, sanitizeAnalysis, stripDataUrl, VISION_MODEL_DEFAULT } from "../_shared/formV2.ts";
+import { ANALYSIS_SCHEMA, approxBytes, buildAnalyzePrompt, LANGS3, MAX_IMAGE_BYTES, sanitizeAnalysis, stripDataUrl, VISION_MODEL_DEFAULT, VISION_MODEL_FALLBACKS } from "../_shared/formV2.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -41,12 +41,24 @@ Deno.serve(async (req) => {
     const used = count ?? 0;
     if (used >= limit) return json({ error: "Monthly limit reached (" + limit + " on " + plan + ").", code: "limit", remaining: 0, limit }, 402);
 
-    const model = Deno.env.get("GEMINI_VISION_MODEL") || VISION_MODEL_DEFAULT;
     const prompt = buildAnalyzePrompt({ angles, lang, exerciseHint: body.exerciseHint, view: body.view });
-    const res = await geminiRaw(model, {
-      contents: [{ role: "user", parts: [{ inlineData: { mimeType, data: image } }, { text: prompt }] }],
-      generationConfig: { temperature: 0.3, maxOutputTokens: 8192, responseMimeType: "application/json", responseSchema: ANALYSIS_SCHEMA },
-    });
+    const models = [...new Set([(Deno.env.get("GEMINI_VISION_MODEL") ?? "").trim() || VISION_MODEL_DEFAULT, ...VISION_MODEL_FALLBACKS])];
+    let res: Awaited<ReturnType<typeof geminiRaw>> | null = null
+    let model = models[0]
+    for (const m of models) {
+      model = m
+      try {
+        res = await geminiRaw(m, {
+          contents: [{ role: "user", parts: [{ inlineData: { mimeType, data: image } }, { text: prompt }] }],
+          generationConfig: { temperature: 0.3, maxOutputTokens: 16384, responseMimeType: "application/json", responseSchema: ANALYSIS_SCHEMA },
+        }, 60000);
+        break
+      } catch (e) {
+        console.error("[analyze-form] model " + m + ": " + (e as Error).message)
+        if (!/\(404\)|not found|not supported/i.test((e as Error).message) || m === models[models.length - 1]) throw e
+      }
+    }
+    if (!res) throw new Error("AI request failed.")
     const text = (res.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? "").join("").trim();
     let parsed: unknown;
     try { parsed = JSON.parse(text); } catch { return json({ error: "The AI returned an unreadable answer. Try a clearer, well-lit photo.", code: "bad_json" }, 502); }

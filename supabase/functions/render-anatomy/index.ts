@@ -5,11 +5,11 @@
  * Quota: PLAN_POSTERS per month (pricing.json → anatomyPosters; PROPOSAL Free 1 / Pro 5 / Gold 15 / Platinum 40).
  *
  * Deploy:  supabase functions deploy render-anatomy
- * Optional: supabase secrets set GEMINI_IMAGE_MODEL=gemini-3.1-flash-lite-image
+ * Optional: supabase secrets set GEMINI_IMAGE_MODEL=gemini-3.1-flash-image   (fallbacks: IMAGE_MODEL_FALLBACKS on 404)
  */
 import { admin, json, corsHeaders, PLAN_POSTERS, requireUser } from "../_shared/http.ts";
 import { AiNotConfigured, geminiRaw } from "../_shared/gemini.ts";
-import { approxBytes, buildAnatomyPrompt, IMAGE_MODEL_DEFAULT, MAX_IMAGE_BYTES, MUSCLE_IDS, stripDataUrl, stripPct, type RenderMuscle } from "../_shared/formV2.ts";
+import { approxBytes, buildAnatomyPrompt, IMAGE_MODEL_DEFAULT, IMAGE_MODEL_FALLBACKS, MAX_IMAGE_BYTES, MUSCLE_IDS, stripDataUrl, stripPct, type RenderMuscle } from "../_shared/formV2.ts";
 
 const IDS = new Set<string>(MUSCLE_IDS);
 
@@ -19,7 +19,7 @@ Deno.serve(async (req) => {
   try {
     const user = await requireUser(req);
     if (!user) return json({ error: "Please sign in to create the AI muscle illustration.", code: "auth" }, 401);
-    const body = (await req.json().catch(() => null)) as { image?: string; mimeType?: string; exerciseName?: string; view?: string; muscles?: Record<string, RenderMuscle[]> } | null;
+    const body = (await req.json().catch(() => null)) as { image?: string; mimeType?: string; aspect?: number; exerciseName?: string; view?: string; muscles?: Record<string, RenderMuscle[]> } | null;
     if (!body) return json({ error: "Send JSON." }, 400);
     const image = stripDataUrl(body.image);
     const mimeType = /^image\/(jpeg|png|webp)$/.test(body.mimeType ?? "") ? body.mimeType! : "image/jpeg";
@@ -39,12 +39,38 @@ Deno.serve(async (req) => {
     const used = count ?? 0;
     if (used >= limit) return json({ error: "AI illustration limit reached (" + limit + "/month on " + plan + ").", code: "limit", remaining: 0, limit }, 402);
 
-    const model = Deno.env.get("GEMINI_IMAGE_MODEL") || IMAGE_MODEL_DEFAULT;
     const prompt = buildAnatomyPrompt({ exerciseName: stripPct(String(body.exerciseName ?? "").slice(0, 80)), view: String(body.view ?? "").slice(0, 20), muscles });
-    const res = await geminiRaw(model, {
-      contents: [{ role: "user", parts: [{ inlineData: { mimeType, data: image } }, { text: prompt }] }],
-      generationConfig: { responseModalities: ["TEXT", "IMAGE"], temperature: 0.6 },
-    }, 90000);
+    // keep the photo's own shape: nearest aspect ratio the image model supports
+    const ar = Number(body.aspect) > 0.2 && Number(body.aspect) < 5 ? Number(body.aspect) : 0
+    const RATIOS: [string, number][] = [["1:1", 1], ["2:3", 2 / 3], ["3:2", 1.5], ["3:4", 0.75], ["4:3", 4 / 3], ["4:5", 0.8], ["5:4", 1.25], ["9:16", 9 / 16], ["16:9", 16 / 9]];
+    const aspectRatio = ar ? RATIOS.reduce((b, r) => (Math.abs(Math.log(r[1] / ar)) < Math.abs(Math.log(b[1] / ar)) ? r : b))[0] : undefined
+    const models = [...new Set([(Deno.env.get("GEMINI_IMAGE_MODEL") ?? "").trim() || IMAGE_MODEL_DEFAULT, ...IMAGE_MODEL_FALLBACKS])];
+    let res: Awaited<ReturnType<typeof geminiRaw>> | null = null
+    let model = models[0]
+    let lastErr: (Error & { status?: number }) | null = null
+    for (const m of models) {
+      model = m
+      const cfg = (withImg: boolean) => ({ responseModalities: ["TEXT", "IMAGE"], temperature: 0.5, ...(withImg ? { imageConfig: { ...(aspectRatio ? { aspectRatio } : {}), imageSize: "2K" } } : {}) })
+      try {
+        try {
+          res = await geminiRaw(m, { contents: [{ role: "user", parts: [{ inlineData: { mimeType, data: image } }, { text: prompt }] }], generationConfig: cfg(true) }, 110000);
+        } catch (e) {
+          // an older image model may not accept imageConfig / 2K → same model once without it
+          if (!/\(400\)/.test((e as Error).message)) throw e
+          res = await geminiRaw(m, { contents: [{ role: "user", parts: [{ inlineData: { mimeType, data: image } }, { text: prompt }] }], generationConfig: cfg(false) }, 110000);
+        }
+        break
+      } catch (e) {
+        lastErr = e as Error & { status?: number }
+        console.error("[render-anatomy] model " + m + ": " + lastErr.message)
+        // a missing / unsupported model id or a per-model quota (429) moves on to the next model; timeouts etc. stop here
+        if (!/\((404|400|429)\)|not found|not supported|quota/i.test(lastErr.message)) throw lastErr
+      }
+    }
+    if (!res) {
+      if (lastErr && /\(429\)|quota/i.test(lastErr.message)) return json({ error: "AI image quota is not available on the Gemini key right now.", code: "ai_quota" }, 429);
+      throw lastErr ?? new Error("AI request failed.");
+    }
     const img = (res.candidates?.[0]?.content?.parts ?? []).find((p) => p.inlineData?.data)?.inlineData;
     // nothing drawn → nothing counted (the row is only written on success)
     if (!img?.data) return json({ error: "The AI could not draw this photo. Try a clearer full-body photo.", code: "no_image" }, 422);

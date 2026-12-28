@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-11-29T16:24:24.125Z",
+ "generatedAt": "2026-12-28T21:06:37.075Z",
  "source": {
   "rootId": "1JpV8qaI29rtwQ-aINWhRQ7R6-fkMp5md",
   "via": "public-folder-view"
@@ -193,12 +193,6 @@
       "lang": "hi"
      },
      {
-      "id": "1BGEKIo43Yx4uJ2Zq2ge-exGtKxOgiK8H",
-      "name": "Elite_Core_Biomechanics (1).pdf",
-      "mime": "application/pdf",
-      "lang": "hi"
-     },
-     {
       "id": "12_Cy3emrFxX9wHvXELC0PF4nZ4iNH9LR",
       "name": "Elite_Core_Biomechanics.pdf",
       "mime": "application/pdf",
@@ -217,7 +211,7 @@
       "lang": "hi"
      },
      {
-      "id": "1_yXLuoSIJY9zh_YBSKRW6hJwdqHNf98j",
+      "id": "1BNoZUEiD2ipDfcgfHm4yyj7igflPrDMe",
       "name": "Hybrid_Strength_Mastery.pdf",
       "mime": "application/pdf",
       "lang": "hi"
@@ -337,22 +331,13 @@
     "Duplicate hidden: \"The_Architecture_of_Tension.pdf\" appears twice in PDF/en",
     "Duplicate hidden: \"The_Biomechanical_Blueprint.pdf\" appears twice in PDF/en",
     "Duplicate hidden: \"The_Tension_Bridge.pdf\" appears twice in PDF/en",
-    "Duplicate hidden: \"Dragon_Flag_Biomechanics.pdf\" appears twice in PDF/hi",
-    "Duplicate hidden: \"Elite_Core_Biomechanics (1).pdf\" appears twice in PDF/hi",
-    "Duplicate hidden: \"Elite_Core_Biomechanics.pdf\" appears twice in PDF/hi",
-    "Duplicate hidden: \"Hybrid_Core_Crusher.pdf\" appears twice in PDF/hi",
-    "Duplicate hidden: \"Hybrid_Pullover_Biomechanics.pdf\" appears twice in PDF/hi",
-    "Duplicate hidden: \"Hybrid_Strength_Mastery.pdf\" appears twice in PDF/hi",
-    "Duplicate hidden: \"Kinetic_Core_Blueprint.pdf\" appears twice in PDF/hi",
-    "Duplicate hidden: \"Mastering_Integrated_Strength.pdf\" appears twice in PDF/hi",
     "Duplicate hidden: \"Advanced_Core_Biomechanics.pdf\" appears twice in PDF/gu",
     "Duplicate hidden: \"Advanced_Core_Blueprint.pdf\" appears twice in PDF/gu",
     "Duplicate hidden: \"Biomechanical_Core_Blueprint.pdf\" appears twice in PDF/gu",
     "Duplicate hidden: \"Biomechanical_Masterclass.pdf\" appears twice in PDF/gu",
     "Duplicate hidden: \"Biomechanics_Blueprint.pdf\" appears twice in PDF/gu",
     "Duplicate hidden: \"Single-Leg_Bridge_Press_Biomechanics.pdf\" appears twice in PDF/gu",
-    "Duplicate hidden: \"The_Biomechanics_Blueprint.pdf\" appears twice in PDF/gu",
-    "Looks like a copy: \"Elite_Core_Biomechanics.pdf\" vs \"Elite_Core_Biomechanics (1).pdf\""
+    "Duplicate hidden: \"The_Biomechanics_Blueprint.pdf\" appears twice in PDF/gu"
    ],
    "empty": false
   },

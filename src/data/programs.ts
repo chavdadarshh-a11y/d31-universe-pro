@@ -76,9 +76,9 @@ export const PROGRAMS: Program[] = [
     ],
   },
   {
-    id: 'mobility-15', name: 'Daily Mobility 15', kind: 'mobility', level: 'beginner', weeks: 4, daysPerWeek: 7, plan: 'free', media: 'shoot/072',
+    id: 'mobility-15', name: 'Daily Mobility 5', kind: 'mobility', level: 'beginner', weeks: 4, daysPerWeek: 7, plan: 'free', media: 'shoot/072',
     goal: ['mobility'], equipment: ['none'],
-    description: 'Fifteen minutes to undo sitting: hips, spine, hamstrings and quads.',
+    description: 'Five minutes to undo sitting: hips, spine, hamstrings and quads.',
     days: [
       { name: 'Flow', items: [r('cat-cow', 2, '8–10', 20), r('worlds-greatest-stretch', 2, '4–6 / side', 20), h('deep-squat-hold', 3, '30–60 s', 20), h('couch-stretch', 2, '30–60 s / side', 15)] },
     ],

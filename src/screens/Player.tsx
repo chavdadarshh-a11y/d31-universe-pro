@@ -423,7 +423,7 @@ const ExerciseBlock = memo(function ExerciseBlock({ i, a, record, hold, onPatch,
         )}
         <div className="min-w-0 flex-1">
           <button onClick={onInfo} className="block max-w-full truncate text-left text-[16px] font-bold leading-tight text-frost">{exName(ex, lang)}</button>
-          {it && (it.target || it.sets) && (
+          {it && (it.target || (timed ? !!it.secs : !!it.reps)) && (
             <div className="mt-0.5 text-[11.5px] text-muted"><span className="text-gold/80">{t('suggested')}</span> · {it.sets} × {it.target ?? (timed ? `${it.secs}s` : it.reps)} · {t('restLbl')} {it.rest}s</div>
           )}
           {last && <div className="mt-0.5 flex items-center gap-1 font-mono text-[11px] text-cyan/90"><History size={11} /> {t('lastTime')}: {last.text}</div>}

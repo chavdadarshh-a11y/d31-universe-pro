@@ -1,13 +1,30 @@
 import { useEffect, useRef, useState } from 'react'
-import { Send, Sparkles, CalendarClock } from 'lucide-react'
+import { Send, Sparkles, CalendarClock, Flag } from 'lucide-react'
+import { env } from '../lib/env'
 import { useApp } from '../store/app'
 import { useT } from '../i18n'
 import { Badge, Button, Header, Label } from '../components/ui'
 import { isLive } from '../lib/env'
-import { spend, useLimit } from '../lib/limits'
+import { canSpend, spend, useLimit } from '../lib/limits'
 import { LimitHit } from '../components/LimitHit'
 import { exOf, exName } from '../data/exercises'
 import { askCoach, buildLogSummary, COACH_CTX_KEY, NEXT_HEADERS, profileLine, suggestNext, type CoachMsg, type CoachReply } from '../lib/ai/coach'
+
+/** Google Play generative-AI policy: every AI reply can be reported. Opens an email to the app's support address with the reply text; nothing is sent by the app itself. */
+function ReportReply({ text }: { text: string }) {
+  const showToast = useApp((s) => s.showToast)
+  const body = `Please review this AI Coach reply:\n\n${text.slice(0, 1500)}`
+  return (
+    <a
+      href={`mailto:${env.supportEmail}?subject=${encodeURIComponent('Report AI Coach reply')}&body=${encodeURIComponent(body)}`}
+      data-testid="coach-report"
+      onClick={() => showToast('Thanks, reported')}
+      className="mt-1 inline-flex items-center gap-1 px-1 text-[11px] text-dim hover:text-muted"
+    >
+      <Flag size={11} /> Report
+    </a>
+  )
+}
 
 const NEXT_I18N = { FOCUS: 'h_FOCUS', SESSION: 'h_SESSION', PROGRESSION: 'h_PROGRESSION', WHY: 'h_WHY', CONFIDENCE: 'h_CONFIDENCE' } as const
 
@@ -46,22 +63,22 @@ export default function Coach() {
   const send = async () => {
     const q = text.trim()
     if (!q || busy || !canAi) return
-    if (!(await spend('coach'))) { setQHit(true); return } // daily Coach-question limit (config/limits.ts)
+    if (!canSpend('coach')) { setQHit(true); return } // daily Coach-question limit (config/limits.ts) — checked here, spent only after a successful reply
     const list: CoachMsg[] = [...msgs, { role: 'user', text: q }]
     setMsgs(list); setText(''); setErr(null); setBusy('chat')
     try {
       const r = handle(await askCoach(list, s.lang, context()))
-      if (r) setMsgs([...list, { role: 'coach', text: r.reply }])
+      if (r) { setMsgs([...list, { role: 'coach', text: r.reply }]); void spend('coach') }
     } catch (e) { setErr(e instanceof Error ? e.message : String(e)) } finally { setBusy('') }
   }
 
   const plan = async () => {
     if (busy || !canAi || !log) return
-    if (!(await spend('coach'))) { setQHit(true); return }
+    if (!canSpend('coach')) { setQHit(true); return }
     setErr(null); setBusy('next'); setNext(null)
     try {
       const r = handle(await suggestNext(log, s.lang, profileLine(s.profile), text.trim() || undefined))
-      if (r) setNext(r)
+      if (r) { setNext(r); void spend('coach') }
     } catch (e) { setErr(e instanceof Error ? e.message : String(e)) } finally { setBusy('') }
   }
 
@@ -95,6 +112,7 @@ export default function Coach() {
                 <p className="mt-1 whitespace-pre-line text-[14px] leading-relaxed text-frost/95">{next.sections![h]!.replace(/^\s*[-*]\s*/gm, '• ').replace(/\*\*/g, '')}</p>
               </div>
             )) : <div className="card whitespace-pre-line p-3 text-[14px] leading-relaxed">{next.reply}</div>}
+            <ReportReply text={next.reply} />
           </div>
         )}
       </section>
@@ -103,8 +121,11 @@ export default function Coach() {
         {checkCtx && <p className="mb-2 rounded-xl border border-cyan/20 bg-cyan/[0.05] px-3 py-2 text-[12px] text-cyan" data-testid="coach-ctx">{t('coachFromCheck')}</p>}
         <div className="space-y-2" data-testid="coach-msgs">
           {msgs.map((m, i) => (
-            <div key={i} className={`max-w-[88%] whitespace-pre-line rounded-2xl px-3 py-2 text-[14px] leading-relaxed ${m.role === 'user' ? 'ml-auto border border-gold/30 bg-gold/10 text-frost' : 'card text-frost/95'}`}>
-              {m.text.replace(/\*\*/g, '')}
+            <div key={i} className={`max-w-[88%] ${m.role === 'user' ? 'ml-auto' : ''}`}>
+              <div className={`whitespace-pre-line rounded-2xl px-3 py-2 text-[14px] leading-relaxed ${m.role === 'user' ? 'border border-gold/30 bg-gold/10 text-frost' : 'card text-frost/95'}`}>
+                {m.text.replace(/\*\*/g, '')}
+              </div>
+              {m.role === 'coach' && <ReportReply text={m.text} />}
             </div>
           ))}
           {busy === 'chat' && <p className="text-[12.5px] text-muted">{t('coachThinking')}</p>}

@@ -43,7 +43,7 @@ function docs(biz: string, email: string): Record<string, { title: string; body:
         ['Storage & security', 'Signed-in data is stored with Supabase (row-level security: only you can read your rows). Progress photos are kept in a private storage bucket.'],
         ['Site use (analytics)', 'We record basic site-use data so the owner can see how many people opened the app and which pages they used: a random visitor id stored on your device, the page opened, the time, the referrer, the device type (phone, tablet or computer), the language, and, if you are signed in, your account id and email. Anonymous visitors are not identified by name — only counts. This is not used for advertising. You can use the app without an account.'],
         ['Your rights', `You can export a JSON backup from Settings → Privacy & data, and delete your account and all its data yourself from Settings → Delete account (at the bottom of Settings) (cloud accounts are deleted on our server too). To exercise any right, ${contact}. We respond within 30 days.`],
-        ['Children', 'D31 is not intended for children under 13. Users aged 13–17 should use the app with a parent or guardian’s consent.'],
+        ['Children', 'D31 is only for adults aged 18 and over. It is not intended for anyone under 18.'],
         ['Changes', 'If we change this policy we will update the date above and notify you in the app.'],
       ],
     },

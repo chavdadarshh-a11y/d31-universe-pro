@@ -2,7 +2,7 @@
 export const en54 = {
   memberSoon: 'Opens with membership — coming soon. Tap to join the waitlist.',
   memberSoonShort: 'Coming soon · join waitlist',
-  whereDataGuest: 'On this phone. Sign in to also sync workouts and your plan to your D31 account. Photos or videos you send for an AI check, and AI coach messages, are processed only to give the answer. We count page visits anonymously.',
+  whereDataGuest: 'On this phone. Sign in to also sync workouts and your plan to your D31 account. Photos or videos you send for an AI check, and AI coach messages, are processed only to give the answer. We count page visits with a random visitor id; if you are signed in, your account id and email are included.',
   whereDataSynced: 'On this phone and synced to your D31 account. Photos or videos you send for an AI check, and AI coach messages, are processed only to give the answer. Page visits are counted with your account.',
   refGuest: 'Sign in to get your personal invite link.',
   refPlain: 'Share your link. Friends who sign up with it are counted here under your name. Invite rewards start when memberships open — they will be shown here first.',
@@ -42,7 +42,7 @@ type K = keyof typeof en54
 export const hi54: Record<K, string> = {
   memberSoon: 'मेंबरशिप के साथ खुलेगा — जल्द आ रहा है. वेटलिस्ट जॉइन करने के लिए टैप करें.',
   memberSoonShort: 'जल्द आ रहा है · वेटलिस्ट जॉइन करें',
-  whereDataGuest: 'इसी फ़ोन पर. साइन इन करने पर वर्कआउट और प्लान आपके D31 अकाउंट में भी सिंक होते हैं. AI चेक के लिए भेजी फ़ोटो/वीडियो और AI कोच के मैसेज सिर्फ़ जवाब देने के लिए प्रोसेस होते हैं. पेज विज़िट गुमनाम रूप से गिनी जाती हैं.',
+  whereDataGuest: 'इसी फ़ोन पर. साइन इन करने पर वर्कआउट और प्लान आपके D31 अकाउंट में भी सिंक होते हैं. AI चेक के लिए भेजी फ़ोटो/वीडियो और AI कोच के मैसेज सिर्फ़ जवाब देने के लिए प्रोसेस होते हैं. पेज विज़िट एक रैंडम विज़िटर आईडी से गिनी जाती हैं; साइन इन होने पर आपका अकाउंट आईडी और ईमेल भी शामिल होता है.',
   whereDataSynced: 'इसी फ़ोन पर और आपके D31 अकाउंट में सिंक. AI चेक के लिए भेजी फ़ोटो/वीडियो और AI कोच के मैसेज सिर्फ़ जवाब देने के लिए प्रोसेस होते हैं. पेज विज़िट आपके अकाउंट के साथ गिनी जाती हैं.',
   refGuest: 'अपना पर्सनल इनवाइट लिंक पाने के लिए साइन इन करें.',
   refPlain: 'अपना लिंक शेयर करें. जो दोस्त इससे साइन अप करेंगे, वे यहाँ आपके नाम से गिने जाएँगे. इनवाइट रिवॉर्ड मेंबरशिप खुलने पर शुरू होंगे — सबसे पहले यहीं दिखेंगे.',
@@ -81,7 +81,7 @@ export const hi54: Record<K, string> = {
 export const gu54: Record<K, string> = {
   memberSoon: 'મેમ્બરશિપ સાથે ખુલશે — જલદી આવે છે. વેટલિસ્ટમાં જોડાવા ટૅપ કરો.',
   memberSoonShort: 'જલદી આવે છે · વેટલિસ્ટમાં જોડાઓ',
-  whereDataGuest: 'આ જ ફોન પર. સાઇન ઇન કરો તો વર્કઆઉટ અને પ્લાન તમારા D31 એકાઉન્ટમાં પણ સિંક થાય છે. AI ચેક માટે મોકલેલા ફોટો/વીડિયો અને AI કોચના મેસેજ ફક્ત જવાબ આપવા માટે પ્રોસેસ થાય છે. પેજ વિઝિટ અનામી રીતે ગણાય છે.',
+  whereDataGuest: 'આ જ ફોન પર. સાઇન ઇન કરો તો વર્કઆઉટ અને પ્લાન તમારા D31 એકાઉન્ટમાં પણ સિંક થાય છે. AI ચેક માટે મોકલેલા ફોટો/વીડિયો અને AI કોચના મેસેજ ફક્ત જવાબ આપવા માટે પ્રોસેસ થાય છે. પેજ વિઝિટ એક રેન્ડમ વિઝિટર આઈડીથી ગણાય છે; સાઇન ઇન હો તો તમારું એકાઉન્ટ આઈડી અને ઈમેલ પણ સામેલ હોય છે.',
   whereDataSynced: 'આ જ ફોન પર અને તમારા D31 એકાઉન્ટમાં સિંક. AI ચેક માટે મોકલેલા ફોટો/વીડિયો અને AI કોચના મેસેજ ફક્ત જવાબ આપવા માટે પ્રોસેસ થાય છે. પેજ વિઝિટ તમારા એકાઉન્ટ સાથે ગણાય છે.',
   refGuest: 'તમારી પર્સનલ ઇન્વાઇટ લિંક મેળવવા સાઇન ઇન કરો.',
   refPlain: 'તમારી લિંક શેર કરો. જે મિત્રો તેનાથી સાઇન અપ કરશે તે અહીં તમારા નામે ગણાશે. ઇન્વાઇટ રિવૉર્ડ મેમ્બરશિપ ખૂલે ત્યારે શરૂ થશે — સૌથી પહેલા અહીં જ દેખાશે.',

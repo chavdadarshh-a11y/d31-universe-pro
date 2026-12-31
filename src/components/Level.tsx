@@ -131,6 +131,7 @@ export function Hexagon({ levels, size = 240 }: { levels: Record<Pillar, number>
 /** Progress → Records top card / Library → Skill Paths top card. */
 export function UpgradeGateCard({ variant = 'gate' }: { variant?: 'gate' | 'paths' }) {
   const t = useT()
+  const lang = useApp((s) => s.lang)
   const lv = useLevel()
   return (
     <Card data-testid={variant === 'paths' ? 'levels-card' : 'upgrade-gate'} onClick={() => navigate('/level')} className="mb-3 p-3">
@@ -142,7 +143,7 @@ export function UpgradeGateCard({ variant = 'gate' }: { variant?: 'gate' | 'path
         </div>
         <ChevronRight size={17} className="text-gold" />
       </div>
-      {variant === 'gate' && lv.next.length > 0 && <div className="mt-3"><GateBars list={lv.next} /></div>}
+      {variant === 'gate' && lv.next.length > 0 && <div className="mt-3"><GateBars list={lv.next.filter((x, i, all) => all.findIndex((y) => gateLabel(y.gate, t, lang) === gateLabel(x.gate, t, lang)) === i)} /></div>}
     </Card>
   )
 }

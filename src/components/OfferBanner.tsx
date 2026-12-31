@@ -57,7 +57,11 @@ export function FoundingCard({ compact = false }: { compact?: boolean }) {
   )
 }
 
+/** Home banner switch: plans are "Coming soon", so the founding-offer banner stays hidden on Home. */
+export const SHOW_HOME_OFFER = false
+
 export function OfferBanner() {
+  if (!SHOW_HOME_OFFER) return null
   const claimed = useFoundingCount()
   const left = spotsLeft(claimed)
   const plan = useApp((s) => s.membership.plan)

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { LevelDetail } from './screens/LevelDetail'
 import { Beam } from './components/Beam'
 import { useUnlocks } from './lib/unlocks'
@@ -47,6 +47,32 @@ import { useReminders } from './lib/reminders'
 import { mountGoatCounter, trackPageView } from './lib/analytics'
 import { ClipViewer, GradDefs } from './components/hud'
 import { EndWorkoutSheet, SessionClock } from './components/EndWorkout'
+
+/**
+ * Lazy screens are separate JS files. Offline, a screen that was never opened can't download its file and React
+ * would unmount the whole app (blank page). This boundary keeps the header/bottom navigation and shows a short
+ * message instead. Changing route resets it.
+ */
+class ScreenBoundary extends Component<{ resetKey: string; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+  static getDerivedStateFromError() { return { failed: true } }
+  componentDidUpdate(prev: { resetKey: string }) {
+    if (prev.resetKey !== this.props.resetKey && this.state.failed) this.setState({ failed: false })
+  }
+  render() {
+    if (!this.state.failed) return this.props.children
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false
+    return (
+      <div className="glass-panel mt-6 p-5 text-center" data-testid="screen-load-failed" role="alert">
+        <p className="text-[15px] font-semibold text-frost">{offline ? 'You are offline' : 'This screen could not load'}</p>
+        <p className="mt-1.5 text-[13px] leading-snug text-muted">
+          {offline ? 'This screen has not been saved on this phone yet. Connect to the internet and try again, or use the menu below.' : 'Check your connection and try again, or use the menu below.'}
+        </p>
+        <button type="button" onClick={() => window.location.reload()} className="mt-4 rounded-xl border border-gold/45 px-4 py-2 text-[13px] font-bold text-gold">Try again</button>
+      </div>
+    )
+  }
+}
 
 const Analyze = lazy(() => import('./screens/Analyze'))
 const VideoMoments = lazy(() => import('./screens/VideoMoments'))
@@ -183,7 +209,7 @@ export default function App() {
       else if (a === 'builder') screen = <Builder editId={b} />
       else if (a === 'run') screen = <RunScreen />
       else if (a === 'game') screen = b ? <GamePlay id={b} /> : <GameHub />
-      else if (a === 'aura') screen = <Suspense fallback={<div className="h-64 w-full animate-pulse rounded-[22px] border border-white/10 bg-white/[0.04]" />}><Aura id={b} /></Suspense>
+      else if (a === 'aura') screen = <ScreenBoundary resetKey={window.location.hash}><Suspense fallback={<div className="h-64 w-full animate-pulse rounded-[22px] border border-white/10 bg-white/[0.04]" />}><Aura id={b} /></Suspense></ScreenBoundary>
       else screen = <Train />
       break
     case 'player': screen = <Player />; showNav = false; break
@@ -196,7 +222,7 @@ export default function App() {
         </div>
       )
       const page = a === 'moments' ? <VideoMoments /> : a === 'ask' ? <AskImage /> : a === 'search' ? <MediaSearch /> : a === 'coach' ? <Coach /> : <Analyze />
-      screen = <Suspense fallback={fallback}>{page}</Suspense>
+      screen = <ScreenBoundary resetKey={window.location.hash}><Suspense fallback={fallback}>{page}</Suspense></ScreenBoundary>
       break
     }
     case 'library': screen = a ? <ExerciseDetail id={a} /> : <Library />; break

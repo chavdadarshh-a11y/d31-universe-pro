@@ -18,10 +18,15 @@ import { SearchBox } from '../components/SearchBox'
 import { SplitWorkoutCard } from '../components/SplitWorkoutCard'
 import { navigate } from '../lib/router'
 import { gifBlurred, libLocked } from '../config/library'
+import EXJSON from '../data/analysis/exercises.json'
 import { matchSplit } from '../lib/splitWorkouts'
 import type { Category, Equipment, Exercise, MuscleId } from '../types'
 
 const MUSCLES: MuscleId[] = ['chest', 'shoulders', 'biceps', 'triceps', 'forearms', 'abs', 'obliques', 'traps', 'lats', 'upper_back', 'lower_back', 'glutes', 'quads', 'hamstrings', 'adductors', 'calves', 'rear_delts']
+/** Extra names people type for an exercise (src/data/analysis/exercises.json → aliases), keyed by exercise id. */
+const ALIASES = (EXJSON as unknown as { aliases: Record<string, string[] | string> }).aliases ?? {}
+const aliasesOf = (id: string): string[] => { const a = ALIASES[id]; return !a ? [] : Array.isArray(a) ? a : [a] }
+
 const CATS: Category[] = ['calisthenics', 'strength', 'mobility', 'cardio']
 const EQUIP: Equipment[] = ['none', 'dumbbell', 'barbell', 'bar', 'bench', 'kettlebell', 'cable']
 
@@ -70,7 +75,7 @@ export function Library() {
     () =>
       allExercises().filter(
         (e) =>
-          (!ql || [e.name, e.nameHi, e.nameGu, e.summary, ...e.primary.map((m) => t(`m_${m}`))].some((x) => x.toLowerCase().includes(ql))) &&
+          (!ql || [e.name, e.nameHi, e.nameGu, ...e.primary.map((m) => t(`m_${m}`)), ...e.secondary.map((m) => t(`m_${m}`)), ...aliasesOf(e.id)].some((x) => !!x && x.toLowerCase().includes(ql))) &&
           (!cat || e.category === cat) &&
           (!muscle || e.primary.includes(muscle) || e.secondary.includes(muscle)) &&
           (!equip || e.equipment.includes(equip)) &&

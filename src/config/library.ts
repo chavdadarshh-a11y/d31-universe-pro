@@ -17,6 +17,6 @@ export const LIBRARY_OPEN: Category[] = ['calisthenics']
  * and cannot be opened full size. Driven by each exercise's own category (src/data), so syncs never change it.
  * Add a category here (or empty the rule) to un-blur.
  */
-export const LIBRARY_CLEAR_GIF: Category[] = ['calisthenics']
+export const LIBRARY_CLEAR_GIF: Category[] = ['calisthenics', 'strength', 'cardio']
 export const gifBlurred = (e: Exercise) => !!e.clip && !e.custom && !LIBRARY_CLEAR_GIF.includes(e.category)
 export const libLocked = (e: Exercise) => !VIEW_ALL_OPEN && !e.custom && !LIBRARY_OPEN.includes(e.category)

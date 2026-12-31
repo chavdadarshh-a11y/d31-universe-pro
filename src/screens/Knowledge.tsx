@@ -212,10 +212,11 @@ function PdfCover({ f, locked, onClick }: { f: KFile; locked?: boolean; onClick?
 function FileRow({ f, icon, onOpen, type, post, ukey, locked, onLocked, gif }: { f: KFile; icon: React.ReactNode; onOpen: () => void; type: DlType; post: number; ukey?: string; locked?: boolean; onLocked?: () => void; gif?: boolean }) {
   const t = useT()
   const bought = useUnlocked(ukey)
+  const [thumbBad, setThumbBad] = useState(false) // Drive thumbnail failed → hide the preview, keep the row
   return (
     <Card className="overflow-hidden" data-testid={locked ? 'k-file-locked' : 'k-file'}>
     {type === 'pdf' && <PdfCover f={f} locked={locked} onClick={locked ? onLocked : onOpen} />}
-    {gif && <KPreview id={f.id} locked={locked} label={f.lang ? LANG_LABEL[f.lang] : undefined} onClick={locked ? onLocked : onOpen} className="!rounded-none !border-0 !border-b" />}
+    {gif && !thumbBad && <KPreview onPosterError={() => { if (navigator.onLine) setThumbBad(true) }} id={f.id} locked={locked} label={f.lang ? LANG_LABEL[f.lang] : undefined} onClick={locked ? onLocked : onOpen} className="!rounded-none !border-0 !border-b" />}
     <div className="flex items-center gap-3 p-3">
       <button onClick={locked ? onLocked : onOpen} className="flex min-w-0 flex-1 items-center gap-3 text-left">
         <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl border ${locked ? 'border-gold/35 bg-gold/[0.08] text-gold' : 'border-cyan/25 bg-cyan/[0.07] text-cyan'}`}>{locked ? <Lock size={18} /> : icon}</span>
@@ -432,6 +433,11 @@ export function KnowledgePost({ id }: { id: string }) {
   useEffect(() => { void useDownloads.getState().refresh() }, [])
   const [photo, setPhoto] = useState<number | null>(null)
   const seenAi = useSeesBlurredPhotos()
+  // photos whose image failed to load (e.g. deleted from Drive) are hidden instead of showing a broken-image icon
+  const [badPhotos, setBadPhotos] = useState<Record<string, true>>({})
+  const [badVideos, setBadVideos] = useState<Record<string, true>>({})
+  const videoThumbFailed = (id: string) => { if (navigator.onLine) setBadVideos((b) => (b[id] ? b : { ...b, [id]: true })) }
+  const photoFailed = (id: string) => { if (navigator.onLine) setBadPhotos((b) => (b[id] ? b : { ...b, [id]: true })) }
   /** AI-blurred photos (config/postBlur.ts) don't open full size for users; the owner opens everything. */
   const openPhoto = (id: string, i: number) => { if (seenAi || !postPhotoBlurred(id)) setPhoto(i) }
   const p = data?.posts.find((x) => String(x.number) === id || x.id === id) ?? data?.posts.find((x) => x.number === IG_LEGACY_ALIAS[id])
@@ -539,13 +545,13 @@ export function KnowledgePost({ id }: { id: string }) {
                 </button>
               ))}
             </div>
-            {vids.files.length > 0 && (
+            {vids.files.some((f) => !badVideos[f.id]) && (
               <div data-testid="k-gif-strip">
                 <div className="mb-1.5 flex items-center gap-1.5 px-0.5 font-mono text-[10.5px] font-bold uppercase tracking-[0.18em] text-cyan"><PlayCircle size={13} /> {t('kGifStrip')}</div>
                 <div className="no-scrollbar -mx-4 flex snap-x gap-2 overflow-x-auto px-4">
-                  {vids.files.map((f) => (
+                  {vids.files.map((f) => badVideos[f.id] ? null : (
                     <div key={f.id} className="w-[78%] shrink-0 snap-start">
-                      <KPreview id={f.id} locked={gate('video', f, vids.used).locked} label={LANG_LABEL[f.lang ?? vids.used]} onClick={() => tapVideo(f)} />
+                      <KPreview onPosterError={() => videoThumbFailed(f.id)} id={f.id} locked={gate('video', f, vids.used).locked} label={LANG_LABEL[f.lang ?? vids.used]} onClick={() => tapVideo(f)} />
                       <div className="mt-1 truncate px-0.5 text-[12px] font-semibold text-frost/90">{fileTitle(f.name)}</div>
                     </div>
                   ))}
@@ -561,9 +567,9 @@ export function KnowledgePost({ id }: { id: string }) {
             </Card>
             {p.photos.length > 0 && (
               <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
-                {p.photos.slice(0, 8).map((f, i) => (
+                {p.photos.slice(0, 8).map((f, i) => badPhotos[f.id] ? null : (
                   <button key={f.id} onClick={() => openPhoto(f.id, i)} className="dark-zone relative h-28 w-24 shrink-0 overflow-hidden rounded-xl border border-white/10">
-                    <PostImg fileId={f.id} seen={seenAi} tag={false} src={kImg(f.id, 300)} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover" />
+                    <PostImg fileId={f.id} seen={seenAi} tag={false} src={kImg(f.id, 300)} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => photoFailed(f.id)} className="h-full w-full object-cover" />
                   </button>
                 ))}
               </div>
@@ -594,9 +600,9 @@ export function KnowledgePost({ id }: { id: string }) {
 
         {tab === 'photos' && (p.photos.length ? (
           <div className="columns-2 gap-2 [&>*]:mb-2" data-testid="k-photos">
-            {p.photos.map((f, i) => (
+            {p.photos.map((f, i) => badPhotos[f.id] ? null : (
               <button key={f.id} onClick={() => openPhoto(f.id, i)} className="dark-zone relative block w-full overflow-hidden rounded-xl border border-white/10">
-                <PostImg fileId={f.id} seen={seenAi} src={kImg(f.id, 500)} alt={fileTitle(f.name)} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="w-full object-cover" />
+                <PostImg fileId={f.id} seen={seenAi} src={kImg(f.id, 500)} alt={fileTitle(f.name)} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => photoFailed(f.id)} className="w-full object-cover" />
               </button>
             ))}
           </div>

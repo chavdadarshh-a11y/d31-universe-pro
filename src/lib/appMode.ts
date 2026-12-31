@@ -4,7 +4,7 @@
  * still work after sign-in. The website (browser tab or installed web PWA) is unchanged.
  *
  * Detection, evaluated once at startup:
- *  1. document.referrer starts with android-app://com.d31universe.pro (TWA launch), or
+ *  1. document.referrer starts with android-app://com.d31universe.pro or android-app://com.d31universe.app (TWA launch), or
  *  2. ?src=twa / ?utm_source=twa in the URL (TWA start_url carries it; also accepted in the hash query)
  *  → sets sessionStorage + localStorage flags.
  *  3. sessionStorage flag (same app session, e.g. after a reload).
@@ -16,6 +16,8 @@
 import { PRICES_ON } from '../config/prices'
 
 export const TWA_PACKAGE = 'com.d31universe.pro'
+/** Play packages whose TWA launch referrer means "inside the Android app" (old + new listing). */
+export const TWA_PACKAGES = [TWA_PACKAGE, 'com.d31universe.app']
 const KEY = 'd31-app-store-mode'
 
 function param(name: string): string | null {
@@ -37,7 +39,7 @@ function detect(): boolean {
       return false
     }
     const ref = document.referrer || ''
-    if (ref.startsWith(`android-app://${TWA_PACKAGE}`) || src === 'twa') {
+    if (TWA_PACKAGES.some((p) => ref.startsWith(`android-app://${p}`)) || src === 'twa') {
       sessionStorage.setItem(KEY, '1'); localStorage.setItem(KEY, '1')
       return true
     }

@@ -73,6 +73,9 @@ export const FOUNDING = {
 export const LAUNCH_SPOTS = FOUNDING.cap
 
 const referral = (pricing as { referral?: { rewardInr: number; maxPerMember: number } }).referral
+/** Free Platinum referral offer (tiers, progress and share-message promise). Turn on only when rewards are actually granted. */
+export const SHOW_REFERRAL_PLATINUM_OFFER = false
+
 export const REFERRAL = {
   rewardInr: referral?.rewardInr ?? 25,
   maxPerMember: referral?.maxPerMember ?? 5,

@@ -451,7 +451,7 @@ export const EXERCISES: Exercise[] = [
   },
   {
     id: 'jump-rope', name: 'Jump Rope', nameHi: 'रस्सी कूद', nameGu: 'દોરડા કૂદ',
-    category: 'cardio', equipment: ['none'], level: 1, layer: 'EXPRESSION', tracking: 'time',
+    category: 'cardio', equipment: ['rope'], level: 1, layer: 'EXPRESSION', tracking: 'time',
     primary: ['calves'], secondary: ['quads', 'shoulders', 'forearms'],
     summary: 'Simple cardio that builds footwork, timing and calf endurance.',
     steps: ['Hold handles at hip height, elbows close.', 'Turn the rope with your wrists, not arms.', 'Hop 2–3 cm off the floor on the balls of your feet.', 'Keep a steady rhythm and breathe.'],
@@ -461,7 +461,7 @@ export const EXERCISES: Exercise[] = [
   },
   {
     id: 'battle-ropes', name: 'Battle Ropes', nameHi: 'बैटल रोप्स', nameGu: 'બેટલ રોપ્સ',
-    category: 'cardio', equipment: ['none'], level: 1, layer: 'EXPRESSION', tracking: 'time',
+    category: 'cardio', equipment: ['rope'], level: 1, layer: 'EXPRESSION', tracking: 'time',
     primary: ['shoulders'], secondary: ['abs', 'lats', 'forearms', 'quads'],
     summary: 'Wave heavy ropes in a steady rhythm for high-effort cardio and shoulder endurance.',
     steps: ['Stand in a short athletic stance, one rope end in each hand.', 'Keep the core tight and the knees soft.', 'Drive the arms up and down (or alternately) so the ropes make even waves.', 'Breathe and hold the rhythm for the work interval.'],

@@ -31,7 +31,8 @@ import { matchExercises, mentionedExercise, parseQuery, resolveExercise, type Gr
 import { hudData, renderFeedPoster, renderPoster, sharePoster, svgToImage, ROLE_LEVEL, type Hud } from '../lib/poster'
 import { anglesForAi, exportFileName, hudWithV2, l3v, loadsFromV2, rolesFromV2, type ExportFormat } from '../lib/formV2Core'
 import { FormV2Error, requestAnatomyRender, requestFormV2 } from '../lib/formV2'
-import { composeVisual } from '../lib/visualCoach'
+import { composeVisual, type FallbackAnatomy } from '../lib/visualCoach'
+import { BiomechanicsBreakdown } from '../components/BiomechanicsBreakdown'
 import { sanitizeAnalysis, type FormV2Analysis, type RoleV2 } from '../../supabase/functions/_shared/formV2.ts'
 import type { Fine, Role } from '../lib/muscleAnatomy'
 
@@ -202,6 +203,7 @@ function ResultView({ rec, src, mask, onChangeEx, guesses, aiImage, aiLeft }: { 
   const [mode, setMode] = useState<Mode>(rec.mode ?? setup.mode)
   useEffect(() => setMode(rec.mode ?? exerciseSetup(rec.exId).mode), [rec.exId, rec.mode])
   const [posterMsg, setPosterMsg] = useState('')
+  const [vcCanvas, setVcCanvas] = useState<HTMLCanvasElement | null>(null)
   const [gravity, setGravity] = useState(true)
   const bodyMapRef = useRef<HTMLDivElement>(null)
   const roleKinds = useMemo(() => ROLE_ORDER.filter((r) => Object.values(roles).includes(r)), [roles])
@@ -379,12 +381,21 @@ function ResultView({ rec, src, mask, onChangeEx, guesses, aiImage, aiLeft }: { 
         </div>
       )}
 
-      {rec.v2 && rec.v2.mechanics ? (
+      {rec.v2 && (
         <>
-          <VisualCoachView v2={rec.v2} base={hdImg} aiImage={aiImage ?? null} pose={pose} title={l3v(rec.v2.exercise.name, 'en') || name} fileId={rec.id} />
-          <VisualAnalysisCard v2={rec.v2} left={aiLeft ?? null} />
+          <VisualCoachView
+            v2={rec.v2}
+            base={hdImg}
+            aiImage={aiImage ?? null}
+            pose={pose}
+            fallback={{ drawn: anatomy.drawn, mask: maskS, occluders: anatomy.occluders, hairZone: anatomy.hairZone, clothBottom: anatomy.clothBottom, srcW: hdImg?.width, srcH: hdImg?.height }}
+            title={l3v(rec.v2.exercise.name, 'en') || name}
+            fileId={rec.id}
+            onCanvas={setVcCanvas}
+          />
+          <BiomechanicsBreakdown v2={rec.v2} left={aiLeft ?? null} composite={vcCanvas} fileId={rec.id} />
         </>
-      ) : rec.v2 && <FormV2Card v2={rec.v2} />}
+      )}
       {aiImage && !rec.v2?.mechanics && (
         <div className="card overflow-hidden p-0" data-testid="v2-ai-image">
           <div className="relative">
@@ -415,7 +426,7 @@ const V2_STATUS: Record<FormV2Analysis['form']['status'], { key: 'v2Good' | 'v2N
 const CONF_KEY = { low: 'v2ConfLow', medium: 'v2ConfMedium', high: 'v2ConfHigh' } as const
 
 /** v2 structured AI verdict: ✅ appreciation, ⚠️ warnings + exact fix, estimated load per muscle (never a measured %). */
-function FormV2Card({ v2 }: { v2: FormV2Analysis }) {
+export function FormV2Card({ v2 }: { v2: FormV2Analysis }) {
   const t = useT()
   const lang = useApp((s) => s.lang)
   const st = V2_STATUS[v2.form.status]
@@ -468,7 +479,7 @@ function FormV2Card({ v2 }: { v2: FormV2Analysis }) {
 
 /** Visual Exercise Coach composite (Gem-style): AI-painted muscle photo (or the original photo) + app-drawn title, cyan
  *  alignment lines, leader-line callouts, FORM CUE, legend and the D31 emblem. Save / Download HD exports this canvas. */
-function VisualCoachView({ v2, base, aiImage, pose, title, fileId }: { v2: FormV2Analysis; base: HTMLCanvasElement | HTMLImageElement | null; aiImage: string | null; pose: Pose | null; title: string; fileId: string }) {
+function VisualCoachView({ v2, base, aiImage, pose, fallback, title, fileId, onCanvas }: { v2: FormV2Analysis; base: HTMLCanvasElement | HTMLImageElement | null; aiImage: string | null; pose: Pose | null; fallback?: FallbackAnatomy | null; title: string; fileId: string; onCanvas?: (c: HTMLCanvasElement | null) => void }) {
   const t = useT()
   const box = useRef<HTMLDivElement>(null)
   const [cv, setCv] = useState<HTMLCanvasElement | null>(null)
@@ -478,13 +489,15 @@ function VisualCoachView({ v2, base, aiImage, pose, title, fileId }: { v2: FormV
     ;(async () => {
       await loadWatermark().catch(() => null)
       try { await (document as unknown as { fonts?: { load: (f: string) => Promise<unknown> } }).fonts?.load('700 40px Oswald') } catch { /* system font */ }
-      const src = aiImage ? await loadImg(aiImage).catch(() => null) : base
+      const aiLoaded = aiImage ? await loadImg(aiImage).catch(() => null) : null
+      const src = aiLoaded ?? base
       if (stop || !src) return
-      const c = composeVisual(src as HTMLCanvasElement, { title, v2, pose, name: (id) => fineName(id as Fine, 'en') })
+      const c = composeVisual(src as HTMLCanvasElement, { title, v2, pose, name: (id) => fineName(id as Fine, 'en'), aiPainted: !!aiLoaded, fallback })
       c.className = 'block w-full'
       c.setAttribute('data-testid', 'vc-canvas')
       box.current?.replaceChildren(c)
       setCv(c)
+      onCanvas?.(c)
       ;(window as unknown as { __d31Visual?: string }).__d31Visual = c.toDataURL('image/jpeg', 0.92)
     })()
     return () => { stop = true }
@@ -498,7 +511,7 @@ function VisualCoachView({ v2, base, aiImage, pose, title, fileId }: { v2: FormV
       <div ref={box} className="bg-[#05070b]" />
       <div className="px-3 py-2.5">
         <Button className="w-full" variant="outline" data-testid="vc-save" disabled={!cv} onClick={saveHd}><Save size={15} /> {t('vcSave')}</Button>
-        <p className="mt-1.5 text-center text-[11px] leading-snug text-dim">{aiImage ? t('vcAiPaint') : t('vcOriginal')}</p>
+        <p className="mt-1.5 text-center text-[11px] leading-snug text-dim">{aiImage ? t('vcAiPaint') : t('bdFallbackPaint')}</p>
       </div>
       {msg && <p className="px-3 pb-2 text-[11.5px] text-ok">{msg}</p>}
     </div>
@@ -506,7 +519,7 @@ function VisualCoachView({ v2, base, aiImage, pose, title, fileId }: { v2: FormV
 }
 
 /** Exact D31.UNIVERSE VISUAL ANALYSIS card (Darshan's Gem layout). Confidence is only High / Medium / Low — never a %. */
-function VisualAnalysisCard({ v2, left }: { v2: FormV2Analysis; left: number | null }) {
+export function VisualAnalysisCard({ v2, left }: { v2: FormV2Analysis; left: number | null }) {
   const t = useT()
   const lang = useApp((s) => s.lang)
   if (!v2.person_visible) return <div className="card p-3.5 text-[13px] text-gold" data-testid="vc-card">{t('v2NoPerson')}</div>

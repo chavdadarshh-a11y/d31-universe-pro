@@ -47,6 +47,16 @@ export type FormV2Analysis = {
   label_points?: { id: MuscleIdV2; x: number; y: number }[]
   /** the athlete's head box (0–1000) so labels never cover the face */
   head_box?: { x0: number; y0: number; x1: number; y1: number }
+  /** Optional multi-section biomechanics breakdown (backward-compatible; older clients ignore it). */
+  breakdown?: BiomechanicsBreakdown
+}
+export type BiomechanicsBreakdown = {
+  summary: L3
+  anchor_point: L3
+  force_vector: L3
+  stability_cue: L3
+  programming: { strength: L3; hypertrophy: L3; endurance: L3 }
+  progression: { easier: L3; harder: L3 }
 }
 
 const L3_SCHEMA = { type: 'OBJECT', properties: { en: { type: 'STRING' }, hi: { type: 'STRING' }, gu: { type: 'STRING' } }, required: ['en', 'hi', 'gu'] }
@@ -87,6 +97,17 @@ export const ANALYSIS_SCHEMA = {
     form_cue_short: { type: 'STRING' },
     label_points: { type: 'ARRAY', items: { type: 'OBJECT', properties: { id: { type: 'STRING', enum: [...MUSCLE_IDS] }, x: { type: 'INTEGER' }, y: { type: 'INTEGER' } }, required: ['id', 'x', 'y'] } },
     head_box: { type: 'OBJECT', properties: { x0: { type: 'INTEGER' }, y0: { type: 'INTEGER' }, x1: { type: 'INTEGER' }, y1: { type: 'INTEGER' } }, required: ['x0', 'y0', 'x1', 'y1'] },
+    breakdown: {
+      type: 'OBJECT',
+      properties: {
+        summary: L3_SCHEMA,
+        anchor_point: L3_SCHEMA,
+        force_vector: L3_SCHEMA,
+        stability_cue: L3_SCHEMA,
+        programming: { type: 'OBJECT', properties: { strength: L3_SCHEMA, hypertrophy: L3_SCHEMA, endurance: L3_SCHEMA }, required: ['strength', 'hypertrophy', 'endurance'] },
+        progression: { type: 'OBJECT', properties: { easier: L3_SCHEMA, harder: L3_SCHEMA }, required: ['easier', 'harder'] },
+      },
+    },
   },
   required: ['person_visible', 'exercise', 'view', 'muscles', 'form', 'movement_path_cue', 'coaching_summary', 'movement_phase_label', 'mechanics', 'okay', 'next_step', 'verdict', 'form_cue_short', 'label_points', 'head_box'],
 }
@@ -114,6 +135,7 @@ export function buildAnalyzePrompt(o: { angles?: Record<string, number>; lang: s
     "14. form_cue_short = ONE English cue in UPPERCASE, 3-7 words, letters, spaces and & only (e.g. 'KEEP HIPS SQUARE & SOFT KNEE'). It is printed on the photo, so make it the most useful cue.",
     '15. label_points = for every muscle you listed that is VISIBLE in this photo, the point on the CENTRE of that muscle on the body surface where a label line should touch it. x and y are integers 0-1000 (x from the left edge, y from the top edge of the image). Be precise: the point must sit on that muscle of the athlete, not on the background or equipment. Omit muscles that are hidden.',
     "16. head_box = the athlete's head bounding box, integers 0-1000 (x0,y0 top-left; x1,y1 bottom-right). If not visible, use 0,0,0,0.",
+    '17. breakdown (optional biomechanics poster data, EN/HI/GU): summary = 1 crisp biomechanics headline; anchor_point = grip/stance/base of support mechanics; force_vector = exact drive direction (e.g. drive elbows toward hips); stability_cue = core/pelvis/spine tension cue to stop energy leaks; programming = sets x reps for strength (1-5 reps), hypertrophy (8-12 reps), endurance (15+ reps); progression = easier scaling and harder variation.',
     o.exerciseHint ? '17. The user says the exercise is: ' + String(o.exerciseHint).slice(0, 80) + ' (verify against the photo; if it clearly differs, trust the photo).' : '',
     o.view ? 'Camera view estimate from the app: ' + String(o.view).slice(0, 20) + '.' : '',
     "Preferred display language is '" + o.lang + "' but fill all three.",
@@ -198,6 +220,22 @@ function visualExtras(raw: AnyObj, muscles: Record<RoleV2, MuscleLoad[]>, person
   }
   const hb = obj(raw.head_box)
   if (raw.head_box && clampK(hb.x1) > clampK(hb.x0) && clampK(hb.y1) > clampK(hb.y0)) out.head_box = { x0: clampK(hb.x0), y0: clampK(hb.y0), x1: clampK(hb.x1), y1: clampK(hb.y1) }
+  if (raw.breakdown && typeof raw.breakdown === 'object') {
+    const bd = obj(raw.breakdown)
+    const pr = obj(bd.programming)
+    const pg = obj(bd.progression)
+    const hasAny = l3If(bd.summary) || l3If(bd.anchor_point) || l3If(bd.force_vector) || l3If(bd.stability_cue) || l3If(pr.strength) || l3If(pg.easier)
+    if (hasAny) {
+      out.breakdown = {
+        summary: cleanL3(bd.summary),
+        anchor_point: cleanL3(bd.anchor_point),
+        force_vector: cleanL3(bd.force_vector),
+        stability_cue: cleanL3(bd.stability_cue),
+        programming: { strength: cleanL3(pr.strength), hypertrophy: cleanL3(pr.hypertrophy), endurance: cleanL3(pr.endurance) },
+        progression: { easier: cleanL3(pg.easier), harder: cleanL3(pg.harder) },
+      }
+    }
+  }
   return out
 }
 

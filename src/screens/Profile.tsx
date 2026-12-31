@@ -78,7 +78,7 @@ export function Profile() {
         <div className="mt-4 grid grid-cols-3 gap-2 text-center">
           <div className="rounded-xl border border-white/[0.07] py-2"><div className="readout text-[18px] font-bold">{s.sessions.length}</div><div className="text-[11px] text-muted">{t('workoutsLbl')}</div></div>
           <div className="rounded-xl border border-white/[0.07] py-2"><div className="readout text-[18px] font-bold">{totalSets}</div><div className="text-[11px] text-muted">{t('sets')}</div></div>
-          <div className="rounded-xl border border-white/[0.07] py-2"><div className="readout text-[18px] font-bold">{(s.onboarded || s.user) && s.profile.weightKg && !s.profile.bodyUnset?.includes('weightKg') ? u.wTxt(s.profile.weightKg) : '—'}</div><div className="text-[11px] text-muted">{t('weight')}</div></div>
+          <div className="rounded-xl border border-white/[0.07] py-2"><div className="readout text-[18px] font-bold">{(s.onboarded || s.user) && s.profile.weightKg && !s.profile.bodyUnset?.includes('weightKg') ? u.wTxt(s.profile.weightKg) : '—'}</div><div className="text-[11px] text-muted">{t('weight').replace(/\s*\([^)]*\)\s*$/, '')} ({u.w})</div></div>
         </div>
         {!s.user && (
           <div className="mt-4 grid grid-cols-2 gap-2">

@@ -13,7 +13,7 @@ import { spend, useLimit } from '../lib/limits'
 import { LimitHit } from '../components/LimitHit'
 import { COACH_CTX_KEY } from '../lib/ai/coach'
 import { fmtDate, speak, uid } from '../lib/util'
-import { detectPhoto, drawPose, getLandmarker, maskToPng, pngToMask, RepCounter, type RawMask, type RepKind } from '../lib/pose'
+import { detectPhoto, drawPose, getLandmarker, isWasmAbort, maskToPng, pngToMask, RepCounter, type RawMask, type RepKind } from '../lib/pose'
 import { cloud } from '../lib/cloud'
 import type { AnalysisRecord, Lang, MuscleId, WorkoutSession } from '../types'
 import {
@@ -106,6 +106,39 @@ function AiCards({ sections, raw }: { sections: Record<string, string>; raw: str
       )}
     </div>
   )
+}
+
+/**
+ * Decode a photo already downscaled (long side ≤ 2048) so a 12–48 MP phone JPEG never sits in memory at full size.
+ * Falls back to the plain <img> decode when createImageBitmap / resize options are unavailable.
+ */
+async function loadPhotoSafe(file: File, url: string): Promise<HTMLImageElement | HTMLCanvasElement> {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const probe = await createImageBitmap(file, { imageOrientation: 'from-image' })
+      const long = Math.max(probe.width, probe.height)
+      if (long <= 2048) {
+        const c = document.createElement('canvas'); c.width = probe.width; c.height = probe.height
+        c.getContext('2d')!.drawImage(probe, 0, 0); probe.close()
+        return c
+      }
+      const k = 2048 / long
+      const w = Math.round(probe.width * k), h = Math.round(probe.height * k)
+      probe.close()
+      let bmp: ImageBitmap
+      try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image', resizeWidth: w, resizeHeight: h, resizeQuality: 'high' }) }
+      catch { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }) }
+      const c = document.createElement('canvas'); c.width = w; c.height = h
+      const x = c.getContext('2d')!; x.imageSmoothingQuality = 'high'
+      x.drawImage(bmp, 0, 0, w, h); bmp.close()
+      return c
+    } catch { /* fall back */ }
+  }
+  return loadImg(url)
+}
+
+function safeThumb(...args: Parameters<typeof makeThumb>): string {
+  try { return makeThumb(...args) } catch { try { return toCanvas(args[0], 200).toDataURL('image/jpeg', 0.7) } catch { return '' } }
 }
 
 /** Draw a media file (image, or the current frame of a video element) onto a canvas, long side ≤ max. */
@@ -872,17 +905,17 @@ function FormCheck({ initialEx }: { initialEx: string }) {
     setCurrent(null)
     setAiImage(null)
     try {
-      let srcEl: HTMLImageElement | HTMLVideoElement
+      let srcEl: HTMLImageElement | HTMLVideoElement | HTMLCanvasElement
       if (isVideo) {
         const v = video.current!
         if (v.readyState < 2) await new Promise((r) => v.addEventListener('loadeddata', r, { once: true }))
         if (v.currentTime === 0) { v.currentTime = Math.min(0.5, (v.duration || 1) / 2); await new Promise((r) => v.addEventListener('seeked', r, { once: true })) }
         v.pause()
         srcEl = v
-      } else srcEl = await loadImg(previewUrl)
+      } else srcEl = isVideo ? await loadImg(previewUrl) : await loadPhotoSafe(media, previewUrl)
       const base = toCanvas(srcEl, 1080)
-      // display / poster at the photo's own resolution (detection runs on the 1080 px copy; landmarks are normalised)
-      const full = toCanvas(srcEl, 4096)
+      // display / poster capped at 2048 px (a 12–48 MP phone photo decoded at 4096 px can exhaust memory on phones)
+      const full = toCanvas(srcEl, 2048)
       const det = await detectPhoto(base)
       const raw = det.lm
       const lm = raw?.map((p) => [+p.x.toFixed(4), +p.y.toFixed(4), +(Math.min(p.visibility ?? 0, p.presence ?? 1)).toFixed(3), +(p.z ?? 0).toFixed(4)])
@@ -896,7 +929,7 @@ function FormCheck({ initialEx }: { initialEx: string }) {
         id, date: new Date().toISOString(), exId: chosen || undefined, prompt, sections: {}, raw: '', kind: 'ondevice',
         photo: photoC.toDataURL('image/jpeg', 0.86), lm: pose.ok ? lm : undefined, poseFound: pose.ok, detected: !exId && !!chosen,
         mask: pose.ok && det.mask ? maskToPng(det.mask) : undefined, grip: exId ? grip : undefined, imgHash: det.hash,
-        thumb: makeThumb(base, pose.ok ? lm : undefined, chosen || undefined, mode, s.lang, det.mask, exId ? grip : undefined), thumbColor: true,
+        thumb: safeThumb(base, pose.ok ? lm : undefined, chosen || undefined, mode, s.lang, det.mask, exId ? grip : undefined), thumbColor: true,
       }
       s.addAnalysis(record)
       setCurrent({ id, base: full, guesses, mask: det.mask })
@@ -923,7 +956,9 @@ function FormCheck({ initialEx }: { initialEx: string }) {
         }
       } else if (!isLive) setAiNote(t('aiNotConnected'))
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e))
+      // never show raw engine text such as "Aborted(). Build with -sASSERTIONS for more info."
+      const raw = e instanceof Error ? e.message : String(e)
+      setErr(isWasmAbort(e) || /Aborted|RuntimeError|wasm/i.test(raw) ? t('poseEngineFail') : raw)
     } finally {
       setBusy('')
     }

@@ -53,7 +53,7 @@ export function SectionHead({ title, action }: { title: string; action?: ReactNo
 
 export function Header({ title, back, right, sub }: { title: string; back?: boolean | string; right?: ReactNode; sub?: string }) {
   return (
-    <header className="sticky top-0 z-30 -mx-4 mb-3 flex items-center gap-2 bg-[#04060c]/72 px-4 pb-3 pt-[calc(env(safe-area-inset-top)+12px)] backdrop-blur-xl">
+    <header className="sticky top-0 z-30 -mx-4 mb-3 flex items-center gap-2 bg-[#04060c]/95 px-4 pb-3 pt-[calc(env(safe-area-inset-top)+12px)] backdrop-blur-xl">
       {back && (
         <button aria-label="Back" onClick={() => (typeof back === 'string' ? (window.location.hash = back) : goBack())} className="-ml-2 grid h-9 w-9 place-items-center rounded-xl border border-white/[0.07] text-muted hover:bg-white/5 hover:text-frost">
           <ChevronLeft size={20} />

@@ -145,7 +145,7 @@ export function BiomechanicsBreakdown({ v2, left, composite, fileId }: { v2: For
   ]
 
   return (
-    <div className="card overflow-hidden p-4" data-testid="vc-card">
+    <div className="card overflow-hidden p-4 scroll-mt-24" data-testid="vc-card">
       {/* Header */}
       <div className="flex items-center gap-2">
         <span className="h-px flex-1 bg-cyan/30" />
@@ -343,7 +343,7 @@ export function BiomechanicsBreakdown({ v2, left, composite, fileId }: { v2: For
 
       {/* Verdict */}
       {verdict && (
-        <div className="mt-3 rounded-2xl border border-gold/40 bg-gold/[0.08] p-3.5" data-testid="bd-verdict">
+        <div className="mt-3 scroll-mt-24 scroll-mb-32 rounded-2xl border border-gold/40 bg-gold/[0.08] p-3.5" data-testid="bd-verdict">
           <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-gold">{t('vcVerdict')}</div>
           <p className="mt-1 text-[13.5px] font-semibold leading-snug text-white">{verdict}</p>
         </div>

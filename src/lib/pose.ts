@@ -15,6 +15,35 @@ const variant = (mode: 'IMAGE' | 'VIDEO') => (mode === 'IMAGE' ? 'full' : 'lite'
 
 const cache: Partial<Record<'IMAGE' | 'VIDEO', Promise<PL>>> = {}
 
+/** Drop a landmarker whose WASM runtime aborted (an aborted Emscripten module stays unusable). The next call lazily creates a fresh one. */
+export function resetLandmarker(mode?: 'IMAGE' | 'VIDEO') {
+  for (const m of mode ? [mode] : (['IMAGE', 'VIDEO'] as const)) {
+    const p = cache[m]
+    delete cache[m]
+    p?.then((pl) => { try { pl.close() } catch { /* already dead */ } }).catch(() => {})
+  }
+}
+
+/** true for Emscripten/WASM aborts and other runtime failures that leave the module unusable */
+export function isWasmAbort(e: unknown): boolean {
+  const msg = e instanceof Error ? e.message : String(e ?? '')
+  return /Aborted\(|abort\(|RuntimeError|memory access out of bounds|out of memory|table index is out of bounds|unreachable/i.test(msg) || (typeof WebAssembly !== 'undefined' && e instanceof WebAssembly.RuntimeError)
+}
+
+/** Long side cap for anything handed to on-device ML (pose + person mask). */
+export const ML_MAX_SIDE = 1280
+
+function fitCanvas(src: HTMLCanvasElement, max: number): HTMLCanvasElement {
+  const k = Math.min(1, max / Math.max(src.width, src.height, 1))
+  if (k >= 1) return src
+  const c = document.createElement('canvas')
+  c.width = Math.max(1, Math.round(src.width * k)); c.height = Math.max(1, Math.round(src.height * k))
+  const x = c.getContext('2d')!
+  x.imageSmoothingQuality = 'high'
+  x.drawImage(src, 0, 0, c.width, c.height)
+  return c
+}
+
 export function getLandmarker(mode: 'IMAGE' | 'VIDEO'): Promise<PL> {
   if (!cache[mode]) {
     cache[mode] = (async () => {
@@ -68,17 +97,44 @@ export function pixelHash(c: HTMLCanvasElement): string {
 const photoCache = new Map<string, { lm: Pt[] | null; mask: RawMask | null }>()
 let detectChain: Promise<unknown> = Promise.resolve()
 
-export async function detectPhoto(base: HTMLCanvasElement): Promise<{ lm: Pt[] | null; mask: RawMask | null; hash: string }> {
-  const hash = pixelHash(base)
-  const hit = photoCache.get(hash)
+export type PhotoDetection = { lm: Pt[] | null; mask: RawMask | null; hash: string; failed?: boolean }
+
+/**
+ * Never throws: if the pose / mask model fails or its WASM runtime aborts, returns failed=true with no landmarks,
+ * so the Analyze flow can continue (server AI still runs). Input is capped at ML_MAX_SIDE before any ML call.
+ */
+export async function detectPhoto(input: HTMLCanvasElement): Promise<PhotoDetection> {
+  const base = fitCanvas(input, ML_MAX_SIDE)
+  let hash = ''
+  try { hash = pixelHash(base) } catch { hash = '' }
+  const hit = hash ? photoCache.get(hash) : undefined
   if (hit) return { ...hit, hash }
   // one detection at a time — two quick taps can never interleave the photo and mirrored runs
-  const job = detectChain.then(() => detectPhotoNow(base))
+  const job = detectChain.then(() => detectWithRecovery(base))
   detectChain = job.catch(() => {})
   const res = await job
-  photoCache.set(hash, res)
-  if (photoCache.size > 12) photoCache.delete(photoCache.keys().next().value!)
+  if (!res.failed && hash) {
+    photoCache.set(hash, { lm: res.lm, mask: res.mask })
+    if (photoCache.size > 12) photoCache.delete(photoCache.keys().next().value!)
+  }
   return { ...res, hash }
+}
+
+async function detectWithRecovery(base: HTMLCanvasElement): Promise<{ lm: Pt[] | null; mask: RawMask | null; failed?: boolean }> {
+  try {
+    return await detectPhotoNow(base)
+  } catch (e) {
+    console.warn('[pose] on-device detection failed, recreating model:', e instanceof Error ? e.message : String(e))
+    resetLandmarker('IMAGE')
+  }
+  // one retry on a fresh module with a smaller image (lower memory)
+  try {
+    return await detectPhotoNow(fitCanvas(base, 768))
+  } catch (e) {
+    console.warn('[pose] retry failed:', e instanceof Error ? e.message : String(e))
+    resetLandmarker('IMAGE')
+    return { lm: null, mask: null, failed: true }
+  }
 }
 
 async function detectPhotoNow(base: HTMLCanvasElement): Promise<{ lm: Pt[] | null; mask: RawMask | null }> {
@@ -90,7 +146,8 @@ async function detectPhotoNow(base: HTMLCanvasElement): Promise<{ lm: Pt[] | nul
     try { mask = { w: m.width, h: m.height, data: new Float32Array(m.getAsFloat32Array()) } } catch { mask = null }
   }
   r.segmentationMasks?.forEach((x) => x.close())
-  const lm = (r.landmarks[0] as Pt[] | undefined) ?? null
+  let lm: Pt[] | null = null
+  try { lm = (r.landmarks[0] as Pt[] | undefined) ?? null } catch { lm = null }
   let flip: Pt[] | null = null
   try {
     const f = document.createElement('canvas')

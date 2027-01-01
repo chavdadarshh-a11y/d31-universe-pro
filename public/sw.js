@@ -4,8 +4,39 @@ const OFFLINE = 'd31-offline-clips' // Platinum "save offline" clips — never d
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg?v=d31u', './icons/icon-192.png', './icons/icon-512.png', './icons/universe-192.png?v=d31u', './icons/universe-512.png?v=d31u',
   './media/bg/shiva-v2-1440.avif', './media/bg/shiva-v2-2160.avif', './media/bg/shiva-v2-1440.webp', './media/bg/shiva-v2-2160.webp', './media/bg/shiva-live-poster.jpg']
 
+// Lazy screens (Analyze, Coach, Aura, …) and their shared chunks are separate hashed files. Save them too, so a
+// screen that was never opened still opens offline. Best effort: a failure here never blocks the install.
+async function precacheBuildAssets() {
+  try {
+    const cache = await caches.open(VERSION)
+    const idx = await fetch('./index.html', { cache: 'no-cache' })
+    if (!idx.ok) return
+    const html = await idx.clone().text()
+    await cache.put('./index.html', idx)
+    const queue = []
+    const add = (href) => { if (!queue.includes(href)) queue.push(href) }
+    for (const m of html.matchAll(/(?:src|href)="([^"]+\.(?:js|css))"/g)) add(new URL(m[1], self.registration.scope).href)
+    const seen = new Set()
+    while (queue.length) {
+      const href = queue.shift()
+      if (seen.has(href) || new URL(href).origin !== self.location.origin) continue
+      seen.add(href)
+      let res
+      try { res = await fetch(href) } catch { continue }
+      if (!res.ok) continue
+      const copy = res.clone()
+      await cache.put(href, copy)
+      if (!href.endsWith('.js')) continue
+      const text = await res.text()
+      // "./Chunk-xxxx.js" (relative to this file) and "assets/Chunk-xxxx.js" (relative to the app root)
+      for (const m of text.matchAll(/["'`]\.\/([^"'`]+\.(?:js|css))["'`]/g)) add(new URL(m[1], href).href)
+      for (const m of text.matchAll(/["'`]\/?(assets\/[^"'`]+\.(?:js|css))["'`]/g)) add(new URL(m[1], self.registration.scope).href)
+    }
+  } catch { /* best effort */ }
+}
+
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()))
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => precacheBuildAssets()).then(() => self.skipWaiting()))
 })
 
 self.addEventListener('activate', (e) => {

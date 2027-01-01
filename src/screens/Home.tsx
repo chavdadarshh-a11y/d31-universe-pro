@@ -77,7 +77,7 @@ export function Home() {
           <Wordmark className="block text-[15px]" />
           <div className="mt-0.5 flex items-center gap-1.5 font-mono text-[9.5px] uppercase tracking-[0.22em] text-cyan/80">
             <span className="pulse-dot h-1.5 w-1.5 rounded-full bg-lime shadow-[0_0_8px_rgba(163,230,53,0.9)]" />
-            {t('systemOnline')} · {new Date().toLocaleDateString(s.lang === 'en' ? 'en-IN' : `${s.lang}-IN`, { weekday: 'short', day: 'numeric', month: 'short' })}
+            {new Date().toLocaleDateString(s.lang === 'en' ? 'en-IN' : `${s.lang}-IN`, { weekday: 'short', day: 'numeric', month: 'short' })}
           </div>
         </div>
         <button onClick={() => navigate('/membership')}><Badge tone={plan === 'free' ? 'muted' : 'gold'}>{t(`plan_${plan}`)}</Badge></button>
@@ -90,8 +90,7 @@ export function Home() {
           <div className="hero-tape-photo absolute inset-0"><HeroRotator first={program?.media} alt={t('photoOf', { x: program?.name ?? 'D31' })} /></div>
           <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(4,6,12,0.5)_0%,rgba(4,6,12,0)_30%,rgba(4,6,12,0.12)_55%,rgba(4,6,12,0.72)_100%)]" />
           <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(4,6,12,0.5),transparent_55%)]" />
-          <div aria-hidden className="hero-tape-strip"><span>{'D31 // REAL BIOMECHANICS // NO GUESSWORK // '.repeat(4)}</span></div>
-          <div className="absolute left-4 top-4 z-[2]">
+                    <div className="absolute left-4 top-4 z-[2]">
             <div className="font-mono text-[9.5px] font-bold uppercase tracking-[0.28em] text-gold">{t('scanLabel')} · {t('todayWorkout')}</div>
             <h1 className="hero-savage mt-1.5 text-[29px] leading-[1.02] text-white">{t('hello', { n: name })}</h1>
             {/* t341u: inside the hero only 3 things — name + today's workout, the REAL BIOMECHANICS tape, Darshan's photos */}

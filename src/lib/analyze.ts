@@ -34,7 +34,7 @@ export async function runAnalysis(opts: { files: File[]; prompt: string; exercis
       format: opts.format,
       question: opts.question,
       postContent: exercise
-        ? { title: exercise.name, core_skill: exercise.name, layer: exercise.layer, summary: exercise.summary, technique: exercise.steps.join(' '), coaching: exercise.cues.join('; ') }
+        ? { title: exercise.name, core_skill: exercise.name, layer: exercise.layer, summary: exercise.summary, technique: (exercise.steps ?? []).join(' '), coaching: (exercise.cues ?? []).join('; ') }
         : undefined,
     },
   })

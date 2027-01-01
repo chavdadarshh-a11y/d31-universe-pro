@@ -199,7 +199,7 @@ export function Onboarding({ editing = false, onDone, start }: { editing?: boole
         </Step>
       )}
 
-      {step > 0 && (
+      {step > 0 && !(step === 2 && qi < QUIZ.length) && (
         <Button size="lg" className="mt-6 w-full" data-testid="ob-next" onClick={() => { if (step === 2) { saveQuiz(); if (quizMode) { navigate('/home'); return } } if (step < total - 1) setStep(step + 1); else finish() }}>
           {step < total - 1 ? t('continue') : editing ? t('save') : t('obFinish')}
         </Button>

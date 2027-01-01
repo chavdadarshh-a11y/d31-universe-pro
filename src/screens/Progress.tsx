@@ -37,7 +37,7 @@ export function Progress() {
         ].map(([k, v], i) => (
           <div key={k} className="card relative overflow-hidden p-3">
             <span aria-hidden className="absolute inset-x-0 top-0 h-[2px]" style={{ background: ['linear-gradient(90deg,#22d3ee,#a78bfa)', 'linear-gradient(90deg,#a78bfa,#f472d0)', 'linear-gradient(90deg,#fb923c,#f5b942)'][i] }} />
-            <div className="font-display text-[22px] font-bold tabular-nums" style={{ color: ['#67e8f9', '#d8b4fe', '#fdba74'][i] }}>{v}</div>
+            <div className="whitespace-nowrap font-display font-bold tabular-nums" style={{ color: ['#67e8f9', '#d8b4fe', '#fdba74'][i], fontSize: 'clamp(14px, 4.4vw, 22px)' }}>{v}</div>
             <div className="truncate text-[11px] text-muted">{k}</div>
           </div>
         ))}

@@ -9,4 +9,8 @@ export const KNOWLEDGE_TITLE_OVERRIDES: Partial<Record<number, Partial<Record<'e
   525: {
     en: 'Biomechanical Frontiers: Back Lever Physics and Digital Architecture',
   },
+  // #544 (Drive folder 506) — Drive title typo "PRECHECHER" → "PREACHER".
+  544: {
+    en: 'OVERHEAD PREACHER',
+  },
 }

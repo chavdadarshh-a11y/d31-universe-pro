@@ -24,7 +24,7 @@ const lowData = () => {
   return useSettings.getState().reduceData || !!c?.saveData || c?.effectiveType === 'slow-2g' || c?.effectiveType === '2g' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 }
 
-export function KPreview({ id, onClick, locked, label, className = '', bare = false }: { id: string; onClick?: () => void; locked?: boolean; label?: string; className?: string; bare?: boolean }) {
+export function KPreview({ id, onClick, locked, label, className = '', bare = false, onPosterError }: { id: string; onClick?: () => void; locked?: boolean; label?: string; className?: string; bare?: boolean; /** the video's Drive thumbnail failed to load (file deleted / private) */ onPosterError?: () => void }) {
   const t = useT()
   const box = useRef<HTMLDivElement>(null)
   const vid = useRef<HTMLVideoElement>(null)
@@ -75,7 +75,7 @@ export function KPreview({ id, onClick, locked, label, className = '', bare = fa
       onKeyDown={onClick ? (e) => { if (e.key === 'Enter') onClick() } : undefined}
       className={`kgif dark-zone overflow-hidden ${bare ? 'pointer-events-none' : 'relative aspect-video rounded-xl border border-white/10 bg-black'} ${className}`}
     >
-      {!bare && <img src={poster} alt="" loading="lazy" referrerPolicy="no-referrer" className={`absolute inset-0 h-full w-full object-cover ${!src && !still ? 'kgif-pan' : ''} ${playing ? 'opacity-0' : ''} transition-opacity duration-500`} />}
+      {!bare && <img src={poster} alt="" loading="lazy" referrerPolicy="no-referrer" onError={onPosterError} className={`absolute inset-0 h-full w-full object-cover ${!src && !still ? 'kgif-pan' : ''} ${playing ? 'opacity-0' : ''} transition-opacity duration-500`} />}
       {src && (
         <video
           ref={vid} src={src} muted loop playsInline preload="metadata" disablePictureInPicture aria-hidden

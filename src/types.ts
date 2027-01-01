@@ -2,7 +2,7 @@ export type Lang = 'en' | 'hi' | 'gu'
 export type PlanId = 'free' | 'pro' | 'gold' | 'platinum'
 export type Goal = 'muscle' | 'fatloss' | 'strength' | 'skills' | 'mobility'
 export type Level = 'beginner' | 'intermediate' | 'advanced'
-export type Equipment = 'none' | 'dumbbell' | 'barbell' | 'bar' | 'band' | 'bench' | 'kettlebell' | 'cable'
+export type Equipment = 'none' | 'dumbbell' | 'barbell' | 'bar' | 'band' | 'bench' | 'kettlebell' | 'cable' | 'rope'
 export type Category = 'strength' | 'calisthenics' | 'mobility' | 'cardio'
 export type D31Layer = 'RANGE' | 'CONTROL' | 'FORCE' | 'EXPRESSION' | 'IDENTITY'
 /** Hybrid Athlete pillar (separate from the exercise layer). */

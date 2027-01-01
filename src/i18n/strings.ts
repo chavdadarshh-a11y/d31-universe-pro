@@ -24,6 +24,8 @@ import { en62, hi62, gu62 } from './strings62'
 import { en63, hi63, gu63 } from './strings63'
 import { en64, hi64, gu64 } from './strings64'
 import { en65, hi65, gu65 } from './strings65'
+import { en66, hi66, gu66 } from './strings66'
+import { en67, hi67, gu67 } from './strings67'
 /* eslint-disable */
 // D31.UNIVERSE UI strings — English is the source of truth. TypeScript forces
 // Hindi and Gujarati to define every key, so no screen is ever half-translated.
@@ -48,7 +50,7 @@ const en0 = {
   goal_muscle: 'Build muscle', goal_fatloss: 'Lose fat', goal_strength: 'Get stronger', goal_skills: 'Calisthenics skills', goal_mobility: 'Mobility & flexibility',
   level_beginner: 'Beginner', level_intermediate: 'Intermediate', level_advanced: 'Advanced',
   level_beginner_d: 'New or returning after a long break', level_intermediate_d: '6+ months of regular training', level_advanced_d: '2+ years, chasing skills or big numbers',
-  eq_none: 'No equipment', eq_dumbbell: 'Dumbbells', eq_barbell: 'Barbell', eq_bar: 'Pull-up bar', eq_band: 'Bands', eq_bench: 'Bench', eq_kettlebell: 'Kettlebell',
+  eq_none: 'No equipment', eq_dumbbell: 'Dumbbells', eq_barbell: 'Barbell', eq_bar: 'Pull-up bar', eq_band: 'Bands', eq_bench: 'Bench', eq_kettlebell: 'Kettlebell', eq_rope: 'Rope',
   male: 'Male', female: 'Female', age: 'Age', height: 'Height (cm)', weight: 'Weight (kg)', activity: 'Daily activity',
   act_1: 'Mostly sitting', act_2: 'Lightly active', act_3: 'Active', act_4: 'Very active',
   // auth
@@ -146,7 +148,7 @@ const en0 = {
   pauseLbl: 'Pause', resumeLbl: 'Resume', pausedLbl: 'Paused', workoutMenu: 'Workout', minimize: 'Minimise · keep it running', endWorkout: 'End workout', saveFinish: 'Finish & save · {n} sets', endDiscard: 'End & discard', noSetsQ: 'No set is ticked ✓ yet, so there is nothing to save. End this workout without saving?', keepTraining: 'Keep training', staleMsg: 'This workout has been open since {x}. Finish it or end it.', workoutSaved: '✓ Workout saved · {n} sets', tickHint: 'Tick ✓ each set you finish. Only ticked sets are saved.', clipLbl: 'Clip', playClip: 'Play clip', clipSource: 'Darshan’s own training video', timerPaused: 'Timer paused', setsTicked: '{n} sets ticked',
 }
 
-export const en = { ...en0, ...en4, ...en41, ...en42, ...en43, ...en44, ...en45, ...en46, ...en47, ...en48, ...en49, ...en50, ...en51, ...en52, ...en53, ...en54, ...en55, ...en56, ...en57, ...en58, ...en59, ...en60, ...en61, ...en62, ...en63, ...en64, ...en65 }
+export const en = { ...en0, ...en4, ...en41, ...en42, ...en43, ...en44, ...en45, ...en46, ...en47, ...en48, ...en49, ...en50, ...en51, ...en52, ...en53, ...en54, ...en55, ...en56, ...en57, ...en58, ...en59, ...en60, ...en61, ...en62, ...en63, ...en64, ...en65, ...en66, ...en67 }
 export type StringKey = keyof typeof en
 type Dict = Record<StringKey, string>
 type Dict0 = Record<keyof typeof en0, string>
@@ -168,7 +170,7 @@ const hi0: Dict0 = {
   goal_muscle: 'मसल बनाना', goal_fatloss: 'फैट कम करना', goal_strength: 'ताकत बढ़ाना', goal_skills: 'कैलिस्थेनिक्स स्किल्स', goal_mobility: 'मोबिलिटी और फ्लेक्सिबिलिटी',
   level_beginner: 'बिगिनर', level_intermediate: 'इंटरमीडिएट', level_advanced: 'एडवांस्ड',
   level_beginner_d: 'नए हैं या लंबे ब्रेक के बाद लौटे हैं', level_intermediate_d: '6+ महीने से नियमित ट्रेनिंग', level_advanced_d: '2+ साल, स्किल्स या बड़े नंबर के पीछे',
-  eq_none: 'कोई सामान नहीं', eq_dumbbell: 'डम्बल', eq_barbell: 'बारबेल', eq_bar: 'पुल-अप बार', eq_band: 'बैंड', eq_bench: 'बेंच', eq_kettlebell: 'केटलबेल',
+  eq_none: 'कोई सामान नहीं', eq_dumbbell: 'डम्बल', eq_barbell: 'बारबेल', eq_bar: 'पुल-अप बार', eq_band: 'बैंड', eq_bench: 'बेंच', eq_kettlebell: 'केटलबेल', eq_rope: 'रस्सी',
   male: 'पुरुष', female: 'महिला', age: 'उम्र', height: 'लंबाई (सेमी)', weight: 'वज़न (किलो)', activity: 'रोज़ की एक्टिविटी',
   act_1: 'ज़्यादातर बैठे रहते हैं', act_2: 'थोड़ा एक्टिव', act_3: 'एक्टिव', act_4: 'बहुत एक्टिव',
   authTitle: 'सिंक के लिए साइन इन करें', authSub: 'वर्कआउट, एनालिसिस और मेंबरशिप हर डिवाइस पर सेव रहें.',
@@ -269,7 +271,7 @@ const gu0: Dict0 = {
   goal_muscle: 'મસલ બનાવવા', goal_fatloss: 'ફેટ ઘટાડવું', goal_strength: 'તાકાત વધારવી', goal_skills: 'કેલિસ્થેનિક્સ સ્કિલ્સ', goal_mobility: 'મોબિલિટી અને ફ્લેક્સિબિલિટી',
   level_beginner: 'બિગિનર', level_intermediate: 'ઇન્ટરમીડિયેટ', level_advanced: 'એડવાન્સ્ડ',
   level_beginner_d: 'નવા છો અથવા લાંબા બ્રેક પછી પાછા આવ્યા છો', level_intermediate_d: '6+ મહિનાથી નિયમિત ટ્રેનિંગ', level_advanced_d: '2+ વર્ષ, સ્કિલ્સ કે મોટા નંબર પાછળ',
-  eq_none: 'કોઈ સાધન નહીં', eq_dumbbell: 'ડમ્બેલ', eq_barbell: 'બારબેલ', eq_bar: 'પુલ-અપ બાર', eq_band: 'બેન્ડ', eq_bench: 'બેન્ચ', eq_kettlebell: 'કેટલબેલ',
+  eq_none: 'કોઈ સાધન નહીં', eq_dumbbell: 'ડમ્બેલ', eq_barbell: 'બારબેલ', eq_bar: 'પુલ-અપ બાર', eq_band: 'બેન્ડ', eq_bench: 'બેન્ચ', eq_kettlebell: 'કેટલબેલ', eq_rope: 'દોરડું',
   male: 'પુરુષ', female: 'સ્ત્રી', age: 'ઉંમર', height: 'ઊંચાઈ (સેમી)', weight: 'વજન (કિલો)', activity: 'રોજની એક્ટિવિટી',
   act_1: 'મોટે ભાગે બેઠા રહો છો', act_2: 'થોડા એક્ટિવ', act_3: 'એક્ટિવ', act_4: 'ખૂબ એક્ટિવ',
   authTitle: 'સિંક માટે સાઇન ઇન કરો', authSub: 'વર્કઆઉટ, એનાલિસિસ અને મેમ્બરશિપ દરેક ડિવાઇસ પર સેવ રહે.',
@@ -353,6 +355,6 @@ const gu0: Dict0 = {
   pauseLbl: 'રોકો', resumeLbl: 'ફરી શરૂ', pausedLbl: 'રોકાયેલું', workoutMenu: 'વર્કઆઉટ', minimize: 'નાનું કરો · ચાલુ રાખો', endWorkout: 'વર્કઆઉટ પૂરું કરો', saveFinish: 'પૂરું કરો અને સેવ કરો · {n} સેટ', endDiscard: 'પૂરું કરો, સેવ નહીં', noSetsQ: 'હજી કોઈ સેટ ✓ ટિક નથી, તેથી સેવ કરવા જેવું કંઈ નથી. સેવ કર્યા વગર વર્કઆઉટ પૂરું કરીએ?', keepTraining: 'ટ્રેનિંગ ચાલુ રાખો', staleMsg: 'આ વર્કઆઉટ {x} થી ખુલ્લું છે. તેને પૂરું કરો અથવા બંધ કરો.', workoutSaved: '✓ વર્કઆઉટ સેવ · {n} સેટ', tickHint: 'દરેક પૂરો સેટ ✓ ટિક કરો. ફક્ત ટિક કરેલા સેટ જ સેવ થાય છે.', clipLbl: 'ક્લિપ', playClip: 'ક્લિપ ચલાવો', clipSource: 'દર્શનનો પોતાનો ટ્રેનિંગ વીડિયો', timerPaused: 'ટાઇમર રોકાયેલું', setsTicked: '{n} સેટ ટિક',
 }
 
-export const hi: Dict = { ...hi0, ...hi4, ...hi41, ...hi42, ...hi43, ...hi44, ...hi45, ...hi46, ...hi47, ...hi48, ...hi49, ...hi50, ...hi51, ...hi52, ...hi53, ...hi54, ...hi55, ...hi56, ...hi57, ...hi58, ...hi59, ...hi60, ...hi61, ...hi62, ...hi63, ...hi64, ...hi65 }
-export const gu: Dict = { ...gu0, ...gu4, ...gu41, ...gu42, ...gu43, ...gu44, ...gu45, ...gu46, ...gu47, ...gu48, ...gu49, ...gu50, ...gu51, ...gu52, ...gu53, ...gu54, ...gu55, ...gu56, ...gu57, ...gu58, ...gu59, ...gu60, ...gu61, ...gu62, ...gu63, ...gu64, ...gu65 }
+export const hi: Dict = { ...hi0, ...hi4, ...hi41, ...hi42, ...hi43, ...hi44, ...hi45, ...hi46, ...hi47, ...hi48, ...hi49, ...hi50, ...hi51, ...hi52, ...hi53, ...hi54, ...hi55, ...hi56, ...hi57, ...hi58, ...hi59, ...hi60, ...hi61, ...hi62, ...hi63, ...hi64, ...hi65, ...hi66, ...hi67 }
+export const gu: Dict = { ...gu0, ...gu4, ...gu41, ...gu42, ...gu43, ...gu44, ...gu45, ...gu46, ...gu47, ...gu48, ...gu49, ...gu50, ...gu51, ...gu52, ...gu53, ...gu54, ...gu55, ...gu56, ...gu57, ...gu58, ...gu59, ...gu60, ...gu61, ...gu62, ...gu63, ...gu64, ...gu65, ...gu66, ...gu67 }
 export const DICTS = { en, hi, gu } as const

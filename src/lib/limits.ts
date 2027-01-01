@@ -37,6 +37,11 @@ async function askServer(key: LimitKey, item?: string): Promise<ServerAnswer | n
   } catch { return null }
 }
 
+/** True when one more use of a daily counter is allowed today — checks only, nothing is spent (spend it after the action succeeds). */
+export function canSpend(key: LimitKey, plan: PlanId = currentPlan()): boolean {
+  const left = leftToday(key, plan)
+  return left === null || left > 0
+}
 /** Spend one unit of a daily counter. Resolves false (nothing spent) when today's limit is reached. */
 export async function spend(key: LimitKey, plan: PlanId = currentPlan()): Promise<boolean> {
   if (bypass()) return true

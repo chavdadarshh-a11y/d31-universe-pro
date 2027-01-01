@@ -5,6 +5,8 @@
  */
 import type { FormV2Analysis, RoleV2 } from '../../supabase/functions/_shared/formV2.ts'
 import { drawWatermark, watermarkRect } from './watermark'
+import type { DrawnMuscle, Mask } from './muscleAnatomy'
+import { drawMuscleLayer } from './muscleDraw'
 
 type P = { x: number; y: number }
 export type VcPose = { ok: boolean; W: number; H: number; pts: Record<number, P>; front?: P; view?: 'front' | 'back' | 'side' } | null
@@ -17,7 +19,17 @@ function rr(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: n
   ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath()
 }
 
-export function composeVisual(base: CanvasImageSource & { width: number; height: number }, o: { title: string; v2: FormV2Analysis; pose: VcPose; name: (id: string) => string }): HTMLCanvasElement {
+export type FallbackAnatomy = {
+  drawn: DrawnMuscle[]
+  mask: Mask | null
+  occluders?: P[][]
+  hairZone?: { top: number; bottom: number }
+  clothBottom?: number
+  srcW?: number
+  srcH?: number
+}
+
+export function composeVisual(base: CanvasImageSource & { width: number; height: number }, o: { title: string; v2: FormV2Analysis; pose: VcPose; name: (id: string) => string; aiPainted?: boolean; fallback?: FallbackAnatomy | null }): HTMLCanvasElement {
   const bw = (base as HTMLImageElement).naturalWidth || base.width
   const bh = (base as HTMLImageElement).naturalHeight || base.height
   const long = Math.max(bw, bh)
@@ -28,6 +40,27 @@ export function composeVisual(base: CanvasImageSource & { width: number; height:
   ctx.imageSmoothingQuality = 'high'
   ctx.drawImage(base, 0, 0, W, H)
   const U = Math.min(W, H)
+  // Fallback when AI muscle paint is unavailable: draw on-device anatomical muscle layer (scaled to W x H)
+  if (!o.aiPainted && o.fallback?.drawn?.length && o.fallback.mask) {
+    const fw = o.fallback.srcW || bw
+    const fh = o.fallback.srcH || bh
+    const sx = W / fw, sy = H / fh
+    const scalePt = (p: P): P => ({ x: p.x * sx, y: p.y * sy })
+    const scaledMuscles: DrawnMuscle[] = o.fallback.drawn.map((m) => ({
+      ...m,
+      polys: m.polys.map((poly) => poly.map(scalePt)),
+      fibers: m.fibers.map((f) => f.map(scalePt)),
+      partFibers: m.partFibers?.map((pf) => pf.map((f) => f.map(scalePt))),
+      partBands: m.partBands?.map((pb) => pb.map((b) => b.map(scalePt))),
+      anchor: scalePt(m.anchor),
+    }))
+    const scaledOcc = (o.fallback.occluders ?? []).map((poly) => poly.map(scalePt))
+    const skin = {
+      hairZone: o.fallback.hairZone ? { top: o.fallback.hairZone.top * sy, bottom: o.fallback.hairZone.bottom * sy } : undefined,
+      clothBottom: typeof o.fallback.clothBottom === 'number' ? o.fallback.clothBottom * sy : undefined,
+    }
+    try { drawMuscleLayer(ctx, W, H, scaledMuscles, o.fallback.mask, scaledOcc, skin) } catch { /* fall through to glow markers */ }
+  }
   const m = Math.round(U * 0.035)
 
   // top band + title
@@ -126,7 +159,7 @@ export function composeVisual(base: CanvasImageSource & { width: number; height:
   const hb = o.v2.head_box ? { x0: (o.v2.head_box.x0 / 1000) * W, y0: (o.v2.head_box.y0 / 1000) * H, x1: (o.v2.head_box.x1 / 1000) * W, y1: (o.v2.head_box.y1 / 1000) * H } : null
   const inHead = (x: number, y: number) => !!hb && hb.x1 > hb.x0 && x > hb.x0 && x < hb.x1 && y > hb.y0 && y < hb.y1
   const picks: { role: RoleV2; id: string; ax: number; ay: number }[] = []
-  const quota: Record<RoleV2, number> = { primary: 2, secondary: 2, stabilizer: 1 }
+  const quota: Record<RoleV2, number> = { primary: 2, secondary: 2, stabilizer: 2 }
   for (const role of ['primary', 'secondary', 'stabilizer'] as RoleV2[]) {
     let n = 0
     for (const mm of [...o.v2.muscles[role]].sort((a, b) => b.load - a.load)) {
@@ -182,6 +215,21 @@ export function composeVisual(base: CanvasImageSource & { width: number; height:
     for (let i = col.length - 1; i >= 0; i--) {
       const lim = i === col.length - 1 ? bottomLimit - col[i].h : col[i + 1].y - gap - col[i].h
       if (col[i].y > lim) col[i].y = Math.max(topLimit, lim)
+    }
+  }
+  if (!o.aiPainted && !(o.fallback?.drawn?.length && o.fallback.mask)) {
+    for (const b of boxes) {
+      const r = U * (b.role === 'primary' ? 0.095 : b.role === 'secondary' ? 0.078 : 0.065)
+      const hex = VC_COLORS[b.role]
+      const rg = ctx.createRadialGradient(b.ax, b.ay, r * 0.08, b.ax, b.ay, r)
+      rg.addColorStop(0, hex + 'aa')
+      rg.addColorStop(0.55, hex + '44')
+      rg.addColorStop(1, hex + '00')
+      ctx.save()
+      ctx.globalCompositeOperation = 'screen'
+      ctx.fillStyle = rg
+      ctx.beginPath(); ctx.arc(b.ax, b.ay, r, 0, Math.PI * 2); ctx.fill()
+      ctx.restore()
     }
   }
   for (const b of boxes) {

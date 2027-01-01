@@ -3,7 +3,7 @@ import { Check, Copy, Crown, Lock, Share2, Ticket, Users } from 'lucide-react'
 import { useT } from '../i18n'
 import { Button, Header } from '../components/ui'
 import { IN_APP } from '../lib/appMode'
-import { REFERRAL } from '../config/plans'
+import { REFERRAL, SHOW_REFERRAL_PLATINUM_OFFER } from '../config/plans'
 import { referralUrl, useReferral } from '../lib/referral'
 import { useWallet } from '../lib/wallet'
 import { useApp } from '../store/app'
@@ -74,7 +74,7 @@ export function Referral() {
   const share = async () => {
     if (!link) return
     try {
-      if (navigator.share) await navigator.share({ title: 'D31.UNIVERSE', text: `${t('refShareOffer')}\n${link}` })
+      if (navigator.share) await navigator.share({ title: 'D31.UNIVERSE', text: `${t(SHOW_REFERRAL_PLATINUM_OFFER ? 'refShareOffer' : 'refSharePlain')}\n${link}` })
       else await copy()
     } catch { /* dismissed */ }
   }
@@ -86,7 +86,7 @@ export function Referral() {
         <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-cyan/12 text-cyan"><Users size={24} /></span>
         <h1 className="mt-2 text-[24px] font-extrabold tracking-tight">{t('refTitle')}</h1>
         {!IN_APP && user && <p className="mt-1 text-[13px] leading-snug text-muted">{t('refSub', { n: REFERRAL.rewardInr, m: REFERRAL.maxPerMember })}</p>}
-        {user && <p className="mt-1.5 text-[13.5px] font-semibold leading-snug text-frost" data-testid="ref-plain">{t('refOfferHead')}</p>}
+        {user && <p className="mt-1.5 text-[13.5px] font-semibold leading-snug text-frost" data-testid="ref-plain">{t(SHOW_REFERRAL_PLATINUM_OFFER ? 'refOfferHead' : 'refInviteHead')}</p>}
       </div>
 
       {!user && (
@@ -106,7 +106,7 @@ export function Referral() {
         </div>
       )}
 
-      {user && <OfferTiers count={stats.attached} />}
+      {SHOW_REFERRAL_PLATINUM_OFFER && user && <OfferTiers count={stats.attached} />}
 
       {link && (
         <div className="card mt-3 p-3.5" data-testid="ref-link">

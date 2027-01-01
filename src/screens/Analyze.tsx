@@ -13,7 +13,7 @@ import { spend, useLimit } from '../lib/limits'
 import { LimitHit } from '../components/LimitHit'
 import { COACH_CTX_KEY } from '../lib/ai/coach'
 import { fmtDate, speak, uid } from '../lib/util'
-import { detectPhoto, drawPose, getLandmarker, maskToPng, pngToMask, RepCounter, type RawMask, type RepKind } from '../lib/pose'
+import { detectPhoto, drawPose, getLandmarker, isWasmAbort, maskToPng, pngToMask, RepCounter, type RawMask, type RepKind } from '../lib/pose'
 import { cloud } from '../lib/cloud'
 import type { AnalysisRecord, Lang, MuscleId, WorkoutSession } from '../types'
 import {
@@ -31,7 +31,8 @@ import { matchExercises, mentionedExercise, parseQuery, resolveExercise, type Gr
 import { hudData, renderFeedPoster, renderPoster, sharePoster, svgToImage, ROLE_LEVEL, type Hud } from '../lib/poster'
 import { anglesForAi, exportFileName, hudWithV2, l3v, loadsFromV2, rolesFromV2, type ExportFormat } from '../lib/formV2Core'
 import { FormV2Error, requestAnatomyRender, requestFormV2 } from '../lib/formV2'
-import { composeVisual } from '../lib/visualCoach'
+import { composeVisual, type FallbackAnatomy } from '../lib/visualCoach'
+import { BiomechanicsBreakdown } from '../components/BiomechanicsBreakdown'
 import { sanitizeAnalysis, type FormV2Analysis, type RoleV2 } from '../../supabase/functions/_shared/formV2.ts'
 import type { Fine, Role } from '../lib/muscleAnatomy'
 
@@ -105,6 +106,39 @@ function AiCards({ sections, raw }: { sections: Record<string, string>; raw: str
       )}
     </div>
   )
+}
+
+/**
+ * Decode a photo already downscaled (long side ≤ 2048) so a 12–48 MP phone JPEG never sits in memory at full size.
+ * Falls back to the plain <img> decode when createImageBitmap / resize options are unavailable.
+ */
+async function loadPhotoSafe(file: File, url: string): Promise<HTMLImageElement | HTMLCanvasElement> {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const probe = await createImageBitmap(file, { imageOrientation: 'from-image' })
+      const long = Math.max(probe.width, probe.height)
+      if (long <= 2048) {
+        const c = document.createElement('canvas'); c.width = probe.width; c.height = probe.height
+        c.getContext('2d')!.drawImage(probe, 0, 0); probe.close()
+        return c
+      }
+      const k = 2048 / long
+      const w = Math.round(probe.width * k), h = Math.round(probe.height * k)
+      probe.close()
+      let bmp: ImageBitmap
+      try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image', resizeWidth: w, resizeHeight: h, resizeQuality: 'high' }) }
+      catch { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }) }
+      const c = document.createElement('canvas'); c.width = w; c.height = h
+      const x = c.getContext('2d')!; x.imageSmoothingQuality = 'high'
+      x.drawImage(bmp, 0, 0, w, h); bmp.close()
+      return c
+    } catch { /* fall back */ }
+  }
+  return loadImg(url)
+}
+
+function safeThumb(...args: Parameters<typeof makeThumb>): string {
+  try { return makeThumb(...args) } catch { try { return toCanvas(args[0], 200).toDataURL('image/jpeg', 0.7) } catch { return '' } }
 }
 
 /** Draw a media file (image, or the current frame of a video element) onto a canvas, long side ≤ max. */
@@ -202,6 +236,7 @@ function ResultView({ rec, src, mask, onChangeEx, guesses, aiImage, aiLeft }: { 
   const [mode, setMode] = useState<Mode>(rec.mode ?? setup.mode)
   useEffect(() => setMode(rec.mode ?? exerciseSetup(rec.exId).mode), [rec.exId, rec.mode])
   const [posterMsg, setPosterMsg] = useState('')
+  const [vcCanvas, setVcCanvas] = useState<HTMLCanvasElement | null>(null)
   const [gravity, setGravity] = useState(true)
   const bodyMapRef = useRef<HTMLDivElement>(null)
   const roleKinds = useMemo(() => ROLE_ORDER.filter((r) => Object.values(roles).includes(r)), [roles])
@@ -379,12 +414,21 @@ function ResultView({ rec, src, mask, onChangeEx, guesses, aiImage, aiLeft }: { 
         </div>
       )}
 
-      {rec.v2 && rec.v2.mechanics ? (
+      {rec.v2 && (
         <>
-          <VisualCoachView v2={rec.v2} base={hdImg} aiImage={aiImage ?? null} pose={pose} title={l3v(rec.v2.exercise.name, 'en') || name} fileId={rec.id} />
-          <VisualAnalysisCard v2={rec.v2} left={aiLeft ?? null} />
+          <VisualCoachView
+            v2={rec.v2}
+            base={hdImg}
+            aiImage={aiImage ?? null}
+            pose={pose}
+            fallback={{ drawn: anatomy.drawn, mask: maskS, occluders: anatomy.occluders, hairZone: anatomy.hairZone, clothBottom: anatomy.clothBottom, srcW: hdImg?.width, srcH: hdImg?.height }}
+            title={l3v(rec.v2.exercise.name, 'en') || name}
+            fileId={rec.id}
+            onCanvas={setVcCanvas}
+          />
+          <BiomechanicsBreakdown v2={rec.v2} left={aiLeft ?? null} composite={vcCanvas} fileId={rec.id} />
         </>
-      ) : rec.v2 && <FormV2Card v2={rec.v2} />}
+      )}
       {aiImage && !rec.v2?.mechanics && (
         <div className="card overflow-hidden p-0" data-testid="v2-ai-image">
           <div className="relative">
@@ -415,7 +459,7 @@ const V2_STATUS: Record<FormV2Analysis['form']['status'], { key: 'v2Good' | 'v2N
 const CONF_KEY = { low: 'v2ConfLow', medium: 'v2ConfMedium', high: 'v2ConfHigh' } as const
 
 /** v2 structured AI verdict: ✅ appreciation, ⚠️ warnings + exact fix, estimated load per muscle (never a measured %). */
-function FormV2Card({ v2 }: { v2: FormV2Analysis }) {
+export function FormV2Card({ v2 }: { v2: FormV2Analysis }) {
   const t = useT()
   const lang = useApp((s) => s.lang)
   const st = V2_STATUS[v2.form.status]
@@ -468,7 +512,7 @@ function FormV2Card({ v2 }: { v2: FormV2Analysis }) {
 
 /** Visual Exercise Coach composite (Gem-style): AI-painted muscle photo (or the original photo) + app-drawn title, cyan
  *  alignment lines, leader-line callouts, FORM CUE, legend and the D31 emblem. Save / Download HD exports this canvas. */
-function VisualCoachView({ v2, base, aiImage, pose, title, fileId }: { v2: FormV2Analysis; base: HTMLCanvasElement | HTMLImageElement | null; aiImage: string | null; pose: Pose | null; title: string; fileId: string }) {
+function VisualCoachView({ v2, base, aiImage, pose, fallback, title, fileId, onCanvas }: { v2: FormV2Analysis; base: HTMLCanvasElement | HTMLImageElement | null; aiImage: string | null; pose: Pose | null; fallback?: FallbackAnatomy | null; title: string; fileId: string; onCanvas?: (c: HTMLCanvasElement | null) => void }) {
   const t = useT()
   const box = useRef<HTMLDivElement>(null)
   const [cv, setCv] = useState<HTMLCanvasElement | null>(null)
@@ -478,13 +522,15 @@ function VisualCoachView({ v2, base, aiImage, pose, title, fileId }: { v2: FormV
     ;(async () => {
       await loadWatermark().catch(() => null)
       try { await (document as unknown as { fonts?: { load: (f: string) => Promise<unknown> } }).fonts?.load('700 40px Oswald') } catch { /* system font */ }
-      const src = aiImage ? await loadImg(aiImage).catch(() => null) : base
+      const aiLoaded = aiImage ? await loadImg(aiImage).catch(() => null) : null
+      const src = aiLoaded ?? base
       if (stop || !src) return
-      const c = composeVisual(src as HTMLCanvasElement, { title, v2, pose, name: (id) => fineName(id as Fine, 'en') })
+      const c = composeVisual(src as HTMLCanvasElement, { title, v2, pose, name: (id) => fineName(id as Fine, 'en'), aiPainted: !!aiLoaded, fallback })
       c.className = 'block w-full'
       c.setAttribute('data-testid', 'vc-canvas')
       box.current?.replaceChildren(c)
       setCv(c)
+      onCanvas?.(c)
       ;(window as unknown as { __d31Visual?: string }).__d31Visual = c.toDataURL('image/jpeg', 0.92)
     })()
     return () => { stop = true }
@@ -498,7 +544,7 @@ function VisualCoachView({ v2, base, aiImage, pose, title, fileId }: { v2: FormV
       <div ref={box} className="bg-[#05070b]" />
       <div className="px-3 py-2.5">
         <Button className="w-full" variant="outline" data-testid="vc-save" disabled={!cv} onClick={saveHd}><Save size={15} /> {t('vcSave')}</Button>
-        <p className="mt-1.5 text-center text-[11px] leading-snug text-dim">{aiImage ? t('vcAiPaint') : t('vcOriginal')}</p>
+        <p className="mt-1.5 text-center text-[11px] leading-snug text-dim">{aiImage ? t('vcAiPaint') : t('bdFallbackPaint')}</p>
       </div>
       {msg && <p className="px-3 pb-2 text-[11.5px] text-ok">{msg}</p>}
     </div>
@@ -506,7 +552,7 @@ function VisualCoachView({ v2, base, aiImage, pose, title, fileId }: { v2: FormV
 }
 
 /** Exact D31.UNIVERSE VISUAL ANALYSIS card (Darshan's Gem layout). Confidence is only High / Medium / Low — never a %. */
-function VisualAnalysisCard({ v2, left }: { v2: FormV2Analysis; left: number | null }) {
+export function VisualAnalysisCard({ v2, left }: { v2: FormV2Analysis; left: number | null }) {
   const t = useT()
   const lang = useApp((s) => s.lang)
   if (!v2.person_visible) return <div className="card p-3.5 text-[13px] text-gold" data-testid="vc-card">{t('v2NoPerson')}</div>
@@ -859,17 +905,17 @@ function FormCheck({ initialEx }: { initialEx: string }) {
     setCurrent(null)
     setAiImage(null)
     try {
-      let srcEl: HTMLImageElement | HTMLVideoElement
+      let srcEl: HTMLImageElement | HTMLVideoElement | HTMLCanvasElement
       if (isVideo) {
         const v = video.current!
         if (v.readyState < 2) await new Promise((r) => v.addEventListener('loadeddata', r, { once: true }))
         if (v.currentTime === 0) { v.currentTime = Math.min(0.5, (v.duration || 1) / 2); await new Promise((r) => v.addEventListener('seeked', r, { once: true })) }
         v.pause()
         srcEl = v
-      } else srcEl = await loadImg(previewUrl)
+      } else srcEl = isVideo ? await loadImg(previewUrl) : await loadPhotoSafe(media, previewUrl)
       const base = toCanvas(srcEl, 1080)
-      // display / poster at the photo's own resolution (detection runs on the 1080 px copy; landmarks are normalised)
-      const full = toCanvas(srcEl, 4096)
+      // display / poster capped at 2048 px (a 12–48 MP phone photo decoded at 4096 px can exhaust memory on phones)
+      const full = toCanvas(srcEl, 2048)
       const det = await detectPhoto(base)
       const raw = det.lm
       const lm = raw?.map((p) => [+p.x.toFixed(4), +p.y.toFixed(4), +(Math.min(p.visibility ?? 0, p.presence ?? 1)).toFixed(3), +(p.z ?? 0).toFixed(4)])
@@ -883,7 +929,7 @@ function FormCheck({ initialEx }: { initialEx: string }) {
         id, date: new Date().toISOString(), exId: chosen || undefined, prompt, sections: {}, raw: '', kind: 'ondevice',
         photo: photoC.toDataURL('image/jpeg', 0.86), lm: pose.ok ? lm : undefined, poseFound: pose.ok, detected: !exId && !!chosen,
         mask: pose.ok && det.mask ? maskToPng(det.mask) : undefined, grip: exId ? grip : undefined, imgHash: det.hash,
-        thumb: makeThumb(base, pose.ok ? lm : undefined, chosen || undefined, mode, s.lang, det.mask, exId ? grip : undefined), thumbColor: true,
+        thumb: safeThumb(base, pose.ok ? lm : undefined, chosen || undefined, mode, s.lang, det.mask, exId ? grip : undefined), thumbColor: true,
       }
       s.addAnalysis(record)
       setCurrent({ id, base: full, guesses, mask: det.mask })
@@ -910,7 +956,9 @@ function FormCheck({ initialEx }: { initialEx: string }) {
         }
       } else if (!isLive) setAiNote(t('aiNotConnected'))
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e))
+      // never show raw engine text such as "Aborted(). Build with -sASSERTIONS for more info."
+      const raw = e instanceof Error ? e.message : String(e)
+      setErr(isWasmAbort(e) || /Aborted|RuntimeError|wasm/i.test(raw) ? t('poseEngineFail') : raw)
     } finally {
       setBusy('')
     }

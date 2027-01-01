@@ -90,5 +90,33 @@ ok(read('../src/i18n/strings.ts').includes('...en63') && read('../src/i18n/strin
 const v2src = read('../src/lib/formV2.ts') + read('../src/lib/formV2Core.ts')
 ok(!/tasks-vision|FilesetResolver|PoseLandmarker|createElement\('style'\)|insertRule/.test(v2src + screen.slice(screen.indexOf('function FormV2Card'), screen.indexOf('function HudPanels'))), 'no second MediaPipe loader or injected CSS')
 
+// 6) optional biomechanics breakdown sanitization + backward compatibility
+const withBd = sanitizeAnalysis({
+  person_visible: true,
+  exercise: { name: { en: 'Pull-Up', hi: 'पुल-अप', gu: 'પુલ-અપ' }, confidence: 'high', visibility_note: { en: 'Clear back view', hi: 'साफ बैक व्यू', gu: 'સાફ બેક વ્યૂ' } },
+  view: 'back',
+  muscles: { primary: [{ id: 'lats', load: 90 }], secondary: [{ id: 'biceps', load: 55 }], stabilizer: [{ id: 'rectus_abdominis', load: 35 }] },
+  form: { status: 'good', appreciation: [{ en: 'Full scapular depression', hi: 'पूरा स्कैपुलर डिप्रेशन', gu: 'પૂરું સ્કેપ્યુલર ડિપ્રેશન' }], warnings: [] },
+  breakdown: {
+    summary: { en: 'Vertical pull driven by lats.', hi: 'लैट्स द्वारा वर्टिकल पुल।', gu: 'લેટ્સ દ્વારા વર્ટિકલ પુલ.' },
+    anchor_point: { en: 'Full wrapped grip on bar.', hi: 'बार पर पूरी पकड़।', gu: 'બાર પર પૂરી ગ્રિપ.' },
+    force_vector: { en: 'Drive elbows toward hips.', hi: 'कोहनियों को हिप्स की ओर खींचें।', gu: 'કોણીઓને હિપ્સ તરફ ખેંચો.' },
+    stability_cue: { en: 'Hollow body tension, zero swing.', hi: 'हॉलो बॉडी टेंशन, झटका नहीं।', gu: 'હોલો બોડી ટેન્શન, સ્વિંગ નહીં.' },
+    programming: {
+      strength: { en: '4x3-5 weighted', hi: '4x3-5 वज़न के साथ', gu: '4x3-5 વજન સાથે' },
+      hypertrophy: { en: '3x8-12 controlled', hi: '3x8-12 नियंत्रित', gu: '3x8-12 નિયંત્રિત' },
+      endurance: { en: '2x15+ bodyweight', hi: '2x15+ बॉडीवेट', gu: '2x15+ બોડીવેટ' },
+    },
+    progression: {
+      easier: { en: 'Band-assisted pull-up', hi: 'बैंड-असिस्टेड पुल-अप', gu: 'બેન્ડ-અસિસ્ટેડ પુલ-અપ' },
+      harder: { en: 'Weighted chest-to-bar', hi: 'वेटेड चेस्ट-टू-बार', gu: 'વેઇટેડ ચેસ્ટ-ટુ-બાર' },
+    },
+  },
+})
+ok(!!withBd.breakdown && withBd.breakdown.force_vector.en === 'Drive elbows toward hips.' && withBd.breakdown.programming.hypertrophy.hi.includes('8-12'), 'breakdown sanitized in EN/HI/GU')
+const noBd = sanitizeAnalysis({ person_visible: true, exercise: { name: { en: 'Squat', hi: 'स्क्वाट', gu: 'સ્ક્વોટ' }, confidence: 'medium', visibility_note: { en: 'ok', hi: 'ok', gu: 'ok' } }, view: 'side', muscles: { primary: [{ id: 'rectus_femoris', load: 80 }], secondary: [], stabilizer: [] }, form: { status: 'good', appreciation: [], warnings: [] } })
+ok(noBd.breakdown === undefined, 'older response without breakdown remains backward-compatible')
+ok(read('../src/i18n/strings.ts').includes('...en66') && read('../src/i18n/strings.ts').includes('...hi66') && read('../src/i18n/strings.ts').includes('...gu66'), 'strings66 registered in EN/HI/GU dictionaries')
+
 if (failed) { console.error(failed + ' v2 check(s) failed'); process.exit(1) }
 console.log('form v2: all checks passed')

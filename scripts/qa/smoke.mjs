@@ -88,11 +88,13 @@ const store = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('d31-pro-v
 }
 
 // ── 2. height / weight / age — real typing ─────────────────────
+// Level quiz (step 2) hides Continue until every question is answered/skipped (d72c997) — skip open questions first
+const passQuiz = async (p) => { for (let k = 0; k < 20 && await tid(p, 'quiz-skip').isVisible().catch(() => false); k++) { await tid(p, 'quiz-skip').click(); await p.waitForTimeout(250) } }
 const openBody = async (p) => {
   await go(p, '#/profile', 1500)
   await tid(p, 'edit-profile').click()
   await p.waitForTimeout(600)
-  for (let i = 0; i < 3; i++) { await tid(p, 'ob-next').last().click(); await p.waitForTimeout(350) }
+  for (let i = 0; i < 3; i++) { await passQuiz(p); await tid(p, 'ob-next').last().click(); await p.waitForTimeout(350) }
   await tid(p, 'ob-age').waitFor({ timeout: 5000 })
 }
 const val = (p, id) => tid(p, id).locator('input').inputValue()
@@ -311,7 +313,7 @@ ok('posts: Drive 511 and 599 are merged into #507 / #508 (shown once); clashing 
   await go(p, '#/home', 1200)
   // setup flow (optional) → back on Today
   await tid(p, 'setup-open').click(); await p.waitForTimeout(800)
-  for (let i = 0; i < 4; i++) { await tid(p, 'ob-next').last().click().catch(() => {}); await p.waitForTimeout(400) }
+  for (let i = 0; i < 4; i++) { await passQuiz(p); await tid(p, 'ob-next').last().click().catch(() => {}); await p.waitForTimeout(400) }
   await p.waitForTimeout(800)
   ok('optional setup finishes back on Today', (await p.evaluate(() => location.hash)) === '#/home' && (await tid(p, 'setup-card').count()) === 0, await p.evaluate(() => location.hash))
   if (await tid(p, 'login-later').count()) await tid(p, 'login-later').click()
